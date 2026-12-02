@@ -27,7 +27,7 @@ const focus = useFocusStore()
         <h2 id="break-title" class="modal__title">Pause vorbei</h2>
         <p class="modal__text">Bereit für die nächste Runde?</p>
         <div class="modal__actions">
-          <button class="button button--action" @click="focus.start()">Fokus starten</button>
+          <button class="button button--action" @click="focus.requestStart()">Fokus starten</button>
           <button class="button button--ghost" @click="focus.dismissBreakEnded()">
             Schließen
           </button>

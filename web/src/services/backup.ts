@@ -1,11 +1,12 @@
 import type { ExportFile } from '@shared/types'
 import { db } from '@/db/database'
 import { defaultConfig } from '@/rules/config'
+import { DEFAULT_FOCUS_REMINDERS, normalizeFocusReminders } from '@/rules/focusReminders'
 import { SCHEMA_VERSION } from '@shared/types'
 
 /** Reads the whole database into the versioned export format. */
 export async function exportData(): Promise<ExportFile> {
-  const [quests, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events] =
+  const [quests, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events, focusReminderSetting] =
     await Promise.all([
       db.quests.toArray(),
       db.questSteps.toArray(),
@@ -15,6 +16,7 @@ export async function exportData(): Promise<ExportFile> {
       db.scheduleBlocks.toArray(),
       db.rewards.toArray(),
       db.events.toArray(),
+      db.settings.get('focusReminders'),
     ])
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -28,6 +30,7 @@ export async function exportData(): Promise<ExportFile> {
     scheduleBlocks,
     rewards,
     events,
+    focusReminders: normalizeFocusReminders(focusReminderSetting?.value ?? DEFAULT_FOCUS_REMINDERS),
   }
 }
 
@@ -52,7 +55,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
   }
   await db.transaction(
     'rw',
-    [db.quests, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events],
+    [db.quests, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events, db.settings],
     async () => {
       await Promise.all([
         db.quests.clear(),
@@ -73,6 +76,10 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
         db.scheduleBlocks.bulkPut(file.scheduleBlocks),
         db.rewards.bulkPut(file.rewards),
         db.events.bulkPut(file.events),
+        db.settings.put({
+          key: 'focusReminders',
+          value: normalizeFocusReminders(file.focusReminders),
+        }),
       ])
     },
   )

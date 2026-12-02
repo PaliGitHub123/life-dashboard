@@ -5,6 +5,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ProfileView from './ProfileView.vue'
 import { useHabitsStore } from '@/stores/habits'
+import { useFocusStore } from '@/stores/focus'
 
 // RouterLink is used in the view; stub it.
 const globalStubs = { RouterLink: { template: '<a><slot /></a>' } }
@@ -47,5 +48,31 @@ describe('ProfileView habit form', () => {
     const habits = useHabitsStore()
     await habits.load()
     expect(habits.habits[0].weekdays).toEqual([1, 2, 3, 4, 5, 6, 0])
+  })
+
+  it('starts with the breathing reminder and saves up to five additional reminders', async () => {
+    const wrapper = mount(ProfileView, { global: { stubs: globalStubs } })
+    await flushPromises()
+    const focus = useFocusStore()
+    expect(focus.reminders).toEqual(['Kurz durchatmen'])
+
+    const reminderInput = wrapper.find('input[aria-label="Neue Fokus-Erinnerung"]')
+    for (let index = 1; index <= 5; index++) {
+      await reminderInput.setValue(`Erinnerung ${index}`)
+      await wrapper.find('form.reminder-form').trigger('submit')
+      await flushPromises()
+    }
+
+    expect(focus.reminders).toEqual([
+      'Kurz durchatmen',
+      'Erinnerung 1',
+      'Erinnerung 2',
+      'Erinnerung 3',
+      'Erinnerung 4',
+      'Erinnerung 5',
+    ])
+    expect(wrapper.find('input[aria-label="Neue Fokus-Erinnerung"]').exists()).toBe(false)
+    const { db } = await import('@/db/database')
+    expect((await db.settings.get('focusReminders'))?.value).toEqual(focus.reminders)
   })
 })

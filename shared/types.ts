@@ -150,4 +150,6 @@ export interface ExportFile {
   scheduleBlocks: ScheduleBlock[]
   rewards: Reward[]
   events: AppEvent[]
+  /** Optional for compatibility with schema v1 backups created before routines existed. */
+  focusReminders?: string[]
 }

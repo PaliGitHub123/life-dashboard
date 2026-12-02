@@ -4,6 +4,7 @@ import type { DistractionNote, FocusKind, FocusModeId, FocusSession } from '@sha
 import { db } from '@/db/database'
 import { appendEvent, createEntity, newId, notDeleted, updateEntity } from '@/db/repo'
 import { defaultConfig } from '@/rules/config'
+import { DEFAULT_FOCUS_REMINDERS, normalizeFocusReminders } from '@/rules/focusReminders'
 import { getSetting, setSetting } from '@/db/seed'
 import { useProfileStore } from './profile'
 
@@ -20,6 +21,8 @@ export const useFocusStore = defineStore('focus', () => {
   const mode = ref<FocusModeId>(config.value.focus.defaultMode)
   const tick = ref(0)
   const notes = ref<DistractionNote[]>([])
+  const reminders = ref<string[]>([...DEFAULT_FOCUS_REMINDERS])
+  const startPromptOpen = ref(false)
   let interval: ReturnType<typeof setInterval> | null = null
 
   // --- break phase ---
@@ -39,6 +42,7 @@ export const useFocusStore = defineStore('focus', () => {
 
   async function load(): Promise<void> {
     notes.value = (await db.distractionNotes.toArray()).filter(notDeleted)
+    await refreshReminders()
     const open = (await db.focusSessions.filter((s) => s.endedAt === null).toArray())[0]
     if (open !== undefined) {
       session.value = open
@@ -56,6 +60,20 @@ export const useFocusStore = defineStore('focus', () => {
         startTicking()
       }
     }
+  }
+
+  async function refreshReminders(): Promise<void> {
+    const stored = await getSetting<unknown>('focusReminders')
+    reminders.value = normalizeFocusReminders(stored)
+    if (!Array.isArray(stored)) {
+      await setSetting('focusReminders', [...reminders.value])
+    }
+  }
+
+  async function saveReminders(value: string[]): Promise<void> {
+    const normalized = normalizeFocusReminders(value)
+    reminders.value = normalized
+    await setSetting('focusReminders', normalized)
   }
 
   function startTicking(): void {
@@ -84,7 +102,6 @@ export const useFocusStore = defineStore('focus', () => {
 
   async function start(): Promise<void> {
     if (session.value !== null) return
-    breakEnded.value = false
     const startedAt = new Date().toISOString()
     session.value = await createEntity(db.focusSessions, {
       startedAt,
@@ -93,7 +110,19 @@ export const useFocusStore = defineStore('focus', () => {
       minutes: 0,
       counted: false,
     })
+    startPromptOpen.value = false
+    breakEnded.value = false
     startTicking()
+  }
+
+  function requestStart(): void {
+    if (session.value !== null) return
+    breakEnded.value = false
+    startPromptOpen.value = true
+  }
+
+  function dismissStartPrompt(): void {
+    startPromptOpen.value = false
   }
 
   const elapsedSeconds = computed(() => {
@@ -183,13 +212,19 @@ export const useFocusStore = defineStore('focus', () => {
     mode,
     tick,
     config,
+    reminders,
+    startPromptOpen,
     roundComplete,
     breakEndsAt,
     breakEnded,
     breakMinutes,
     breakRemainingSeconds,
     load,
+    refreshReminders,
+    saveReminders,
     start,
+    requestStart,
+    dismissStartPrompt,
     finish,
     startBreak,
     skipBreak,

@@ -2,12 +2,15 @@
 import { computed, onMounted, ref } from 'vue'
 import type { Habit, Reward } from '@shared/types'
 import { useProfileStore } from '@/stores/profile'
+import { useFocusStore } from '@/stores/focus'
 import { useHabitsStore } from '@/stores/habits'
 import { db } from '@/db/database'
 import { createEntity, newId, softDelete, appendEvent } from '@/db/repo'
 import { exportData, importData, SchemaMismatchError } from '@/services/backup'
+import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
 
 const profile = useProfileStore()
+const focus = useFocusStore()
 const habits = useHabitsStore()
 
 onMounted(() => {
@@ -66,6 +69,7 @@ const habitName = ref('')
 const habitType = ref<Habit['type']>('weekdays')
 const habitWeekdays = ref<number[]>([1, 3, 5])
 const habitTarget = ref(4)
+const newReminder = ref('')
 
 // Display order Monday first; stored value is 0=Sunday..6=Saturday.
 const weekdayChoices = [
@@ -107,6 +111,25 @@ async function deleteHabit(habit: Habit): Promise<void> {
   await habits.deleteHabit(habit)
 }
 
+async function updateReminder(index: number, event: Event): Promise<void> {
+  const target = event.target
+  if (!(target instanceof HTMLInputElement)) return
+  const reminders = [...focus.reminders]
+  reminders[index] = target.value
+  await focus.saveReminders(reminders)
+}
+
+async function addReminder(): Promise<void> {
+  const reminder = newReminder.value.trim()
+  if (reminder === '' || focus.reminders.length >= MAX_FOCUS_REMINDERS) return
+  await focus.saveReminders([...focus.reminders, reminder])
+  newReminder.value = ''
+}
+
+async function deleteReminder(index: number): Promise<void> {
+  await focus.saveReminders(focus.reminders.filter((_, reminderIndex) => reminderIndex !== index))
+}
+
 // --- Backup ---
 const backupMessage = ref('')
 
@@ -137,6 +160,7 @@ async function onImportFile(event: Event): Promise<void> {
     const result = await importData(parsed as Parameters<typeof importData>[0])
     await profile.refresh()
     await habits.load()
+    await focus.refreshReminders()
     await loadRewards()
     backupMessage.value = `Import OK: ${result.counts.events} Ereignisse, ${result.counts.quests} Quests.`
   } catch (error) {
@@ -265,6 +289,40 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
     </form>
   </section>
 
+  <section class="section" aria-label="Fokus-Erinnerungen bearbeiten">
+    <h2>Fokus-Routine</h2>
+    <p class="faint reminder-hint">Diese Checkboxen erscheinen vor jeder Fokusrunde.</p>
+    <ul class="reminder-list">
+      <li v-for="(reminder, index) in focus.reminders" :key="index" class="reminder">
+        <input
+          :value="reminder"
+          type="text"
+          maxlength="80"
+          :aria-label="`Fokus-Erinnerung ${index + 1}`"
+          @change="updateReminder(index, $event)"
+        />
+        <button
+          class="button button--ghost"
+          :aria-label="`Fokus-Erinnerung löschen: ${reminder}`"
+          @click="deleteReminder(index)"
+        >
+          ×
+        </button>
+      </li>
+    </ul>
+    <form v-if="focus.reminders.length < MAX_FOCUS_REMINDERS" class="reminder-form" @submit.prevent="addReminder">
+      <input
+        v-model="newReminder"
+        type="text"
+        maxlength="80"
+        placeholder="Neue Erinnerung"
+        aria-label="Neue Fokus-Erinnerung"
+      />
+      <button type="submit" class="button" :disabled="newReminder.trim() === ''">Hinzufügen</button>
+    </form>
+    <p class="faint reminder-hint">{{ focus.reminders.length }}/{{ MAX_FOCUS_REMINDERS }} Erinnerungen</p>
+  </section>
+
   <section class="section" aria-label="Backup">
     <h2>Backup</h2>
     <p class="faint backup-hint">
@@ -328,14 +386,16 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 }
 
 .reward-list,
-.habit-list {
+.habit-list,
+.reminder-list {
   display: flex;
   flex-direction: column;
   margin-bottom: var(--space-3);
 }
 
 .reward,
-.habit {
+.habit,
+.reminder {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -345,7 +405,8 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 }
 
 .reward:last-child,
-.habit:last-child {
+.habit:last-child,
+.reminder:last-child {
   border-bottom: none;
 }
 
@@ -376,7 +437,8 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 }
 
 .reward-form,
-.habit-form {
+.habit-form,
+.reminder-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -455,6 +517,26 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 
 .habit-form__target {
   width: 80px;
+}
+
+.reminder-hint {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+}
+
+.reminder input {
+  flex: 1;
+  min-width: 0;
+}
+
+.reminder-form {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.reminder-form input {
+  flex: 1;
+  min-width: 160px;
 }
 
 .backup-hint {

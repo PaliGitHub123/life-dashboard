@@ -20,7 +20,7 @@ const focus = useFocusStore()
       </button>
     </div>
 
-    <button class="button button--action start-button" @click="focus.start()">
+    <button class="button button--action start-button" @click="focus.requestStart()">
       Fokus starten
     </button>
     <p class="faint hint">Schon 5 Minuten zählen. Abschweifen gibt keinen Punktabzug.</p>
