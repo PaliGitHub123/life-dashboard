@@ -28,29 +28,15 @@ const todayBlocks = computed(() => schedule.blocksForDate(today))
 
 const MAX_VISIBLE_HABITS = 5
 
-/** Time of today's latest check for a habit, 0 if unchecked today. */
-function checkedAt(habitId: string): number {
-  const stamps = habits
-    .checksFor(habitId)
-    .filter((event) => dateKey(event.at) === today)
-    .map((event) => event.at)
-    .sort()
-  return stamps.length > 0 ? new Date(stamps[stamps.length - 1]).getTime() : 0
-}
-
 /**
- * Unchecked habits always stay visible and fill the slots first. Checked
- * habits only keep a slot while there is room; when there is none, the
- * earliest-checked ones drop out (FIFO) and habits further down move up.
+ * At most 5 habits are visible. With overflow, unchecked habits fill the
+ * slots first; checked ones drop out entirely and habits further down
+ * move up. Without overflow, checked habits stay visible.
  */
 const visibleHabits = computed(() => {
   const all = habits.habitsToday
   if (all.length <= MAX_VISIBLE_HABITS) return all
-  const unchecked = all.filter((habit) => !habits.checkedToday(habit.id))
-  const checked = all
-    .filter((habit) => habits.checkedToday(habit.id))
-    .sort((a, b) => checkedAt(b.id) - checkedAt(a.id))
-  return [...unchecked, ...checked].slice(0, MAX_VISIBLE_HABITS)
+  return all.filter((habit) => !habits.checkedToday(habit.id)).slice(0, MAX_VISIBLE_HABITS)
 })
 
 const hiddenHabitCount = computed(() => Math.max(0, habits.habitsToday.length - visibleHabits.value.length))
@@ -145,7 +131,7 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
         >+</RouterLink
       >
     </div>
-    <ul v-if="habits.habitsToday.length > 0" class="habit-list">
+    <ul v-if="visibleHabits.length > 0" class="habit-list">
       <li v-for="habit in visibleHabits" :key="habit.id" class="habit">
         <div class="habit__info">
           <span>{{ habit.name }}</span>
@@ -176,11 +162,13 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
       </li>
     </ul>
     <p v-if="hiddenHabitCount > 0" class="faint habit-overflow">
-      +{{ hiddenHabitCount }} weitere heute — erledigte rutschen raus
+      +{{ hiddenHabitCount }} weitere heute — abgehakte rutschen raus
     </p>
-    <template v-else>
-      <p class="muted">Noch keine Habits angelegt.</p>
-      <RouterLink class="button" :to="{ name: 'profile' }">Habit anlegen</RouterLink>
+    <template v-if="visibleHabits.length === 0">
+      <p v-if="habits.habits.length === 0" class="muted">Noch keine Habits angelegt.</p>
+      <p v-else-if="habits.habitsToday.length === 0" class="muted">Heute sind keine Habits fällig.</p>
+      <p v-else class="muted">Alle heutigen Habits erledigt.</p>
+      <RouterLink v-if="habits.habits.length === 0" class="button" :to="{ name: 'profile', hash: '#habits' }">Habit anlegen</RouterLink>
     </template>
   </section>
 

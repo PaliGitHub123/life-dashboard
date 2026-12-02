@@ -51,4 +51,43 @@ describe('TodayView habit list', () => {
     expect(names()).toEqual(['Habit 3', 'Habit 4', 'Habit 5', 'Habit 6', 'Habit 7'])
     expect(wrapper.find('.habit-overflow').text()).toContain('+2')
   })
+
+  it('checked habits drop out so later habits move up (6 habits, 5 checked)', async () => {
+    await seedHabits(6)
+    const habits = useHabitsStore()
+    const wrapper = mount(TodayView, { global: { stubs } })
+    await flushPromises()
+    const names = (): string[] =>
+      wrapper.findAll('.habit__info > span:first-child').map((n) => n.text())
+    expect(names()).toEqual(['Habit 1', 'Habit 2', 'Habit 3', 'Habit 4', 'Habit 5'])
+
+    const { useProfileStore } = await import('@/stores/profile')
+    for (const habit of habits.habits.slice(0, 5)) {
+      await appendEvent({ id: newId(), at: new Date().toISOString(), type: 'habit_checked', habitId: habit.id })
+    }
+    await useProfileStore().refresh()
+    await habits.load()
+    await wrapper.vm.$nextTick()
+
+    expect(names()).toEqual(['Habit 6'])
+    expect(wrapper.find('.habit-overflow').text()).toContain('+5')
+  })
+
+  it('says "no habits" only when none exist, "none due" when today is free', async () => {
+    // weekday habit that is not scheduled today
+    const habits = useHabitsStore()
+    const notToday = (new Date().getDay() + 1) % 7
+    await createEntity(db.habits, { name: 'Nur montags', type: 'weekdays', weekdays: [notToday], targetPerWeek: 0 })
+    await habits.load()
+    const wrapper = mount(TodayView, { global: { stubs } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Heute sind keine Habits fällig')
+    expect(wrapper.text()).not.toContain('Noch keine Habits angelegt')
+
+    // with zero habits the create hint appears
+    await db.habits.clear()
+    await habits.load()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('Noch keine Habits angelegt')
+  })
 })
