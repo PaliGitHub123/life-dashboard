@@ -205,7 +205,7 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
     </form>
   </section>
 
-  <section class="section" aria-label="Habits verwalten">
+  <section id="habits" class="section" aria-label="Habits verwalten">
     <h2>Habits</h2>
     <ul class="habit-list">
       <li v-for="habit in habits.habits" :key="habit.id" class="habit">

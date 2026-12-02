@@ -73,7 +73,16 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
   </section>
 
   <section class="section" aria-label="Quests">
-    <h2>Quests</h2>
+    <div class="section-head">
+      <h2>Quests</h2>
+      <RouterLink
+        class="button section-head__add"
+        :to="{ name: 'quests' }"
+        aria-label="Quest anlegen"
+        title="Quest anlegen"
+        >+</RouterLink
+      >
+    </div>
     <template v-if="nextQuest">
       <p class="quest-next">
         <span class="quest-next__title">{{ nextQuest.title }}</span>
@@ -95,7 +104,16 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
   </section>
 
   <section class="section" aria-label="Habits heute">
-    <h2>Habits</h2>
+    <div class="section-head">
+      <h2>Habits</h2>
+      <RouterLink
+        class="button section-head__add"
+        :to="{ name: 'profile', hash: '#habits' }"
+        aria-label="Habit anlegen"
+        title="Habit anlegen"
+        >+</RouterLink
+      >
+    </div>
     <ul v-if="habits.habitsToday.length > 0" class="habit-list">
       <li v-for="habit in habits.habitsToday" :key="habit.id" class="habit">
         <div class="habit__info">
@@ -139,6 +157,26 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
 </template>
 
 <style scoped>
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.section-head h2 {
+  margin-bottom: 0;
+}
+
+.section-head__add {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
 /* ---------- shared row ---------- */
 
 .block-list {
