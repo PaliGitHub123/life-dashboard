@@ -1,0 +1,97 @@
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import type { AppEvent, Habit } from '@shared/types'
+import { db } from '@/db/database'
+import { appendEvent, createEntity, newId, notDeleted, softDelete } from '@/db/repo'
+import { dateKey, isoWeekId } from '@/rules/dates'
+import { habitStreak } from '@/rules/streaks'
+import { useProfileStore } from './profile'
+
+export const useHabitsStore = defineStore('habits', () => {
+  const profile = useProfileStore()
+  const habits = ref<Habit[]>([])
+  const loaded = ref(false)
+
+  const WEEKDAY_LABELS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+
+  async function load(): Promise<void> {
+    habits.value = (await db.habits.toArray()).filter(notDeleted)
+    loaded.value = true
+  }
+
+  function checksFor(habitId: string): AppEvent[] {
+    return profile.events.filter((event) => event.type === 'habit_checked' && event.habitId === habitId)
+  }
+
+  function jokersUsedThisWeek(habitId: string): number {
+    const week = isoWeekId(dateKey(new Date()))
+    return profile.events.filter(
+      (event) => event.type === 'joker_used' && event.habitId === habitId && isoWeekId(dateKey(event.at)) === week,
+    ).length
+  }
+
+  function checkedToday(habitId: string): boolean {
+    const today = dateKey(new Date())
+    return checksFor(habitId).some((event) => dateKey(event.at) === today)
+  }
+
+  function streakFor(habit: Habit): number {
+    return habitStreak({ habit, events: profile.events, today: dateKey(new Date()) })
+  }
+
+  /** A habit is due today if it has fixed weekdays including today, or a weekly target. */
+  function isDueToday(habit: Habit): boolean {
+    if (habit.type === 'weekdays') return habit.weekdays.includes(new Date().getDay())
+    return true
+  }
+
+  const habitsToday = computed(() => habits.value.filter(isDueToday))
+
+  async function addHabit(input: {
+    name: string
+    type: Habit['type']
+    weekdays: number[]
+    targetPerWeek: number
+  }): Promise<void> {
+    await createEntity(db.habits, input)
+    await load()
+  }
+
+  async function deleteHabit(habit: Habit): Promise<void> {
+    await softDelete(db.habits, habit.id)
+    await load()
+  }
+
+  /** Checking is idempotent per day; XP events only go out once. */
+  async function checkHabit(habit: Habit): Promise<void> {
+    if (checkedToday(habit.id)) return
+    const now = new Date().toISOString()
+    await appendEvent({ id: newId(), at: now, type: 'habit_checked', habitId: habit.id })
+    await profile.refresh()
+  }
+
+  async function useJoker(habit: Habit): Promise<void> {
+    if (jokersUsedThisWeek(habit.id) > 0) return
+    await appendEvent({ id: newId(), at: new Date().toISOString(), type: 'joker_used', habitId: habit.id })
+    await profile.refresh()
+  }
+
+  function weekdayLabel(day: number): string {
+    return WEEKDAY_LABELS[day]
+  }
+
+  return {
+    habits,
+    loaded,
+    load,
+    habitsToday,
+    checksFor,
+    checkedToday,
+    streakFor,
+    jokersUsedThisWeek,
+    addHabit,
+    deleteHabit,
+    checkHabit,
+    useJoker,    weekdayLabel,
+  }
+})
