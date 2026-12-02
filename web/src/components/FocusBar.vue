@@ -14,29 +14,42 @@ async function addNote(): Promise<void> {
 </script>
 
 <template>
-  <div class="focus-bar" role="region" aria-label="Laufende Fokus-Session">
-    <div class="focus-bar__time num">
-      {{ focus.formatElapsed(focus.elapsedSeconds) }}
-    </div>
-    <div class="focus-bar__meta">
-      <span>{{ focus.config.focus.modes[focus.mode].focus }}/{{ focus.config.focus.modes[focus.mode].break }}</span>
-      <span v-if="focus.isRoundComplete" class="focus-bar__flag">Runde voll</span>
-      <span v-else-if="focus.isMiniReached" class="focus-bar__flag focus-bar__flag--yellow">Mini gesichert</span>
-    </div>
-    <form class="focus-bar__note" @submit.prevent="addNote">
-      <input
-        v-model="noteText"
-        type="text"
-        placeholder="Ablenkung? Kurz notieren …"
-        aria-label="Ablenkung notieren"
-      />
-    </form>
-    <button class="button focus-bar__stop" @click="focus.finish()">Beenden</button>
-    <ul v-if="focus.openNotes.length > 0" class="focus-bar__notes">
-      <li v-for="note in focus.openNotes" :key="note.id">
-        <button class="focus-bar__note-item" @click="focus.resolveNote(note.id)">{{ note.text }}</button>
-      </li>
-    </ul>
+  <div class="focus-bar" role="region" aria-label="Fokus-Timer">
+    <template v-if="focus.session !== null">
+      <div class="focus-bar__time num">
+        {{ focus.formatElapsed(focus.elapsedSeconds) }}
+      </div>
+      <div class="focus-bar__meta">
+        <span>{{ focus.config.focus.modes[focus.mode].focus }}/{{ focus.config.focus.modes[focus.mode].break }}</span>
+        <span v-if="focus.isRoundComplete" class="focus-bar__flag">Runde voll</span>
+        <span v-else-if="focus.isMiniReached" class="focus-bar__flag focus-bar__flag--yellow">Mini gesichert</span>
+      </div>
+      <form class="focus-bar__note" @submit.prevent="addNote">
+        <input
+          v-model="noteText"
+          type="text"
+          placeholder="Ablenkung? Kurz notieren …"
+          aria-label="Ablenkung notieren"
+        />
+      </form>
+      <button class="button focus-bar__stop" @click="focus.finish()">Beenden</button>
+      <ul v-if="focus.openNotes.length > 0" class="focus-bar__notes">
+        <li v-for="note in focus.openNotes" :key="note.id">
+          <button class="focus-bar__note-item" @click="focus.resolveNote(note.id)">{{ note.text }}</button>
+        </li>
+      </ul>
+    </template>
+
+    <template v-else>
+      <div class="focus-bar__time num focus-bar__time--break">
+        {{ focus.formatElapsed(focus.breakRemainingSeconds) }}
+      </div>
+      <div class="focus-bar__meta">
+        <span>Pause</span>
+        <span class="focus-bar__flag">{{ focus.breakMinutes }} Minuten für dich</span>
+      </div>
+      <button class="button focus-bar__stop" @click="focus.skipBreak()">Pause überspringen</button>
+    </template>
   </div>
 </template>
 
@@ -62,6 +75,10 @@ async function addNote(): Promise<void> {
   color: var(--red);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.focus-bar__time--break {
+  color: var(--yellow);
 }
 
 .focus-bar__meta {

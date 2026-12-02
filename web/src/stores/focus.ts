@@ -1,9 +1,10 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { DistractionNote, FocusKind, FocusModeId, FocusSession } from '@shared/types'
 import { db } from '@/db/database'
 import { appendEvent, createEntity, newId, notDeleted, updateEntity } from '@/db/repo'
 import { defaultConfig } from '@/rules/config'
+import { getSetting, setSetting } from '@/db/seed'
 import { useProfileStore } from './profile'
 
 /**
@@ -21,12 +22,39 @@ export const useFocusStore = defineStore('focus', () => {
   const notes = ref<DistractionNote[]>([])
   let interval: ReturnType<typeof setInterval> | null = null
 
+  // --- break phase ---
+  /** true while the focus round is over and the break popup is shown */
+  const roundComplete = ref(false)
+  /** ISO timestamp when the running break ends, null if no break is running */
+  const breakEndsAt = ref<string | null>(null)
+  /** true while the break-over popup is shown */
+  const breakEnded = ref(false)
+
+  const breakMinutes = computed(() => config.value.focus.modes[mode.value].break)
+  const breakRemainingSeconds = computed(() => {
+    if (breakEndsAt.value === null) return 0
+    void tick.value
+    return Math.max(0, Math.ceil((new Date(breakEndsAt.value).getTime() - Date.now()) / 1000))
+  })
+
   async function load(): Promise<void> {
     notes.value = (await db.distractionNotes.toArray()).filter(notDeleted)
     const open = (await db.focusSessions.filter((s) => s.endedAt === null).toArray())[0]
     if (open !== undefined) {
       session.value = open
       startTicking()
+    }
+    // restore a break that survived a reload
+    const stored = await getSetting<string | null>('focusBreakEnds')
+    if (stored !== null && stored !== undefined) {
+      breakEndsAt.value = stored
+      if (breakRemainingSeconds.value === 0) {
+        breakEndsAt.value = null
+        breakEnded.value = true
+        await setSetting('focusBreakEnds', null)
+      } else {
+        startTicking()
+      }
     }
   }
 
@@ -45,8 +73,18 @@ export const useFocusStore = defineStore('focus', () => {
     }
   }
 
+  // When the break is over, announce it.
+  watch(breakRemainingSeconds, (remaining) => {
+    if (breakEndsAt.value !== null && remaining === 0 && !breakEnded.value) {
+      breakEndsAt.value = null
+      breakEnded.value = true
+      void setSetting('focusBreakEnds', null)
+    }
+  })
+
   async function start(): Promise<void> {
     if (session.value !== null) return
+    breakEnded.value = false
     const startedAt = new Date().toISOString()
     session.value = await createEntity(db.focusSessions, {
       startedAt,
@@ -70,6 +108,11 @@ export const useFocusStore = defineStore('focus', () => {
   const isMiniReached = computed(
     () => elapsedSeconds.value >= config.value.focus.miniStartMinutes * 60,
   )
+
+  // When the focus round is over, offer a break (once per round).
+  watch(isRoundComplete, (complete) => {
+    if (complete && session.value !== null) roundComplete.value = true
+  })
 
   function formatElapsed(totalSeconds: number): string {
     const minutes = Math.floor(totalSeconds / 60)
@@ -95,6 +138,34 @@ export const useFocusStore = defineStore('focus', () => {
     session.value = null
   }
 
+  /** Ends the focus round and starts the break countdown. */
+  async function startBreak(): Promise<void> {
+    await finish()
+    roundComplete.value = false
+    breakEndsAt.value = new Date(Date.now() + breakMinutes.value * 60_000).toISOString()
+    await setSetting('focusBreakEnds', breakEndsAt.value)
+    startTicking()
+  }
+
+  /** Skips or cancels the running break. */
+  async function skipBreak(): Promise<void> {
+    breakEndsAt.value = null
+    breakEnded.value = false
+    await setSetting('focusBreakEnds', null)
+    if (session.value === null) stopTicking()
+  }
+
+  /** Dismisses the break suggestion and keeps focusing. */
+  function dismissRoundComplete(): void {
+    roundComplete.value = false
+  }
+
+  /** Dismisses the break-over popup. */
+  function dismissBreakEnded(): void {
+    breakEnded.value = false
+    if (session.value === null && breakEndsAt.value === null) stopTicking()
+  }
+
   async function addNote(text: string): Promise<void> {
     await createEntity(db.distractionNotes, { sessionId: session.value?.id ?? null, text, resolved: false })
     notes.value = (await db.distractionNotes.toArray()).filter(notDeleted)
@@ -112,9 +183,18 @@ export const useFocusStore = defineStore('focus', () => {
     mode,
     tick,
     config,
+    roundComplete,
+    breakEndsAt,
+    breakEnded,
+    breakMinutes,
+    breakRemainingSeconds,
     load,
     start,
     finish,
+    startBreak,
+    skipBreak,
+    dismissRoundComplete,
+    dismissBreakEnded,
     elapsedSeconds,
     roundMinutes,
     isRoundComplete,

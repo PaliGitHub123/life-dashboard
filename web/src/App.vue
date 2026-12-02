@@ -5,6 +5,7 @@ import { useFocusStore } from '@/stores/focus'
 import { seedIfEmpty } from '@/db/seed'
 import { dateKey } from '@/rules/dates'
 import FocusBar from '@/components/FocusBar.vue'
+import FocusBreakModal from '@/components/FocusBreakModal.vue'
 import AppSpinner from '@/components/AppSpinner.vue'
 
 const profile = useProfileStore()
@@ -42,7 +43,8 @@ const navItems = [
   </div>
 
   <template v-else>
-    <FocusBar v-if="focus.session !== null" />
+    <FocusBar v-if="focus.session !== null || focus.breakEndsAt !== null" />
+    <FocusBreakModal v-if="focus.roundComplete || focus.breakEnded" />
 
     <div class="app-shell">
       <nav class="sidebar">
@@ -57,7 +59,10 @@ const navItems = [
         </RouterLink>
       </nav>
 
-      <main class="app-main" :class="{ 'app-main--focus': focus.session !== null }">
+      <main
+        class="app-main"
+        :class="{ 'app-main--focus': focus.session !== null || focus.breakEndsAt !== null }"
+      >
         <RouterView />
       </main>
 
