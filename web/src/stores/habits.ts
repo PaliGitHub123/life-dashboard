@@ -15,7 +15,9 @@ export const useHabitsStore = defineStore('habits', () => {
   const WEEKDAY_LABELS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
   async function load(): Promise<void> {
-    habits.value = (await db.habits.toArray()).filter(notDeleted)
+    habits.value = (await db.habits.toArray())
+      .filter(notDeleted)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     loaded.value = true
   }
 

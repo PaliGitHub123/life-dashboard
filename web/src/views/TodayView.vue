@@ -24,6 +24,37 @@ onMounted(() => {
 
 const todayBlocks = computed(() => schedule.blocksForDate(today))
 
+// --- habits: at most 5 visible, unchecked first ---
+
+const MAX_VISIBLE_HABITS = 5
+
+/** Time of today's latest check for a habit, 0 if unchecked today. */
+function checkedAt(habitId: string): number {
+  const stamps = habits
+    .checksFor(habitId)
+    .filter((event) => dateKey(event.at) === today)
+    .map((event) => event.at)
+    .sort()
+  return stamps.length > 0 ? new Date(stamps[stamps.length - 1]).getTime() : 0
+}
+
+/**
+ * Unchecked habits always stay visible and fill the slots first. Checked
+ * habits only keep a slot while there is room; when there is none, the
+ * earliest-checked ones drop out (FIFO) and habits further down move up.
+ */
+const visibleHabits = computed(() => {
+  const all = habits.habitsToday
+  if (all.length <= MAX_VISIBLE_HABITS) return all
+  const unchecked = all.filter((habit) => !habits.checkedToday(habit.id))
+  const checked = all
+    .filter((habit) => habits.checkedToday(habit.id))
+    .sort((a, b) => checkedAt(b.id) - checkedAt(a.id))
+  return [...unchecked, ...checked].slice(0, MAX_VISIBLE_HABITS)
+})
+
+const hiddenHabitCount = computed(() => Math.max(0, habits.habitsToday.length - visibleHabits.value.length))
+
 const categoryLabel: Record<string, string> = {
   uni: 'Uni',
   job: 'Job',
@@ -115,7 +146,7 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
       >
     </div>
     <ul v-if="habits.habitsToday.length > 0" class="habit-list">
-      <li v-for="habit in habits.habitsToday" :key="habit.id" class="habit">
+      <li v-for="habit in visibleHabits" :key="habit.id" class="habit">
         <div class="habit__info">
           <span>{{ habit.name }}</span>
           <span class="faint habit__streak num">
@@ -144,6 +175,9 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
         </div>
       </li>
     </ul>
+    <p v-if="hiddenHabitCount > 0" class="faint habit-overflow">
+      +{{ hiddenHabitCount }} weitere heute — erledigte rutschen raus
+    </p>
     <template v-else>
       <p class="muted">Noch keine Habits angelegt.</p>
       <RouterLink class="button" :to="{ name: 'profile' }">Habit anlegen</RouterLink>
@@ -285,6 +319,11 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
 
 .habit:last-child {
   border-bottom: none;
+}
+
+.habit-overflow {
+  padding-top: var(--space-2);
+  font-size: var(--font-size-sm);
 }
 
 .habit__info {
