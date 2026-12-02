@@ -1,0 +1,40 @@
+{
+  "cases": [
+    { "name": "mini start gives 5 xp", "events": [{ "type": "focus_session_completed", "kind": "mini" }], "expectedXp": 5 },
+    { "name": "15 minute round gives 10 xp", "events": [{ "type": "focus_session_completed", "kind": "round15" }], "expectedXp": 10 },
+    { "name": "25 minute round gives 20 xp", "events": [{ "type": "focus_session_completed", "kind": "round25" }], "expectedXp": 20 },
+    { "name": "small quest gives 10 xp", "events": [{ "type": "quest_completed", "size": "small" }], "expectedXp": 10 },
+    { "name": "medium quest gives 20 xp", "events": [{ "type": "quest_completed", "size": "medium" }], "expectedXp": 20 },
+    { "name": "large quest gives 40 xp", "events": [{ "type": "quest_completed", "size": "large" }], "expectedXp": 40 },
+    { "name": "checked habit gives 5 xp", "events": [{ "type": "habit_checked" }], "expectedXp": 5 },
+    { "name": "recovery block gives no xp", "events": [{ "type": "schedule_block_completed", "category": "recovery" }], "expectedXp": 0 },
+    { "name": "couple time gives no xp", "events": [{ "type": "schedule_block_completed", "category": "couple" }], "expectedXp": 0 },
+    { "name": "joker gives no xp", "events": [{ "type": "joker_used" }], "expectedXp": 0 },
+    { "name": "redeemed reward gives no xp", "events": [{ "type": "reward_redeemed", "cost": 5 }], "expectedXp": 0 },
+    {
+      "name": "mixed events sum up",
+      "events": [
+        { "type": "focus_session_completed", "kind": "round15" },
+        { "type": "focus_session_completed", "kind": "round25" },
+        { "type": "quest_completed", "size": "medium" },
+        { "type": "habit_checked" },
+        { "type": "schedule_block_completed", "category": "couple" }
+      ],
+      "expectedXp": 55
+    },
+    { "name": "coins: 95 xp is 9 coins", "events": [], "totalXp": 95, "expectedCoins": 9 },
+    { "name": "coins: 100 xp is 10 coins", "events": [], "totalXp": 100, "expectedCoins": 10 },
+    { "name": "coins: 0 xp is 0 coins", "events": [], "totalXp": 0, "expectedCoins": 0 },
+    {
+      "name": "balance: 70 xp minus reward of 3 coins is 4",
+      "events": [
+        { "type": "focus_session_completed", "kind": "round25" },
+        { "type": "focus_session_completed", "kind": "round15" },
+        { "type": "quest_completed", "size": "large" },
+        { "type": "reward_redeemed", "cost": 3 }
+      ],
+      "expectedXp": 70,
+      "expectedCoinBalance": 4
+    }
+  ]
+}

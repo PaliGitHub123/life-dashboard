@@ -1,0 +1,26 @@
+{
+  "xp": {
+    "miniStart": 5,
+    "focusRound15": 10,
+    "focusRound25": 20,
+    "questSmall": 10,
+    "questMedium": 20,
+    "questLarge": 40,
+    "habitChecked": 5
+  },
+  "xpPerCoin": 10,
+  "levelBase": 100,
+  "weeklyGoals": {
+    "focusRounds": 6,
+    "recoveryBlocks": 3,
+    "coupleBlocks": 2
+  },
+  "focus": {
+    "defaultMode": "15/5",
+    "modes": {
+      "15/5": { "focus": 15, "break": 5 },
+      "25/5": { "focus": 25, "break": 5 }
+    },
+    "miniStartMinutes": 5
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "name": "0 xp is level 0", "xp": 0, "expectedLevel": 0, "expectedXpIntoLevel": 0, "expectedXpForNextLevel": 100 },
+    { "name": "99 xp is level 0", "xp": 99, "expectedLevel": 0, "expectedXpIntoLevel": 99, "expectedXpForNextLevel": 100 },
+    { "name": "100 xp is level 1", "xp": 100, "expectedLevel": 1, "expectedXpIntoLevel": 0, "expectedXpForNextLevel": 200 },
+    { "name": "299 xp is level 1", "xp": 299, "expectedLevel": 1, "expectedXpIntoLevel": 199, "expectedXpForNextLevel": 200 },
+    { "name": "300 xp is level 2", "xp": 300, "expectedLevel": 2, "expectedXpIntoLevel": 0, "expectedXpForNextLevel": 300 },
+    { "name": "599 xp is level 2", "xp": 599, "expectedLevel": 2, "expectedXpIntoLevel": 299, "expectedXpForNextLevel": 300 },
+    { "name": "600 xp is level 3", "xp": 600, "expectedLevel": 3, "expectedXpIntoLevel": 0, "expectedXpForNextLevel": 400 }
+  ]
+}
