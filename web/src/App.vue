@@ -1,4 +1,16 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
+import { useProfileStore } from '@/stores/profile'
+import { seedIfEmpty } from '@/db/seed'
+import { dateKey } from '@/rules/dates'
+
+const profile = useProfileStore()
+
+onMounted(async () => {
+  await seedIfEmpty(dateKey(new Date()))
+  await profile.refresh()
+})
+
 const navItems = [
   { name: 'today', label: 'Heute', icon: '☀' },
   { name: 'quests', label: 'Quests', icon: '✓' },
