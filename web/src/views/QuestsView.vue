@@ -66,8 +66,7 @@ function dueLabel(quest: Quest): string {
 <template>
   <h1>Quests</h1>
 
-  <section class="card">
-    <h2 class="card-title">Neue Quest</h2>
+  <section class="section" aria-label="Neue Quest">
     <form class="add-form" @submit.prevent="addQuest">
       <input
         v-model="title"
@@ -81,13 +80,13 @@ function dueLabel(quest: Quest): string {
             v-for="questSize in ['small', 'medium', 'large'] as const"
             :key="questSize"
             type="button"
-            class="button mode-chip"
-            :class="{ 'mode-chip--active': size === questSize }"
+            class="button size-chip"
+            :class="{ 'size-chip--active': size === questSize }"
             role="radio"
             :aria-checked="size === questSize"
             @click="size = questSize"
           >
-            {{ sizeLabels[questSize] }} +{{ xpForSize[questSize] }}
+            {{ sizeLabels[questSize] }} <span class="num">+{{ xpForSize[questSize] }}</span>
           </button>
         </div>
         <input v-model="dueDate" type="date" aria-label="Fällig am" class="date-input" />
@@ -96,23 +95,21 @@ function dueLabel(quest: Quest): string {
     </form>
   </section>
 
-  <section class="card">
-    <h2 class="card-title">Offen ({{ quests.openQuests.length }})</h2>
+  <section class="section" aria-label="Offene Quests">
+    <h2>Offen ({{ quests.openQuests.length }})</h2>
     <ul v-if="quests.openQuests.length > 0" class="quest-list">
       <li v-for="quest in quests.openQuests" :key="quest.id" class="quest">
-        <div class="quest__head">
-          <button
-            class="button button--ghost quest__expand"
-            :aria-expanded="expanded.has(quest.id)"
-            @click="toggleExpanded(quest.id)"
-          >
-            <span class="quest__title">
-              {{ quest.title }}
-              <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
-            </span>
-            <span class="accent quest__xp">+{{ xpForSize[quest.size] }} XP</span>
-          </button>
-        </div>
+        <button
+          class="quest__head"
+          :aria-expanded="expanded.has(quest.id)"
+          @click="toggleExpanded(quest.id)"
+        >
+          <span class="quest__title">
+            {{ quest.title }}
+            <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
+          </span>
+          <span class="num quest__xp">+{{ xpForSize[quest.size] }}</span>
+        </button>
 
         <div v-if="expanded.has(quest.id)" class="quest__body">
           <ul class="step-list">
@@ -139,7 +136,7 @@ function dueLabel(quest: Quest): string {
             <button class="button" @click="addStep(quest.id)">Schritt</button>
           </div>
           <div class="quest__actions">
-            <button class="button button--primary" @click="complete(quest)">Abschließen</button>
+            <button class="button button--action" @click="complete(quest)">Abschließen</button>
             <button class="button button--ghost" @click="remove(quest)">Löschen</button>
           </div>
         </div>
@@ -148,10 +145,10 @@ function dueLabel(quest: Quest): string {
     <p v-else class="muted">Alle Quests erledigt. Neue anlegen oder einen gemütlichen Abend machen.</p>
   </section>
 
-  <section v-if="quests.completedQuests.length > 0" class="card">
-    <h2 class="card-title">Erledigt</h2>
-    <ul class="quest-list">
-      <li v-for="quest in quests.completedQuests" :key="quest.id" class="quest quest--done">
+  <section v-if="quests.completedQuests.length > 0" class="section" aria-label="Erledigte Quests">
+    <h2>Erledigt</h2>
+    <ul class="quest-list quest-list--done">
+      <li v-for="quest in quests.completedQuests" :key="quest.id" class="done-item">
         {{ quest.title }}
       </li>
     </ul>
@@ -159,14 +156,6 @@ function dueLabel(quest: Quest): string {
 </template>
 
 <style scoped>
-h1 {
-  margin-bottom: var(--space-4);
-}
-
-.card {
-  margin-bottom: var(--space-4);
-}
-
 .add-form {
   display: flex;
   flex-direction: column;
@@ -183,12 +172,17 @@ h1 {
   display: flex;
   gap: var(--space-2);
   flex: 1;
+  flex-wrap: wrap;
 }
 
-.mode-chip--active {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
+.size-chip {
+  min-height: 44px;
+}
+
+.size-chip--active {
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
 }
 
 .date-input {
@@ -201,7 +195,7 @@ h1 {
 }
 
 .quest {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px dotted var(--line);
   padding: var(--space-1) 0;
 }
 
@@ -209,26 +203,42 @@ h1 {
   border-bottom: none;
 }
 
-.quest__expand {
+.quest__head {
   width: 100%;
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  gap: var(--space-3);
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
   text-align: left;
+  padding: var(--space-2) 0;
   min-height: 44px;
+  cursor: pointer;
+}
+
+.quest__head:hover .quest__title {
+  color: var(--red);
 }
 
 .quest__title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .quest__xp {
+  color: var(--ink-2);
   white-space: nowrap;
-  font-size: var(--font-size-sm);
+  flex-shrink: 0;
 }
 
 .quest__body {
-  padding: var(--space-2) 0 var(--space-3);
+  padding: 0 0 var(--space-3);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -251,12 +261,11 @@ h1 {
 .step__label input {
   width: 20px;
   height: 20px;
-  accent-color: var(--color-accent);
   flex-shrink: 0;
 }
 
 .step__done {
-  color: var(--color-text-faint);
+  color: var(--ink-3);
   text-decoration: line-through;
 }
 
@@ -267,7 +276,6 @@ h1 {
 
 .step-add input {
   flex: 1;
-  min-width: 0;
 }
 
 .quest__actions {
@@ -275,8 +283,13 @@ h1 {
   gap: var(--space-2);
 }
 
-.quest--done {
-  color: var(--color-text-faint);
+.quest-list--done .done-item {
+  color: var(--ink-3);
   padding: var(--space-2) 0;
+  border-bottom: 1px dotted var(--line);
+}
+
+.quest-list--done .done-item:last-child {
+  border-bottom: none;
 }
 </style>

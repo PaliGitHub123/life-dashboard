@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useFocusStore } from '@/stores/focus'
 import { getSetting, setSetting } from '@/db/seed'
-import { onMounted } from 'vue'
 import { addDays, dateKey } from '@/rules/dates'
 
 const focus = useFocusStore()
@@ -26,111 +25,71 @@ async function saveTaskForTomorrow(): Promise<void> {
   const text = draftTask.value.trim()
   await setSetting('firstTask', text === '' ? null : { date: tomorrow, text })
 }
-
-const noteText = ref('')
-
-async function addNote(): Promise<void> {
-  const text = noteText.value.trim()
-  if (text === '') return
-  await focus.addNote(text)
-  noteText.value = ''
-}
 </script>
 
 <template>
-  <section class="card">
-    <h2 class="card-title">Fokus</h2>
-
+  <div>
     <p v-if="firstTask" class="first-task">
-      Erste Aufgabe heute: <strong>{{ firstTask }}</strong>
+      Erste Aufgabe: <strong>{{ firstTask }}</strong>
     </p>
 
-    <template v-if="focus.session === null">
-      <div class="mode-row" role="radiogroup" aria-label="Fokusdauer">
-        <button
-          v-for="(value, id) in focus.config.focus.modes"
-          :key="id"
-          class="button mode-chip"
-          :class="{ 'mode-chip--active': focus.mode === id }"
-          role="radio"
-          :aria-checked="focus.mode === id"
-          @click="focus.mode = id"
-        >
-          {{ value.focus }}/{{ value.break }}
-        </button>
-      </div>
-
-      <button class="button button--primary start-button" @click="focus.start()">
-        Fokus starten
+    <div class="mode-row" role="radiogroup" aria-label="Fokusdauer">
+      <button
+        v-for="(value, id) in focus.config.focus.modes"
+        :key="id"
+        class="button mode-chip num"
+        :class="{ 'mode-chip--active': focus.mode === id }"
+        role="radio"
+        :aria-checked="focus.mode === id"
+        @click="focus.mode = id"
+      >
+        {{ value.focus }}/{{ value.break }}
       </button>
-      <p class="faint hint">Schon 5 Minuten zählen. Abschweifen gibt keinen Punktabzug.</p>
+    </div>
 
-      <div class="tomorrow">
-        <label class="muted" for="first-task-input">Erste Aufgabe für morgen</label>
-        <div class="tomorrow-row">
-          <input
-            id="first-task-input"
-            v-model="draftTask"
-            type="text"
-            placeholder="Übungsblatt 3, Aufgabe 1"
-            @change="saveTaskForTomorrow"
-          />
-        </div>
-      </div>
-    </template>
+    <button class="button button--action start-button" @click="focus.start()">
+      Fokus starten
+    </button>
+    <p class="faint hint">Schon 5 Minuten zählen. Abschweifen gibt keinen Punktabzug.</p>
 
-    <template v-else>
-      <div class="timer">
-        <span class="timer__time">{{ focus.formatElapsed(focus.elapsedSeconds) }}</span>
-        <span class="timer__mode muted">
-          {{ focus.config.focus.modes[focus.mode].focus }}/{{ focus.config.focus.modes[focus.mode].break }}-Modus
-          <template v-if="focus.isRoundComplete">· Runde voll</template>
-          <template v-else-if="focus.isMiniReached">· Mini-Start gesichert</template>
-        </span>
-      </div>
-
-      <button class="button button--primary start-button" @click="focus.finish()">
-        Fokus beenden
-      </button>
-
-      <div class="distraction">
-        <label class="muted" for="distraction-input">Ablenkungszettel</label>
-        <div class="distraction-row">
-          <input
-            id="distraction-input"
-            v-model="noteText"
-            type="text"
-            placeholder="Womit abgelenkt? Kurz notieren …"
-            @keyup.enter="addNote"
-          />
-        </div>
-        <ul v-if="focus.openNotes.length > 0" class="note-list">
-          <li v-for="note in focus.openNotes" :key="note.id" class="note">
-            <span>{{ note.text }}</span>
-            <button class="button button--ghost" aria-label="Erledigt" @click="focus.resolveNote(note.id)">
-              ✓
-            </button>
-          </li>
-        </ul>
-      </div>
-    </template>
-  </section>
+    <div class="tomorrow">
+      <label class="tomorrow__label" for="first-task-input">Erste Aufgabe für morgen</label>
+      <input
+        id="first-task-input"
+        v-model="draftTask"
+        type="text"
+        placeholder="Übungsblatt 3, Aufgabe 1"
+        @change="saveTaskForTomorrow"
+      />
+    </div>
+  </div>
 </template>
 
 <style scoped>
+.first-task {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-lg);
+  font-family: var(--font-display);
+}
+
 .mode-row {
   display: flex;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.mode-chip {
+  min-height: 36px;
 }
 
 .mode-chip--active {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
 }
 
 .start-button {
+  min-height: 52px;
   width: 100%;
   font-size: var(--font-size-lg);
 }
@@ -141,64 +100,15 @@ async function addNote(): Promise<void> {
   text-align: center;
 }
 
-.first-task {
-  margin-bottom: var(--space-3);
-}
-
-.tomorrow,
-.distraction {
-  margin-top: var(--space-5);
+.tomorrow {
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.tomorrow-row,
-.distraction-row {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.tomorrow-row input,
-.distraction-row input {
-  flex: 1;
-  min-width: 0;
-}
-
-.timer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  margin-bottom: var(--space-4);
-}
-
-.timer__time {
-  font-size: 56px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-
-.timer__mode {
+.tomorrow__label {
   font-size: var(--font-size-sm);
-}
-
-.note-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.note {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--font-size-sm);
+  color: var(--ink-2);
 }
 </style>

@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { ScheduleCategory } from '@shared/types'
+import type { ScheduleBlock, ScheduleCategory } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
-import type { PlanTemplateEntry } from '@/db/seed'
 import { useProfileStore } from '@/stores/profile'
 import { db } from '@/db/database'
 import { createEntity } from '@/db/repo'
-import { weeklyPlanTemplate } from '@/db/seed'
-import { dateKey, weekStart, addDays } from '@/rules/dates'
+import { weeklyPlanTemplate, type PlanTemplateEntry } from '@/db/seed'
+import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
 
 const schedule = useScheduleStore()
 const profile = useProfileStore()
@@ -18,18 +17,38 @@ onMounted(() => {
 })
 
 const today = dateKey(new Date())
-const monday = weekStart(today)
+const weekOffset = ref(0)
+
+const monday = computed(() => {
+  const shifted = dateKey(addDaysToDate(parseDateKey(today), weekOffset.value * 7))
+  return weekStart(shifted)
+})
+
+function addDaysToDate(date: Date, n: number): Date {
+  const next = new Date(date)
+  next.setDate(next.getDate() + n)
+  return next
+}
 
 const days = computed(() =>
   Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(monday, i)
+    const date = addDays(monday.value, i)
+    const parsed = parseDateKey(date)
     return {
       date,
-      label: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i],
+      weekday: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i],
+      dayNumber: parsed.getDate(),
       isToday: date === today,
     }
   }),
 )
+
+const weekLabel = computed(() => {
+  const first = parseDateKey(monday.value)
+  const last = parseDateKey(addDays(monday.value, 6))
+  const fmt = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })
+  return `${fmt(first)} – ${fmt(last)}`
+})
 
 const categoryLabel: Record<ScheduleCategory, string> = {
   uni: 'Uni',
@@ -39,10 +58,114 @@ const categoryLabel: Record<ScheduleCategory, string> = {
   couple: 'Zeit zu zweit',
 }
 
+// --- time grid ---
+
+const HOUR_H = 46
+
+const startHour = computed(() => {
+  const earliest = Math.min(
+    ...schedule.blocks
+      .filter((block) => block.date >= monday.value && block.date <= addDays(monday.value, 6))
+      .map((block) => Number(block.start.slice(0, 2))),
+    8,
+  )
+  return Math.max(0, earliest - 1)
+})
+
+const endHour = computed(() => {
+  const latest = Math.max(
+    ...schedule.blocks
+      .filter((block) => block.date >= monday.value && block.date <= addDays(monday.value, 6))
+      .map((block) => Number(block.end.slice(0, 2))),
+    19,
+  )
+  return Math.min(24, latest + 1)
+})
+
+const gridHeight = computed(() => (endHour.value - startHour.value) * HOUR_H)
+
+const hours = computed(() =>
+  Array.from({ length: endHour.value - startHour.value }, (_, i) => startHour.value + i),
+)
+
+function toMin(time: string): number {
+  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+}
+
+function topFor(time: string): number {
+  return ((toMin(time) - startHour.value * 60) / 60) * HOUR_H
+}
+
+function heightFor(block: ScheduleBlock): number {
+  const duration = Math.max(30, toMin(block.end) - toMin(block.start))
+  return (duration / 60) * HOUR_H - 2
+}
+
+/** Greedy column layout so overlapping blocks sit side by side. */
+interface Positioned {
+  block: ScheduleBlock
+  col: number
+  cols: number
+}
+
+function layoutDay(blocks: ScheduleBlock[]): Positioned[] {
+  const sorted = [...blocks].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
+  const result: Positioned[] = []
+  let cluster: { block: ScheduleBlock; col: number }[] = []
+  let columns: string[] = []
+
+  const flush = (): void => {
+    const cols = columns.length
+    for (const item of cluster) result.push({ block: item.block, col: item.col, cols })
+    cluster = []
+    columns = []
+  }
+
+  for (const block of sorted) {
+    if (cluster.length > 0 && block.start >= columns.reduce((max, end) => (end > max ? end : max), '')) {
+      flush()
+    }
+    let col = columns.findIndex((end) => end <= block.start)
+    if (col === -1) {
+      col = columns.length
+      columns.push(block.end)
+    } else {
+      columns[col] = block.end
+    }
+    cluster.push({ block, col })
+  }
+  flush()
+  return result
+}
+
+function positionedFor(date: string): Positioned[] {
+  return layoutDay(schedule.blocksForDate(date))
+}
+
+const nowTop = computed(() => {
+  const now = new Date()
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  if (minutes < startHour.value * 60 || minutes > endHour.value * 60) return null
+  return (minutes / 60 - startHour.value) * HOUR_H
+})
+
+// --- mobile day pager ---
+
+const mobileDay = ref(days.value.findIndex((day) => day.isToday) >= 0 ? days.value.findIndex((day) => day.isToday) : 0)
+
+function shiftWeek(delta: number): void {
+  weekOffset.value += delta
+  mobileDay.value = 0
+}
+
+// --- weekly goals ---
+
 const goals = computed(() => {
+  const first = monday.value
+  const last = addDays(monday.value, 6)
   const weekEvents = profile.events.filter((event) => {
     const day = dateKey(event.at)
-    return day >= monday && day <= addDays(monday, 6)
+    return day >= first && day <= last
   })
   const focusRounds = weekEvents.filter(
     (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
@@ -56,16 +179,17 @@ const goals = computed(() => {
   const g = profile.config.weeklyGoals
   return [
     { label: 'Fokusrunden', done: focusRounds, target: g.focusRounds },
-    { label: 'Erholungsblöcke', done: recovery, target: g.recoveryBlocks },
-    { label: 'Termine zu zweit', done: couple, target: g.coupleBlocks },
+    { label: 'Erholung', done: recovery, target: g.recoveryBlocks },
+    { label: 'Zu zweit', done: couple, target: g.coupleBlocks },
   ]
 })
 
-// --- Block form ---
+// --- block form ---
+
 const showForm = ref(false)
 const formDate = ref(today)
-const formStart = ref('')
-const formEnd = ref('')
+const formStart = ref('08:00')
+const formEnd = ref('09:00')
 const formCategory = ref<ScheduleCategory>('study')
 const formTitle = ref('')
 const formTentative = ref(false)
@@ -81,15 +205,13 @@ async function addBlock(): Promise<void> {
     tentative: formTentative.value,
   })
   showForm.value = false
-  formStart.value = ''
-  formEnd.value = ''
   formTitle.value = ''
   formTentative.value = false
 }
 
 async function fillFromPlan(): Promise<void> {
   for (const entry of weeklyPlanTemplate as PlanTemplateEntry[]) {
-    const date = addDays(monday, entry.weekday - 1)
+    const date = addDays(monday.value, entry.weekday - 1)
     const exists = schedule
       .blocksForDate(date)
       .some((block) => block.start === entry.start && block.category === entry.category)
@@ -108,174 +230,266 @@ async function fillFromPlan(): Promise<void> {
   await schedule.refresh()
 }
 
-/** Confirms a tentative job block (suggestion -> confirmed). */
 async function confirmBlock(blockId: string): Promise<void> {
   await schedule.updateBlock(blockId, { tentative: false })
 }
 </script>
 
 <template>
-  <h1>Woche</h1>
+  <div class="week-head">
+    <h1>Woche <span class="week-head__range">{{ weekLabel }}</span></h1>
+    <div class="week-head__nav">
+      <button class="button button--ghost" aria-label="Vorherige Woche" @click="shiftWeek(-1)">‹</button>
+      <button class="button button--ghost" :disabled="weekOffset === 0" @click="weekOffset = 0">Heute</button>
+      <button class="button button--ghost" aria-label="Nächste Woche" @click="shiftWeek(1)">›</button>
+      <button class="button" @click="showForm = !showForm">+</button>
+      <button class="button button--ghost" @click="fillFromPlan">Aus Plan füllen</button>
+    </div>
+  </div>
 
-  <section class="card">
-    <h2 class="card-title">Wochenziele</h2>
-    <ul class="goal-list">
-      <li v-for="goal in goals" :key="goal.label" class="goal">
-        <span class="goal__label">{{ goal.label }}</span>
-        <div class="goal__bar" role="progressbar" :aria-valuenow="goal.done" :aria-valuemax="goal.target">
-          <div class="goal__fill" :style="{ width: `${Math.min(100, (goal.done / goal.target) * 100)}%` }" />
-        </div>
-        <span class="goal__count muted">{{ goal.done }}/{{ goal.target }}</span>
-      </li>
-    </ul>
-  </section>
+  <div class="goals" aria-label="Wochenziele">
+    <div v-for="goal in goals" :key="goal.label" class="goal">
+      <span class="goal__label">{{ goal.label }}</span>
+      <div class="goal__bar">
+        <div class="goal__fill" :style="{ width: `${Math.min(100, (goal.done / goal.target) * 100)}%` }" />
+      </div>
+      <span class="goal__count num">{{ goal.done }}/{{ goal.target }}</span>
+    </div>
+  </div>
 
-  <section class="card">
-    <div class="week-head">
-      <h2 class="card-title">Plan ({{ monday }})</h2>
-      <div class="week-head__actions">
-        <button class="button button--ghost" @click="fillFromPlan">Aus Plan füllen</button>
-        <button class="button" @click="showForm = !showForm">Block</button>
+  <form v-if="showForm" class="block-form" @submit.prevent="addBlock">
+    <div class="block-form__row">
+      <input v-model="formDate" type="date" aria-label="Datum" />
+      <input v-model="formStart" type="time" aria-label="Start" />
+      <input v-model="formEnd" type="time" aria-label="Ende" />
+    </div>
+    <div class="block-form__row">
+      <select v-model="formCategory" aria-label="Kategorie">
+        <option v-for="cat in schedule.categories" :key="cat.id" :value="cat.id">{{ cat.label }}</option>
+      </select>
+      <input v-model="formTitle" type="text" placeholder="Titel (optional)" aria-label="Titel" />
+    </div>
+    <label class="block-form__tentative">
+      <input v-model="formTentative" type="checkbox" />
+      <span>Nur Vorschlag (noch nicht bestätigt)</span>
+    </label>
+    <button type="submit" class="button button--primary">Hinzufügen</button>
+  </form>
+
+  <!-- Desktop: full week -->
+  <div class="cal cal--week" role="table" aria-label="Wochenkalender">
+    <div class="cal__head">
+      <div class="cal__gutter" />
+      <div v-for="day in days" :key="day.date" class="cal__day-head" :class="{ 'cal__day-head--today': day.isToday }">
+        {{ day.weekday }} <span class="num cal__day-num">{{ day.dayNumber }}</span>
       </div>
     </div>
-
-    <form v-if="showForm" class="block-form" @submit.prevent="addBlock">
-      <div class="block-form__row">
-        <input v-model="formDate" type="date" aria-label="Datum" />
-        <input v-model="formStart" type="time" aria-label="Start" />
-        <input v-model="formEnd" type="time" aria-label="Ende" />
+    <div class="cal__body" :style="{ height: `${gridHeight}px` }">
+      <div class="cal__gutter cal__gutter--hours">
+        <span v-for="hour in hours" :key="hour" class="cal__hour num" :style="{ top: `${(hour - startHour) * HOUR_H}px` }">
+          {{ String(hour).padStart(2, '0') }}
+        </span>
       </div>
-      <div class="block-form__row">
-        <select v-model="formCategory" aria-label="Kategorie">
-          <option v-for="cat in schedule.categories" :key="cat.id" :value="cat.id">{{ cat.label }}</option>
-        </select>
-        <input v-model="formTitle" type="text" placeholder="Titel (optional)" aria-label="Titel" />
-      </div>
-      <label class="block-form__tentative">
-        <input v-model="formTentative" type="checkbox" />
-        <span>Nur Vorschlag (noch nicht bestätigt)</span>
-      </label>
-      <button type="submit" class="button button--primary">Hinzufügen</button>
-    </form>
-
-    <div class="week-grid">
-      <div v-for="day in days" :key="day.date" class="day" :class="{ 'day--today': day.isToday }">
-        <div class="day__head">
-          <span>{{ day.label }}</span>
-          <span class="faint">{{ day.date.slice(8) }}</span>
-        </div>
-        <ul class="day__blocks">
-          <li v-for="block in schedule.blocksForDate(day.date)" :key="block.id" class="entry">
-            <label v-if="block.category === 'recovery' || block.category === 'couple'" class="entry__check">
+      <div v-for="day in days" :key="day.date" class="cal__day" :class="{ 'cal__day--today': day.isToday }">
+        <div
+          v-for="pos in positionedFor(day.date)"
+          :key="pos.block.id"
+          class="event"
+          :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
+          :data-cat="pos.block.category"
+          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `calc(${(pos.col / pos.cols) * 100}% + 2px)`, width: `calc(${100 / pos.cols}% - 4px)` }"
+        >
+          <div class="event__main">
+            <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
+            <span class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+          </div>
+          <div class="event__actions">
+            <label
+              v-if="pos.block.category === 'recovery' || pos.block.category === 'couple'"
+              class="event__check"
+            >
               <input
                 type="checkbox"
-                :checked="block.done"
-                :aria-label="`Erledigt: ${block.start} ${categoryLabel[block.category]}`"
-                @change="schedule.toggleDone(block)"
+                :checked="pos.block.done"
+                :aria-label="`Erledigt: ${pos.block.start} ${pos.block.category}`"
+                @change="schedule.toggleDone(pos.block)"
               />
             </label>
-            <div class="entry__main">
-              <span class="entry__time">{{ block.start }}–{{ block.end }}</span>
-              <span class="entry__cat" :data-cat="block.category">{{ categoryLabel[block.category] }}</span>
-              <span v-if="block.title" class="faint entry__title">{{ block.title }}</span>
-            </div>
             <button
-              v-if="block.tentative"
-              class="button button--ghost entry__action"
-              @click="confirmBlock(block.id)"
+              v-if="pos.block.tentative"
+              class="event__action"
+              :aria-label="`Bestätigen: ${pos.block.start}`"
+              title="Bestätigen"
+              @click="confirmBlock(pos.block.id)"
             >
-              Bestätigen
+              ✓
             </button>
             <button
-              class="button button--ghost entry__action"
-              :aria-label="`Block löschen: ${block.start}`"
-              @click="schedule.deleteBlock(block.id)"
+              class="event__action"
+              :aria-label="`Löschen: ${pos.block.start} ${pos.block.category}`"
+              title="Löschen"
+              @click="schedule.deleteBlock(pos.block.id)"
             >
               ×
             </button>
-          </li>
-        </ul>
+          </div>
+        </div>
+        <div v-if="day.isToday && nowTop !== null" class="cal__now" :style="{ top: `${nowTop}px` }" />
       </div>
     </div>
-  </section>
+  </div>
 
-  <section class="card">
-    <h2 class="card-title">Streaks</h2>
-    <ul class="streak-list">
-      <li>Lernen: <strong>{{ profile.focusStreak }}</strong> Tage</li>
-      <li>Erholung: <strong>{{ profile.recoveryStreak }}</strong> Tage</li>
-      <li>Zeit zu zweit: <strong>{{ profile.coupleStreak }}</strong> Tage</li>
-    </ul>
-  </section>
+  <!-- Mobile: single day -->
+  <div class="cal cal--day">
+    <div class="cal__pager">
+      <button class="button button--ghost" aria-label="Vorheriger Tag" @click="mobileDay = Math.max(0, mobileDay - 1)">‹</button>
+      <span class="cal__pager-label">
+        {{ days[mobileDay]?.weekday }} <span class="num">{{ days[mobileDay]?.dayNumber }}.</span>
+        <span v-if="days[mobileDay]?.isToday" class="cal__today-tag">heute</span>
+      </span>
+      <button class="button button--ghost" aria-label="Nächster Tag" @click="mobileDay = Math.min(6, mobileDay + 1)">›</button>
+    </div>
+    <div class="cal__body" :style="{ height: `${gridHeight}px` }">
+      <div class="cal__gutter cal__gutter--hours">
+        <span v-for="hour in hours" :key="hour" class="cal__hour num" :style="{ top: `${(hour - startHour) * HOUR_H}px` }">
+          {{ String(hour).padStart(2, '0') }}
+        </span>
+      </div>
+      <div class="cal__day">
+        <div
+          v-for="pos in positionedFor(days[mobileDay]?.date ?? monday)"
+          :key="pos.block.id"
+          class="event"
+          :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
+          :data-cat="pos.block.category"
+          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px` }"
+        >
+          <div class="event__main">
+            <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
+            <span class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+          </div>
+          <div class="event__actions">
+            <label
+              v-if="pos.block.category === 'recovery' || pos.block.category === 'couple'"
+              class="event__check"
+            >
+              <input
+                type="checkbox"
+                :checked="pos.block.done"
+                :aria-label="`Erledigt: ${pos.block.start} ${pos.block.category}`"
+                @change="schedule.toggleDone(pos.block)"
+              />
+            </label>
+            <button
+              v-if="pos.block.tentative"
+              class="event__action"
+              :aria-label="`Bestätigen: ${pos.block.start}`"
+              title="Bestätigen"
+              @click="confirmBlock(pos.block.id)"
+            >
+              ✓
+            </button>
+            <button
+              class="event__action"
+              :aria-label="`Löschen: ${pos.block.start} ${pos.block.category}`"
+              title="Löschen"
+              @click="schedule.deleteBlock(pos.block.id)"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+        <div v-if="days[mobileDay]?.isToday && nowTop !== null" class="cal__now" :style="{ top: `${nowTop}px` }" />
+      </div>
+    </div>
+  </div>
+
+  <p class="cal__legend" aria-hidden="true">
+    <span class="chip" data-cat="uni">Uni</span>
+    <span class="chip" data-cat="job">Job</span>
+    <span class="chip" data-cat="study">Lernen</span>
+    <span class="chip" data-cat="recovery">Erholung</span>
+    <span class="chip" data-cat="couple">Zeit zu zweit</span>
+  </p>
 </template>
 
 <style scoped>
-h1 {
-  margin-bottom: var(--space-4);
-}
-
-.card {
-  margin-bottom: var(--space-4);
-}
-
-.goal-list {
+.week-head {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.week-head__range {
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: 400;
+  color: var(--ink-2);
+  margin-left: var(--space-2);
+}
+
+.week-head__nav {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* goals strip */
+.goals {
+  display: flex;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  padding: var(--space-3) 0;
+  border-top: 1px dotted var(--line);
+  border-bottom: 1px dotted var(--line);
+  margin-bottom: var(--space-4);
 }
 
 .goal {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-width: 160px;
 }
 
 .goal__label {
-  width: 130px;
+  font-size: var(--font-size-sm);
+  color: var(--ink-2);
+  width: 74px;
   flex-shrink: 0;
 }
 
 .goal__bar {
   flex: 1;
-  height: 8px;
-  background: var(--color-bg);
+  height: 6px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .goal__fill {
   height: 100%;
-  background: var(--color-accent);
-  border-radius: 999px;
-  transition: width 0.3s ease;
+  background: var(--yellow);
 }
 
 .goal__count {
-  font-variant-numeric: tabular-nums;
   font-size: var(--font-size-sm);
+  color: var(--ink-2);
 }
 
-.week-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.week-head__actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
+/* block form */
 .block-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
   padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 1px dotted var(--line);
+  border-radius: var(--radius);
 }
 
 .block-form__row {
@@ -293,109 +507,242 @@ h1 {
   align-items: center;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  color: var(--ink-2);
 }
 
 .block-form__tentative input {
   min-height: 0;
   width: 18px;
   height: 18px;
-  accent-color: var(--color-accent);
 }
 
-.week-grid {
+/* calendar */
+.cal {
+  border-top: 1px solid var(--line);
+}
+
+.cal__head {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  grid-template-columns: 48px repeat(7, 1fr);
+  border-bottom: 1px solid var(--line);
 }
 
-@media (min-width: 768px) {
-  .week-grid {
-    grid-template-columns: repeat(7, 1fr);
-  }
+.cal__day-head {
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--ink-2);
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-.day {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2);
+.cal__day-head--today,
+.cal__day--today .cal__day-head {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cal__day-num {
+  font-size: var(--font-size-base);
+}
+
+.cal__gutter--hours {
+  position: relative;
+}
+
+.cal__hour {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-6px);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.cal__body {
+  display: grid;
+  grid-template-columns: 48px repeat(7, 1fr);
+  position: relative;
+}
+
+.cal__day {
+  position: relative;
+  border-left: 1px solid var(--line);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--hour-h, 46px) - 1px),
+    var(--line) calc(var(--hour-h, 46px) - 1px),
+    var(--line) var(--hour-h, 46px)
+  );
+  background-attachment: local;
   min-width: 0;
 }
 
-.day--today {
-  border-color: var(--color-accent);
+.cal__day--today {
+  background-color: rgba(215, 25, 33, 0.03);
 }
 
-.day__head {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
-  font-size: var(--font-size-sm);
-  margin-bottom: var(--space-2);
+.cal__now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1.5px solid var(--red);
+  z-index: 3;
 }
 
-.day__blocks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.cal__now::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -3.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
 }
 
-.entry {
+/* events */
+.event {
+  position: absolute;
+  z-index: 2;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ink-3);
+  border-radius: var(--radius);
+  padding: 3px 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
   display: flex;
   align-items: flex-start;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
-}
-
-.entry__check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-accent);
-  margin-top: 2px;
-}
-
-.entry__main {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
+  justify-content: space-between;
+  gap: 4px;
+  overflow: hidden;
   min-width: 0;
 }
 
-.entry__time {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
+.event[data-cat='uni'] {
+  border-left-color: var(--ink);
 }
 
-.entry__cat {
+.event[data-cat='study'] {
+  border-left-color: var(--ink-2);
+}
+
+.event[data-cat='recovery'] {
+  border-left-color: var(--yellow);
+}
+
+.event[data-cat='couple'] {
+  border-left-color: var(--red);
+}
+
+.event--tentative {
+  border-style: dotted;
+  border-left-style: solid;
+  background: transparent;
+}
+
+.event--done .event__title {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.event__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.event__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 
-.entry__cat[data-cat='uni'] {
-  color: var(--color-text);
+.event__time {
+  color: var(--ink-3);
+  font-size: 10.5px;
 }
 
-.entry__cat[data-cat='job'] {
-  color: var(--color-text-muted);
+.event__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
-.entry__cat[data-cat='recovery'],
-.entry__cat[data-cat='couple'] {
-  color: var(--color-accent);
+.event__check input {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
-.entry__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.event__action {
+  background: transparent;
+  border: none;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px;
+  min-height: 20px;
+  min-width: 20px;
+  cursor: pointer;
 }
 
-.entry__action {
-  min-height: 28px;
-  padding: 0 var(--space-2);
+.event__action:hover {
+  color: var(--ink);
+}
+
+.cal__legend {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
   font-size: 12px;
 }
 
-.streak-list li {
-  padding: var(--space-1) 0;
+/* mobile: single day pager; desktop: week grid */
+.cal--day {
+  display: block;
+}
+
+.cal--week {
+  display: none;
+}
+
+.cal__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+}
+
+.cal__pager-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.cal__today-tag {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--red);
+  margin-left: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .cal--week {
+    display: block;
+  }
+
+  .cal--day {
+    display: none;
+  }
+
+  .event {
+    font-size: 12px;
+  }
 }
 </style>

@@ -14,7 +14,7 @@ Hauptproblem der Nutzerin/des Nutzers: Anfangen und Fokussieren beim Lernen.
 
 - Code und Bezeichner auf Englisch, Oberfläche auf Deutsch.
 - Kein UI-Framework, eigenes schlichtes CSS mit CSS-Variablen in `web/src/assets/main.css`.
-- Nur Dark Mode: Hintergrund `#0e0f11`, Karten `#1a1c1f`, Akzent `#4ade80`. Keine Animationen außer dezente Übergänge.
+- Light Mode, Nothing-inspiriert: knochenfarbener Hintergrund `#f3f1ea`, Tinte `#131311`, Rot `#d71921` nur für Aktionen, Gelb `#f0b429` nur für Streaks/Wochenziele. Struktur über gepunktete Trennlinien statt Karten. Space Grotesk für Headlines und Zahlen. Keine Animationen außer dezente Übergänge.
 - Mobile first, Breakpoint 768 px. Unter 768 px untere Leiste, darüber linke Seitenleiste. Touch-Ziele mind. 44 × 44 px, Eingabefelder mind. 16 px Schrift.
 - Daten: Dexie (IndexedDB), kein Backend. Jede Entität hat `id`, `createdAt`, `updatedAt`, `deletedAt` (Soft-Delete). XP/Streaks/Münzen werden ausschließlich aus dem Event-Log berechnet, Ereignisse werden nur angehängt.
 - Kein Punktabzug, keine Strafen. Erholung und Zeit zu zweit geben keine XP, haben aber Streaks.

@@ -105,7 +105,7 @@ async function deleteHabit(habit: Habit): Promise<void> {
 const backupMessage = ref('')
 
 async function downloadBackup(): Promise<void> {
-  const data = exportData()
+  const data = await exportData()
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
@@ -135,7 +135,7 @@ async function onImportFile(event: Event): Promise<void> {
     backupMessage.value = `Import OK: ${result.counts.events} Ereignisse, ${result.counts.quests} Quests.`
   } catch (error) {
     if (error instanceof SchemaMismatchError) {
-      backupMessage.value = `Falsche Schema-Version: ${error.found} (erwartet ${1}).`
+      backupMessage.value = `Falsche Schema-Version: ${error.found} (erwartet 1).`
     } else {
       backupMessage.value = 'Import fehlgeschlagen: ungültige Datei.'
     }
@@ -149,13 +149,12 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 <template>
   <h1>Profil</h1>
 
-  <section class="card">
-    <h2 class="card-title">Level</h2>
-    <p class="level-line">
+  <section class="section" aria-label="Level und Münzen">
+    <div class="level-line">
       <span class="level-badge">Level {{ profile.level.level }}</span>
-      <span class="muted">{{ profile.xp }} XP</span>
-      <span class="accent coins">{{ profile.coins }} Münzen</span>
-    </p>
+      <span class="num level-xp muted">{{ profile.xp }} XP</span>
+      <span class="num coins">{{ profile.coins }} Münzen</span>
+    </div>
     <div class="level-bar" role="progressbar" :aria-valuenow="levelProgress">
       <div class="level-bar__fill" :style="{ width: `${levelProgress}%` }" />
     </div>
@@ -163,18 +162,21 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
       {{ profile.level.xpIntoLevel }}/{{ profile.level.xpForNextLevel }} XP bis Level
       {{ profile.level.level + 1 }}
     </p>
-    <p class="faint">Wochenziele: {{ weeklyGoals.focusRounds }} Fokusrunden · {{ weeklyGoals.recoveryBlocks }} Erholung · {{ weeklyGoals.coupleBlocks }} zu zweit</p>
+    <p class="faint">
+      Wochenziele: {{ weeklyGoals.focusRounds }} Fokusrunden · {{ weeklyGoals.recoveryBlocks }} Erholung ·
+      {{ weeklyGoals.coupleBlocks }} zu zweit
+    </p>
   </section>
 
-  <section class="card">
-    <h2 class="card-title">Belohnungen</h2>
+  <section class="section" aria-label="Belohnungen">
+    <h2>Belohnungen</h2>
     <ul v-if="rewards.length > 0" class="reward-list">
       <li v-for="reward in rewards" :key="reward.id" class="reward" :class="{ 'reward--done': reward.redeemedAt !== null }">
         <span class="reward__name">
           {{ reward.name }}
           <span v-if="reward.redeemedAt !== null" class="faint">· eingelöst</span>
         </span>
-        <span class="muted reward__cost">{{ reward.cost }}</span>
+        <span class="num reward__cost muted">{{ reward.cost }}</span>
         <button
           v-if="reward.redeemedAt === null"
           class="button reward__button"
@@ -192,16 +194,16 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
     <p v-if="rewardError !== ''" class="reward-error">{{ rewardError }}</p>
     <form class="reward-form" @submit.prevent="addReward">
       <input v-model="rewardName" type="text" placeholder="z. B. Kinoabend, Lieblingsessen" aria-label="Belohnung" />
-      <input v-model.number="rewardCost" type="number" min="1" class="reward-form__cost" aria-label="Kosten in Münzen" />
+      <input v-model.number="rewardCost" type="number" min="1" class="reward-form__cost num" aria-label="Kosten in Münzen" />
       <button type="submit" class="button">Hinzufügen</button>
     </form>
   </section>
 
-  <section class="card">
-    <h2 class="card-title">Habits</h2>
+  <section class="section" aria-label="Habits verwalten">
+    <h2>Habits</h2>
     <ul class="habit-list">
       <li v-for="habit in habits.habits" :key="habit.id" class="habit">
-        <span>
+        <span class="habit__name">
           {{ habit.name }}
           <span class="faint habit__detail">
             {{ habit.type === 'weekdays' ? habit.weekdays.map(habits.weekdayLabel).join(' ') : `${habit.targetPerWeek} von 7` }}
@@ -230,8 +232,8 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
           v-for="day in weekdayChoices"
           :key="day.value"
           type="button"
-          class="button mode-chip"
-          :class="{ 'mode-chip--active': habitWeekdays.includes(day.value) }"
+          class="button weekday-chip"
+          :class="{ 'weekday-chip--active': habitWeekdays.includes(day.value) }"
           :aria-pressed="habitWeekdays.includes(day.value)"
           @click="toggleWeekday(day.value)"
         >
@@ -239,17 +241,17 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
         </button>
       </div>
       <div v-else class="habit-form__row">
-        <label class="muted">
+        <label class="muted habit-form__target-label">
           Ziel pro Woche:
-          <input v-model.number="habitTarget" type="number" min="1" max="7" class="habit-form__target" />
+          <input v-model.number="habitTarget" type="number" min="1" max="7" class="habit-form__target num" />
         </label>
       </div>
       <button type="submit" class="button button--primary">Habit anlegen</button>
     </form>
   </section>
 
-  <section class="card">
-    <h2 class="card-title">Backup (JSON)</h2>
+  <section class="section" aria-label="Backup">
+    <h2>Backup</h2>
     <p class="faint backup-hint">
       Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 1). Import ersetzt die
       aktuellen Daten.
@@ -264,44 +266,44 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 </template>
 
 <style scoped>
-h1 {
-  margin-bottom: var(--space-4);
-}
-
-.card {
-  margin-bottom: var(--space-4);
-}
-
 .level-line {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
   flex-wrap: wrap;
+  margin-bottom: var(--space-3);
 }
 
 .level-badge {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  border-radius: 999px;
+  font-family: var(--font-display);
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--radius);
   padding: 2px 12px;
+  font-weight: 600;
+}
+
+.level-xp {
   font-weight: 600;
 }
 
 .coins {
   margin-left: auto;
+  color: var(--red);
+  font-weight: 600;
 }
 
 .level-bar {
   height: 8px;
-  background: var(--color-bg);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .level-bar__fill {
   height: 100%;
-  background: var(--color-accent);
+  background: var(--yellow);
   transition: width 0.3s ease;
 }
 
@@ -323,7 +325,7 @@ h1 {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px dotted var(--line);
   min-height: 44px;
 }
 
@@ -333,12 +335,15 @@ h1 {
 }
 
 .reward--done .reward__name {
-  color: var(--color-text-faint);
+  color: var(--ink-3);
 }
 
 .reward__name {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .reward__cost {
@@ -346,16 +351,11 @@ h1 {
 }
 
 .reward__button {
-  min-height: 36px;
-}
-
-.reward__button:disabled {
-  opacity: 0.4;
-  cursor: default;
+  min-height: 40px;
 }
 
 .reward-error {
-  color: #f87171;
+  color: var(--red);
   font-size: var(--font-size-sm);
   margin-bottom: var(--space-2);
 }
@@ -369,15 +369,24 @@ h1 {
 
 .reward-form {
   flex-direction: row;
+  flex-wrap: wrap;
 }
 
 .reward-form input:first-child {
   flex: 1;
-  min-width: 0;
+  min-width: 160px;
 }
 
 .reward-form__cost {
-  width: 80px;
+  width: 90px;
+}
+
+.habit__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .habit__detail {
@@ -395,29 +404,34 @@ h1 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-text-muted);
+  color: var(--ink-2);
   min-height: 44px;
 }
 
 .habit-form__radio input {
   width: 18px;
   height: 18px;
-  accent-color: var(--color-accent);
 }
 
 .weekday-row .button {
   padding: 0 var(--space-3);
+  min-height: 40px;
 }
 
-.mode-chip--active {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
+.weekday-chip--active {
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+
+.habit-form__target-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .habit-form__target {
-  width: 70px;
-  margin-left: var(--space-2);
+  width: 80px;
 }
 
 .backup-hint {

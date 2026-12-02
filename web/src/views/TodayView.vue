@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useScheduleStore } from '@/stores/schedule'
 import { useQuestsStore } from '@/stores/quests'
 import { useHabitsStore } from '@/stores/habits'
@@ -13,6 +13,7 @@ const habits = useHabitsStore()
 const profile = useProfileStore()
 
 const today = dateKey(new Date())
+const todayLong = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 
 onMounted(() => {
   void schedule.load()
@@ -37,19 +38,24 @@ const xpForSize: Record<string, number> = {
   large: profile.config.xp.questLarge,
 }
 
-const showDone = ref(false)
+const nextQuest = computed(() => quests.nextQuest)
+const openCount = computed(() => quests.openQuests.length)
+
+const questSteps = computed(() => (nextQuest.value ? quests.stepsFor(nextQuest.value.id) : []))
+const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
 </script>
 
 <template>
-  <h1>Heute</h1>
+  <h1>{{ todayLong }}</h1>
 
-  <FocusCard />
-
-  <section class="card">
-    <h2 class="card-title">Termine heute</h2>
+  <section class="section" aria-label="Termine heute">
+    <h2>Termine</h2>
     <ul v-if="todayBlocks.length > 0" class="block-list">
-      <li v-for="block in todayBlocks" :key="block.id" class="block">
-        <label class="block__check">
+      <li v-for="block in todayBlocks" :key="block.id" class="row" :class="{ 'row--done': block.done }">
+        <label
+          v-if="block.category === 'recovery' || block.category === 'couple'"
+          class="row__check"
+        >
           <input
             type="checkbox"
             :checked="block.done"
@@ -57,28 +63,30 @@ const showDone = ref(false)
             @change="schedule.toggleDone(block)"
           />
         </label>
-        <span class="block__time muted">{{ block.start }}–{{ block.end }}</span>
-        <span class="block__label">
-          {{ categoryLabel[block.category] }}
-          <span v-if="block.title" class="faint">· {{ block.title }}</span>
-        </span>
-        <span v-if="block.tentative" class="block__badge">Vorschlag</span>
+        <span class="row__time num">{{ block.start }}</span>
+        <span class="chip" :data-cat="block.category">{{ categoryLabel[block.category] }}</span>
+        <span v-if="block.title" class="row__title">{{ block.title }}</span>
+        <span v-if="block.tentative" class="row__badge">Vorschlag</span>
       </li>
     </ul>
-    <p v-else class="muted">Keine Termine heute.</p>
+    <p v-else class="muted">Keine Termine heute — der Tag gehört dir.</p>
   </section>
 
-  <section class="card">
-    <h2 class="card-title">Nächste Quest</h2>
-    <template v-if="quests.nextQuest">
+  <section class="section" aria-label="Quests">
+    <h2>Quests</h2>
+    <template v-if="nextQuest">
       <p class="quest-next">
-        <strong>{{ quests.nextQuest.title }}</strong>
-        <span class="accent">+{{ xpForSize[quests.nextQuest.size] }} XP</span>
+        <span class="quest-next__title">{{ nextQuest.title }}</span>
+        <span class="num quest-next__xp">+{{ xpForSize[nextQuest.size] }}</span>
       </p>
-      <p class="faint">
-        {{ quests.stepsFor(quests.nextQuest.id).length }} Schritte
+      <p v-if="nextOpenStep" class="muted quest-next__step">
+        Nächster Schritt: {{ nextOpenStep.title }}
       </p>
-      <RouterLink class="button" :to="{ name: 'quests' }">Quests öffnen</RouterLink>
+      <div class="quest-next__row">
+        <RouterLink class="button button--primary" :to="{ name: 'quests' }">
+          {{ openCount > 1 ? `${openCount} offene Quests` : 'Quest öffnen' }}
+        </RouterLink>
+      </div>
     </template>
     <template v-else>
       <p class="muted">Keine offenen Quests.</p>
@@ -86,15 +94,15 @@ const showDone = ref(false)
     </template>
   </section>
 
-  <section class="card">
-    <h2 class="card-title">Habits heute</h2>
+  <section class="section" aria-label="Habits heute">
+    <h2>Habits</h2>
     <ul v-if="habits.habitsToday.length > 0" class="habit-list">
       <li v-for="habit in habits.habitsToday" :key="habit.id" class="habit">
         <div class="habit__info">
           <span>{{ habit.name }}</span>
-          <span class="faint habit__streak">
-            {{ habits.streakFor(habit) }} Tage
-            <template v-if="habit.type === 'weeklyTarget'"> · {{ habit.targetPerWeek }}/Woche</template>
+          <span class="faint habit__streak num">
+            <template v-if="habits.streakFor(habit) > 0">{{ habits.streakFor(habit) }} Tage</template>
+            <template v-else>noch kein Streak</template>
           </span>
         </div>
         <div class="habit__actions">
@@ -102,7 +110,7 @@ const showDone = ref(false)
             v-if="!habits.checkedToday(habit.id) && habits.jokersUsedThisWeek(habit.id) === 0"
             class="button button--ghost"
             aria-label="Joker für diese Woche nutzen"
-            title="Joker (rettet diese Woche den Streak)"
+            title="Joker — rettet diese Woche den Streak"
             @click="habits.useJoker(habit)"
           >
             Joker
@@ -113,7 +121,7 @@ const showDone = ref(false)
             :aria-label="`Habit abhaken: ${habit.name}`"
             @click="habits.checkHabit(habit)"
           >
-            {{ habits.checkedToday(habit.id) ? '✓ Erledigt' : 'Abhaken' }}
+            {{ habits.checkedToday(habit.id) ? 'Erledigt' : 'Abhaken' }}
           </button>
         </div>
       </li>
@@ -124,84 +132,121 @@ const showDone = ref(false)
     </template>
   </section>
 
-  <section v-if="showDone" class="card">
-    <h2 class="card-title">Streaks</h2>
-    <ul class="streak-list">
-      <li>Lernen: <strong>{{ profile.focusStreak }}</strong> Tage</li>
-      <li>Erholung: <strong>{{ profile.recoveryStreak }}</strong> Tage</li>
-      <li>Zeit zu zweit: <strong>{{ profile.coupleStreak }}</strong> Tage</li>
-    </ul>
+  <section class="section" aria-label="Fokus">
+    <h2>Fokus</h2>
+    <FocusCard />
   </section>
-  <button class="button button--ghost toggle-streaks" @click="showDone = !showDone">
-    {{ showDone ? 'Streaks ausblenden' : 'Streaks anzeigen' }}
-  </button>
 </template>
 
 <style scoped>
-h1 {
-  margin-bottom: var(--space-4);
+/* ---------- shared row ---------- */
+
+.block-list {
+  display: flex;
+  flex-direction: column;
 }
 
-.card {
-  margin-bottom: var(--space-4);
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px dotted var(--line);
+  min-height: 44px;
 }
 
-.block-list,
+.block-list .row:last-child {
+  border-bottom: none;
+}
+
+.row--done .row__title,
+.row--done .row__time {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.row__check input {
+  width: 20px;
+  height: 20px;
+}
+
+.row__time {
+  width: 48px;
+  flex-shrink: 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row__badge {
+  font-size: 11px;
+  color: var(--ink-2);
+  border: 1px dotted var(--ink-3);
+  border-radius: var(--radius);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* ---------- quests ---------- */
+
+.quest-next {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.quest-next__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quest-next__xp {
+  color: var(--red);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quest-next__step {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.quest-next__row {
+  margin-top: var(--space-3);
+}
+
+/* ---------- habits ---------- */
+
 .habit-list {
   display: flex;
   flex-direction: column;
 }
 
-.block,
 .habit {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px dotted var(--line);
   min-height: 44px;
 }
 
-.block:last-child,
 .habit:last-child {
   border-bottom: none;
-}
-
-.block__check input {
-  width: 22px;
-  height: 22px;
-  accent-color: var(--color-accent);
-}
-
-.block__time {
-  font-variant-numeric: tabular-nums;
-  font-size: var(--font-size-sm);
-  white-space: nowrap;
-}
-
-.block__label {
-  flex: 1;
-  min-width: 0;
-}
-
-.block__badge {
-  font-size: 11px;
-  color: var(--color-text-faint);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 2px 8px;
-  white-space: nowrap;
-}
-
-.quest-next {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.habit {
-  justify-content: space-between;
 }
 
 .habit__info {
@@ -221,16 +266,9 @@ h1 {
 }
 
 .habit__check--done {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
-.streak-list li {
-  padding: var(--space-1) 0;
-}
-
-.toggle-streaks {
-  width: 100%;
+  border-color: var(--yellow);
+  color: var(--ink);
+  background: var(--yellow);
+  font-weight: 600;
 }
 </style>
