@@ -85,6 +85,12 @@ function toggleWeekday(day: number): void {
   habitWeekdays.value = [...next]
 }
 
+const ALL_WEEKDAYS = [1, 2, 3, 4, 5, 6, 0]
+
+function toggleAllWeekdays(): void {
+  habitWeekdays.value = habitWeekdays.value.length === 7 ? [] : [...ALL_WEEKDAYS]
+}
+
 async function addHabit(): Promise<void> {
   const name = habitName.value.trim()
   if (name === '') return
@@ -228,6 +234,15 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
         </label>
       </div>
       <div v-if="habitType === 'weekdays'" class="habit-form__row weekday-row">
+        <button
+          type="button"
+          class="button weekday-chip"
+          :class="{ 'weekday-chip--active': habitWeekdays.length === 7 }"
+          aria-label="Alle Wochentage auswählen"
+          @click="toggleAllWeekdays"
+        >
+          {{ habitWeekdays.length === 7 ? 'Keine' : 'Alle' }}
+        </button>
         <button
           v-for="day in weekdayChoices"
           :key="day.value"

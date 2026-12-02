@@ -7,13 +7,22 @@ export function newId(): string {
   return crypto.randomUUID()
 }
 
+/**
+ * Strips Vue reactivity proxies from a value. IndexedDB's structured clone
+ * cannot clone proxies (DataCloneError), so every object written to the
+ * database must go through this.
+ */
+function plain<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
 /** Creates a soft-deletable entity; deletedAt stays null until deleted. */
 export async function createEntity<T extends BaseEntity>(
   table: Table<T, string>,
   data: Omit<T, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>,
 ): Promise<T> {
   const now = new Date().toISOString()
-  const entity = { ...data, id: newId(), createdAt: now, updatedAt: now, deletedAt: null } as T
+  const entity = plain({ ...data, id: newId(), createdAt: now, updatedAt: now, deletedAt: null } as T)
   await table.add(entity)
   return entity
 }
@@ -24,7 +33,7 @@ export async function updateEntity<T extends BaseEntity>(
   id: string,
   patch: Partial<T>,
 ): Promise<void> {
-  await table.update(id, { ...patch, updatedAt: new Date().toISOString() } as UpdateSpec<T>)
+  await table.update(id, plain({ ...patch, updatedAt: new Date().toISOString() }) as UpdateSpec<T>)
 }
 
 /** Deletion only ever sets deletedAt (important for the later sync). */
@@ -45,5 +54,5 @@ export async function appendEvent(event: AppEvent): Promise<void> {
   if (existing !== undefined) {
     throw new Error(`Event ${event.id} already exists; the event log is append-only`)
   }
-  await db.events.add(event)
+  await db.events.add(plain(event))
 }

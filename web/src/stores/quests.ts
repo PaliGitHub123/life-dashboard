@@ -30,20 +30,25 @@ export const useQuestsStore = defineStore('quests', () => {
   }
 
   async function addQuest(input: { title: string; size: QuestSize; dueDate: string | null }): Promise<Quest> {
-    return createEntity(db.quests, { title: input.title, notes: null, size: input.size, dueDate: input.dueDate, completedAt: null })
+    const quest = await createEntity(db.quests, { title: input.title, notes: null, size: input.size, dueDate: input.dueDate, completedAt: null })
+    await load()
+    return quest
   }
 
   async function addStep(questId: string, title: string): Promise<void> {
     await createEntity(db.questSteps, { questId, title, done: false, position: stepsFor(questId).length })
+    await load()
   }
 
   async function toggleStep(step: QuestStep): Promise<void> {
     await updateEntity(db.questSteps, step.id, { done: !step.done })
+    await load()
   }
 
   async function deleteQuest(quest: Quest): Promise<void> {
     await softDelete(db.quests, quest.id)
     for (const step of stepsFor(quest.id)) await softDelete(db.questSteps, step.id)
+    await load()
   }
 
   /** Completing is final: the XP event stays in the log (no penalties). */
@@ -51,6 +56,7 @@ export const useQuestsStore = defineStore('quests', () => {
     const now = new Date().toISOString()
     await updateEntity(db.quests, quest.id, { completedAt: now })
     await appendEvent({ id: newId(), at: now, type: 'quest_completed', questId: quest.id, size: quest.size })
+    await load()
   }
 
   return {

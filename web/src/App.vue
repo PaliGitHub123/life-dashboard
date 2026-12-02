@@ -1,18 +1,31 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useProfileStore } from '@/stores/profile'
 import { useFocusStore } from '@/stores/focus'
 import { seedIfEmpty } from '@/db/seed'
 import { dateKey } from '@/rules/dates'
 import FocusBar from '@/components/FocusBar.vue'
+import AppSpinner from '@/components/AppSpinner.vue'
 
 const profile = useProfileStore()
 const focus = useFocusStore()
 
+const ready = ref(false)
+const showSpinner = ref(false)
+
 onMounted(async () => {
-  await seedIfEmpty(dateKey(new Date()))
-  await profile.refresh()
-  await focus.load()
+  // The spinner only appears when loading takes longer than a beat.
+  const timer = window.setTimeout(() => {
+    showSpinner.value = true
+  }, 400)
+  try {
+    await seedIfEmpty(dateKey(new Date()))
+    await profile.refresh()
+    await focus.load()
+  } finally {
+    window.clearTimeout(timer)
+    ready.value = true
+  }
 })
 
 const navItems = [
@@ -24,34 +37,48 @@ const navItems = [
 </script>
 
 <template>
-  <FocusBar v-if="focus.session !== null" />
-
-  <div class="app-shell">
-    <nav class="sidebar">
-      <div class="sidebar__title">Life Dashboard</div>
-      <RouterLink
-        v-for="item in navItems"
-        :key="item.name"
-        :to="{ name: item.name }"
-        class="sidebar__item"
-      >
-        {{ item.label }}
-      </RouterLink>
-    </nav>
-
-    <main class="app-main" :class="{ 'app-main--focus': focus.session !== null }">
-      <RouterView />
-    </main>
-
-    <nav class="bottom-nav">
-      <RouterLink
-        v-for="item in navItems"
-        :key="item.name"
-        :to="{ name: item.name }"
-        class="bottom-nav__item"
-      >
-        {{ item.label }}
-      </RouterLink>
-    </nav>
+  <div v-if="!ready" class="app-loading">
+    <AppSpinner v-if="showSpinner" />
   </div>
+
+  <template v-else>
+    <FocusBar v-if="focus.session !== null" />
+
+    <div class="app-shell">
+      <nav class="sidebar">
+        <div class="sidebar__title">Life Dashboard</div>
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.name"
+          :to="{ name: item.name }"
+          class="sidebar__item"
+        >
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+
+      <main class="app-main" :class="{ 'app-main--focus': focus.session !== null }">
+        <RouterView />
+      </main>
+
+      <nav class="bottom-nav">
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.name"
+          :to="{ name: item.name }"
+          class="bottom-nav__item"
+        >
+          {{ item.label }}
+        </RouterLink>
+      </nav>
+    </div>
+  </template>
 </template>
+
+<style scoped>
+.app-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+</style>

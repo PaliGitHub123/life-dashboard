@@ -448,6 +448,10 @@ ul {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  }
+
+  /* The spinner is functional feedback, but slows down instead of spinning fast. */
+  .spinner {
+    animation-duration: 2s !important;
   }
 }
