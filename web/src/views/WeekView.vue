@@ -779,6 +779,13 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
   grid-template-columns: 48px 1fr;
 }
 
+/* absolutely positioned events shrink to content unless given full width */
+.cal--day .event {
+  left: 2px;
+  right: 2px;
+  width: auto;
+}
+
 .cal--week {
   display: none;
 }

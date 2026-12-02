@@ -428,9 +428,17 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
   height: 18px;
 }
 
+.weekday-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  flex-wrap: nowrap;
+}
+
 .weekday-row .button {
-  padding: 0 var(--space-3);
   min-height: 40px;
+  padding: 0 2px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .weekday-chip--active {
