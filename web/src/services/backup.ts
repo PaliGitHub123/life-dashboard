@@ -1,0 +1,91 @@
+import type { ExportFile } from '@shared/types'
+import { db } from '@/db/database'
+import { defaultConfig } from '@/rules/config'
+import { SCHEMA_VERSION } from '@shared/types'
+
+/** Reads the whole database into the versioned export format. */
+export async function exportData(): Promise<ExportFile> {
+  const [quests, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events] =
+    await Promise.all([
+      db.quests.toArray(),
+      db.questSteps.toArray(),
+      db.habits.toArray(),
+      db.focusSessions.toArray(),
+      db.distractionNotes.toArray(),
+      db.scheduleBlocks.toArray(),
+      db.rewards.toArray(),
+      db.events.toArray(),
+    ])
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    config: defaultConfig,
+    quests,
+    questSteps,
+    habits,
+    focusSessions,
+    distractionNotes,
+    scheduleBlocks,
+    rewards,
+    events,
+  }
+}
+
+export interface ImportResult {
+  counts: { quests: number; questSteps: number; habits: number; focusSessions: number; distractionNotes: number; scheduleBlocks: number; rewards: number; events: number }
+}
+
+/** Error thrown when a backup file does not match the expected schema version. */
+export class SchemaMismatchError extends Error {
+  constructor(public found: number) {
+    super(`Unsupported schemaVersion: ${found}, expected ${SCHEMA_VERSION}`)
+  }
+}
+
+/**
+ * Replaces the whole database with an imported backup.
+ * The caller must confirm the destructive replacement.
+ */
+export async function importData(file: ExportFile): Promise<ImportResult> {
+  if (file.schemaVersion !== SCHEMA_VERSION) {
+    throw new SchemaMismatchError(file.schemaVersion)
+  }
+  await db.transaction(
+    'rw',
+    [db.quests, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events],
+    async () => {
+      await Promise.all([
+        db.quests.clear(),
+        db.questSteps.clear(),
+        db.habits.clear(),
+        db.focusSessions.clear(),
+        db.distractionNotes.clear(),
+        db.scheduleBlocks.clear(),
+        db.rewards.clear(),
+        db.events.clear(),
+      ])
+      await Promise.all([
+        db.quests.bulkPut(file.quests),
+        db.questSteps.bulkPut(file.questSteps),
+        db.habits.bulkPut(file.habits),
+        db.focusSessions.bulkPut(file.focusSessions),
+        db.distractionNotes.bulkPut(file.distractionNotes),
+        db.scheduleBlocks.bulkPut(file.scheduleBlocks),
+        db.rewards.bulkPut(file.rewards),
+        db.events.bulkPut(file.events),
+      ])
+    },
+  )
+  return {
+    counts: {
+      quests: file.quests.length,
+      questSteps: file.questSteps.length,
+      habits: file.habits.length,
+      focusSessions: file.focusSessions.length,
+      distractionNotes: file.distractionNotes.length,
+      scheduleBlocks: file.scheduleBlocks.length,
+      rewards: file.rewards.length,
+      events: file.events.length,
+    },
+  }
+}

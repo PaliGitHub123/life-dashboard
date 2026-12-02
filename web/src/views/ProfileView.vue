@@ -1,4 +1,445 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import type { Habit, Reward } from '@shared/types'
+import { useProfileStore } from '@/stores/profile'
+import { useHabitsStore } from '@/stores/habits'
+import { db } from '@/db/database'
+import { createEntity, newId, softDelete, appendEvent } from '@/db/repo'
+import { exportData, importData, SchemaMismatchError } from '@/services/backup'
+
+const profile = useProfileStore()
+const habits = useHabitsStore()
+
+onMounted(() => {
+  void profile.refresh()
+  void habits.load()
+  void loadRewards()
+})
+
+// --- Level ---
+const levelProgress = computed(() => {
+  const info = profile.level
+  return info.xpForNextLevel === 0
+    ? 0
+    : Math.min(100, Math.round((info.xpIntoLevel / info.xpForNextLevel) * 100))
+})
+
+// --- Rewards ---
+const rewards = ref<Reward[]>([])
+const rewardName = ref('')
+const rewardCost = ref(10)
+const rewardError = ref('')
+
+async function loadRewards(): Promise<void> {
+  rewards.value = (await db.rewards.toArray()).filter((reward) => reward.deletedAt === null)
+}
+
+async function addReward(): Promise<void> {
+  const name = rewardName.value.trim()
+  if (name === '' || rewardCost.value < 1) return
+  await createEntity(db.rewards, { name, cost: rewardCost.value, redeemedAt: null })
+  rewardName.value = ''
+  rewardCost.value = 10
+  await loadRewards()
+}
+
+async function redeemReward(reward: Reward): Promise<void> {
+  if (profile.coins < reward.cost) {
+    rewardError.value = `Noch ${reward.cost - profile.coins} Münzen nötig.`
+    return
+  }
+  rewardError.value = ''
+  const now = new Date().toISOString()
+  await db.rewards.update(reward.id, { redeemedAt: now, updatedAt: now })
+  await appendEvent({ id: newId(), at: now, type: 'reward_redeemed', rewardId: reward.id, cost: reward.cost })
+  await profile.refresh()
+  await loadRewards()
+}
+
+async function deleteReward(reward: Reward): Promise<void> {
+  await softDelete(db.rewards, reward.id)
+  await loadRewards()
+}
+
+// --- Habits ---
+const habitName = ref('')
+const habitType = ref<Habit['type']>('weekdays')
+const habitWeekdays = ref<number[]>([1, 3, 5])
+const habitTarget = ref(4)
+
+// Display order Monday first; stored value is 0=Sunday..6=Saturday.
+const weekdayChoices = [
+  { label: 'Mo', value: 1 },
+  { label: 'Di', value: 2 },
+  { label: 'Mi', value: 3 },
+  { label: 'Do', value: 4 },
+  { label: 'Fr', value: 5 },
+  { label: 'Sa', value: 6 },
+  { label: 'So', value: 0 },
+]
+
+function toggleWeekday(day: number): void {
+  const next = new Set(habitWeekdays.value)
+  if (next.has(day)) next.delete(day)
+  else next.add(day)
+  habitWeekdays.value = [...next]
+}
+
+async function addHabit(): Promise<void> {
+  const name = habitName.value.trim()
+  if (name === '') return
+  await habits.addHabit({
+    name,
+    type: habitType.value,
+    weekdays: habitType.value === 'weekdays' ? habitWeekdays.value : [],
+    targetPerWeek: habitType.value === 'weeklyTarget' ? habitTarget.value : 0,
+  })
+  habitName.value = ''
+}
+
+async function deleteHabit(habit: Habit): Promise<void> {
+  await habits.deleteHabit(habit)
+}
+
+// --- Backup ---
+const backupMessage = ref('')
+
+async function downloadBackup(): Promise<void> {
+  const data = exportData()
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `life-dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`
+  anchor.click()
+  URL.revokeObjectURL(url)
+  backupMessage.value = 'Backup exportiert.'
+}
+
+const importInput = ref<HTMLInputElement | null>(null)
+
+async function onImportFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file === undefined) return
+  if (!window.confirm('Import ersetzt alle aktuellen Daten. Weiter?')) {
+    input.value = ''
+    return
+  }
+  try {
+    const parsed: unknown = JSON.parse(await file.text())
+    const result = await importData(parsed as Parameters<typeof importData>[0])
+    await profile.refresh()
+    await habits.load()
+    await loadRewards()
+    backupMessage.value = `Import OK: ${result.counts.events} Ereignisse, ${result.counts.quests} Quests.`
+  } catch (error) {
+    if (error instanceof SchemaMismatchError) {
+      backupMessage.value = `Falsche Schema-Version: ${error.found} (erwartet ${1}).`
+    } else {
+      backupMessage.value = 'Import fehlgeschlagen: ungültige Datei.'
+    }
+  }
+  input.value = ''
+}
+
+const weeklyGoals = computed(() => profile.config.weeklyGoals)
+</script>
+
 <template>
   <h1>Profil</h1>
-  <p class="muted">Level, Münzen, Belohnungen und Backup folgen.</p>
+
+  <section class="card">
+    <h2 class="card-title">Level</h2>
+    <p class="level-line">
+      <span class="level-badge">Level {{ profile.level.level }}</span>
+      <span class="muted">{{ profile.xp }} XP</span>
+      <span class="accent coins">{{ profile.coins }} Münzen</span>
+    </p>
+    <div class="level-bar" role="progressbar" :aria-valuenow="levelProgress">
+      <div class="level-bar__fill" :style="{ width: `${levelProgress}%` }" />
+    </div>
+    <p class="faint level-next">
+      {{ profile.level.xpIntoLevel }}/{{ profile.level.xpForNextLevel }} XP bis Level
+      {{ profile.level.level + 1 }}
+    </p>
+    <p class="faint">Wochenziele: {{ weeklyGoals.focusRounds }} Fokusrunden · {{ weeklyGoals.recoveryBlocks }} Erholung · {{ weeklyGoals.coupleBlocks }} zu zweit</p>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Belohnungen</h2>
+    <ul v-if="rewards.length > 0" class="reward-list">
+      <li v-for="reward in rewards" :key="reward.id" class="reward" :class="{ 'reward--done': reward.redeemedAt !== null }">
+        <span class="reward__name">
+          {{ reward.name }}
+          <span v-if="reward.redeemedAt !== null" class="faint">· eingelöst</span>
+        </span>
+        <span class="muted reward__cost">{{ reward.cost }}</span>
+        <button
+          v-if="reward.redeemedAt === null"
+          class="button reward__button"
+          :disabled="profile.coins < reward.cost"
+          @click="redeemReward(reward)"
+        >
+          Einlösen
+        </button>
+        <button class="button button--ghost" :aria-label="`Belohnung löschen: ${reward.name}`" @click="deleteReward(reward)">
+          ×
+        </button>
+      </li>
+    </ul>
+    <p v-else class="muted">Noch keine Belohnungen.</p>
+    <p v-if="rewardError !== ''" class="reward-error">{{ rewardError }}</p>
+    <form class="reward-form" @submit.prevent="addReward">
+      <input v-model="rewardName" type="text" placeholder="z. B. Kinoabend, Lieblingsessen" aria-label="Belohnung" />
+      <input v-model.number="rewardCost" type="number" min="1" class="reward-form__cost" aria-label="Kosten in Münzen" />
+      <button type="submit" class="button">Hinzufügen</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Habits</h2>
+    <ul class="habit-list">
+      <li v-for="habit in habits.habits" :key="habit.id" class="habit">
+        <span>
+          {{ habit.name }}
+          <span class="faint habit__detail">
+            {{ habit.type === 'weekdays' ? habit.weekdays.map(habits.weekdayLabel).join(' ') : `${habit.targetPerWeek} von 7` }}
+            · {{ habits.streakFor(habit) }} Tage
+          </span>
+        </span>
+        <button class="button button--ghost" :aria-label="`Habit löschen: ${habit.name}`" @click="deleteHabit(habit)">
+          ×
+        </button>
+      </li>
+    </ul>
+    <form class="habit-form" @submit.prevent="addHabit">
+      <input v-model="habitName" type="text" placeholder="Neues Habit, z. B. Bewegung" aria-label="Habit-Name" />
+      <div class="habit-form__row">
+        <label class="habit-form__radio">
+          <input v-model="habitType" type="radio" value="weekdays" name="habit-type" />
+          <span>Feste Tage</span>
+        </label>
+        <label class="habit-form__radio">
+          <input v-model="habitType" type="radio" value="weeklyTarget" name="habit-type" />
+          <span>Wochenziel</span>
+        </label>
+      </div>
+      <div v-if="habitType === 'weekdays'" class="habit-form__row weekday-row">
+        <button
+          v-for="day in weekdayChoices"
+          :key="day.value"
+          type="button"
+          class="button mode-chip"
+          :class="{ 'mode-chip--active': habitWeekdays.includes(day.value) }"
+          :aria-pressed="habitWeekdays.includes(day.value)"
+          @click="toggleWeekday(day.value)"
+        >
+          {{ day.label }}
+        </button>
+      </div>
+      <div v-else class="habit-form__row">
+        <label class="muted">
+          Ziel pro Woche:
+          <input v-model.number="habitTarget" type="number" min="1" max="7" class="habit-form__target" />
+        </label>
+      </div>
+      <button type="submit" class="button button--primary">Habit anlegen</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Backup (JSON)</h2>
+    <p class="faint backup-hint">
+      Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 1). Import ersetzt die
+      aktuellen Daten.
+    </p>
+    <div class="backup-actions">
+      <button class="button" @click="downloadBackup">Export</button>
+      <button class="button" @click="importInput?.click()">Import</button>
+      <input ref="importInput" type="file" accept="application/json" class="visually-hidden" @change="onImportFile" />
+    </div>
+    <p v-if="backupMessage !== ''" class="backup-message muted">{{ backupMessage }}</p>
+  </section>
 </template>
+
+<style scoped>
+h1 {
+  margin-bottom: var(--space-4);
+}
+
+.card {
+  margin-bottom: var(--space-4);
+}
+
+.level-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.level-badge {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-weight: 600;
+}
+
+.coins {
+  margin-left: auto;
+}
+
+.level-bar {
+  height: 8px;
+  background: var(--color-bg);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.level-bar__fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.3s ease;
+}
+
+.level-next {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.reward-list,
+.habit-list {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-3);
+}
+
+.reward,
+.habit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  min-height: 44px;
+}
+
+.reward:last-child,
+.habit:last-child {
+  border-bottom: none;
+}
+
+.reward--done .reward__name {
+  color: var(--color-text-faint);
+}
+
+.reward__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.reward__cost {
+  white-space: nowrap;
+}
+
+.reward__button {
+  min-height: 36px;
+}
+
+.reward__button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reward-error {
+  color: #f87171;
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-2);
+}
+
+.reward-form,
+.habit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.reward-form {
+  flex-direction: row;
+}
+
+.reward-form input:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.reward-form__cost {
+  width: 80px;
+}
+
+.habit__detail {
+  font-size: var(--font-size-sm);
+}
+
+.habit-form__row {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.habit-form__radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  min-height: 44px;
+}
+
+.habit-form__radio input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+}
+
+.weekday-row .button {
+  padding: 0 var(--space-3);
+}
+
+.mode-chip--active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.habit-form__target {
+  width: 70px;
+  margin-left: var(--space-2);
+}
+
+.backup-hint {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-3);
+}
+
+.backup-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.backup-message {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+</style>
