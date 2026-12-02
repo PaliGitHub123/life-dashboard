@@ -10,33 +10,21 @@ const focus = useFocusStore()
 const today = dateKey(new Date())
 const tomorrow = addDays(today, 1)
 
+/** Task planned for tomorrow; appears as today's banner the next day. */
 const firstTask = ref<string | null>(null)
 const draftTask = ref('')
 
 onMounted(async () => {
-  const stored = await getSetting<{ date: string; text: string }>('firstTask')
-  if (stored !== undefined && stored.date === today) {
-    firstTask.value = stored.text
-  }
-  const planned = await getSetting<{ date: string; text: string } | null>('firstTaskDraft')
-  if (planned !== null && planned !== undefined && planned.date === tomorrow) {
-    draftTask.value = planned.text
+  const stored = await getSetting<{ date: string; text: string } | null>('firstTask')
+  if (stored !== null && stored !== undefined) {
+    if (stored.date === today) firstTask.value = stored.text
+    if (stored.date === tomorrow) draftTask.value = stored.text
   }
 })
 
 async function saveTaskForTomorrow(): Promise<void> {
   const text = draftTask.value.trim()
-  await setSetting('firstTaskDraft', text === '' ? null : { date: tomorrow, text })
-}
-
-async function acceptTask(): Promise<void> {
-  const stored = await getSetting<{ date: string; text: string } | null>('firstTaskDraft')
-  if (stored !== null && stored !== undefined && stored.date === tomorrow) {
-    await setSetting('firstTask', { date: today, text: stored.text })
-    firstTask.value = stored.text
-    draftTask.value = ''
-    await setSetting('firstTaskDraft', null)
-  }
+  await setSetting('firstTask', text === '' ? null : { date: tomorrow, text })
 }
 
 const noteText = ref('')
@@ -87,14 +75,6 @@ async function addNote(): Promise<void> {
             placeholder="Übungsblatt 3, Aufgabe 1"
             @change="saveTaskForTomorrow"
           />
-          <button
-            v-if="draftTask.trim() !== ''"
-            class="button"
-            aria-label="Für morgen festlegen"
-            @click="acceptTask"
-          >
-            Festlegen
-          </button>
         </div>
       </div>
     </template>
