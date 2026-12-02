@@ -62,6 +62,8 @@ export interface DistractionNote extends BaseEntity {
 
 export type ScheduleCategory = 'uni' | 'job' | 'study' | 'recovery' | 'couple'
 
+export type ScheduleRepeat = 'none' | 'weekly' | 'biweekly'
+
 export interface ScheduleBlock extends BaseEntity {
   /** YYYY-MM-DD */
   date: string
@@ -74,6 +76,12 @@ export interface ScheduleBlock extends BaseEntity {
   /** suggestions (e.g. job shifts) that still need confirmation */
   tentative: boolean
   done: boolean
+  /** how the event repeats every week */
+  repeat: ScheduleRepeat
+  /** id of the originating block if this is a generated occurrence */
+  repeatOf: string | null
+  /** custom color as hex, null = category color */
+  color: string | null
 }
 
 export interface Reward extends BaseEntity {

@@ -130,9 +130,12 @@
         "category": { "enum": ["uni", "job", "study", "recovery", "couple"] },
         "title": { "type": ["string", "null"] },
         "tentative": { "type": "boolean" },
-        "done": { "type": "boolean" }
+        "done": { "type": "boolean" },
+        "repeat": { "enum": ["none", "weekly", "biweekly"] },
+        "repeatOf": { "type": ["string", "null"] },
+        "color": { "type": ["string", "null"], "pattern": "^#[0-9a-fA-F]{6}$" }
       },
-      "required": ["date", "start", "end", "category", "title", "tentative", "done"]
+      "required": ["date", "start", "end", "category", "title", "tentative", "done", "repeat", "repeatOf", "color"]
     },
     "reward": {
       "allOf": [{ "$ref": "#/$defs/baseEntity" }],

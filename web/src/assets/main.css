@@ -199,9 +199,46 @@ textarea {
   min-width: 0;
 }
 
+/* Square controls with rounded corners (no native radio/checkbox look) */
 input[type='checkbox'],
 input[type='radio'] {
-  accent-color: var(--red);
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 7px;
+  background: var(--bg-raised);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+input[type='checkbox']:hover,
+input[type='radio']:hover {
+  border-color: var(--red-ink);
+}
+
+input[type='checkbox']:checked {
+  border-color: var(--red);
+  background: var(--red)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+
+input[type='radio']:checked {
+  border-color: var(--red);
+  background: var(--bg-raised) radial-gradient(circle, var(--red) 0 5px, transparent 5.5px) center / 14px no-repeat;
+}
+
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 
 input:focus-visible,
@@ -234,28 +271,28 @@ ul {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ink-3);
+  background: var(--dot, var(--ink-3));
   flex-shrink: 0;
 }
 
-.chip[data-cat='uni']::before {
-  background: var(--ink);
+.chip[data-cat='uni'] {
+  --dot: var(--ink);
 }
 
-.chip[data-cat='study']::before {
-  background: var(--ink-2);
+.chip[data-cat='study'] {
+  --dot: var(--ink-2);
 }
 
-.chip[data-cat='job']::before {
-  background: var(--ink-3);
+.chip[data-cat='job'] {
+  --dot: var(--ink-3);
 }
 
-.chip[data-cat='recovery']::before {
-  background: var(--yellow);
+.chip[data-cat='recovery'] {
+  --dot: var(--yellow);
 }
 
-.chip[data-cat='couple']::before {
-  background: var(--red);
+.chip[data-cat='couple'] {
+  --dot: var(--red);
 }
 
 /* ---------- App shell ---------- */

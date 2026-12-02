@@ -64,7 +64,7 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
           />
         </label>
         <span class="row__time num">{{ block.start }}</span>
-        <span class="chip" :data-cat="block.category">{{ categoryLabel[block.category] }}</span>
+        <span class="chip" :data-cat="block.category" :style="block.color ? { '--dot': block.color } : undefined">{{ categoryLabel[block.category] }}</span>
         <span v-if="block.title" class="row__title">{{ block.title }}</span>
         <span v-if="block.tentative" class="row__badge">Vorschlag</span>
       </li>

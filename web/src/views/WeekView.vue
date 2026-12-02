@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { ScheduleBlock, ScheduleCategory } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
 import { useProfileStore } from '@/stores/profile'
@@ -11,9 +11,10 @@ import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
 const schedule = useScheduleStore()
 const profile = useProfileStore()
 
-onMounted(() => {
-  void schedule.load()
-  void profile.refresh()
+onMounted(async () => {
+  await schedule.load()
+  await profile.refresh()
+  await schedule.materializeRepeats(monday.value, addDays(monday.value, 6))
 })
 
 const today = dateKey(new Date())
@@ -193,6 +194,8 @@ const formEnd = ref('09:00')
 const formCategory = ref<ScheduleCategory>('study')
 const formTitle = ref('')
 const formTentative = ref(false)
+const formRepeat = ref<ScheduleBlock['repeat']>('none')
+const formColor = ref('')
 
 async function addBlock(): Promise<void> {
   if (formStart.value === '' || formEnd.value === '') return
@@ -203,10 +206,14 @@ async function addBlock(): Promise<void> {
     category: formCategory.value,
     title: formTitle.value.trim() === '' ? null : formTitle.value.trim(),
     tentative: formTentative.value,
+    repeat: formRepeat.value,
+    color: formColor.value === '' ? null : formColor.value,
   })
   showForm.value = false
   formTitle.value = ''
   formTentative.value = false
+  formRepeat.value = 'none'
+  formColor.value = ''
 }
 
 async function fillFromPlan(): Promise<void> {
@@ -224,6 +231,9 @@ async function fillFromPlan(): Promise<void> {
         title: entry.title,
         tentative: entry.tentative,
         done: false,
+        repeat: 'none',
+        repeatOf: null,
+        color: null,
       })
     }
   }
@@ -232,6 +242,19 @@ async function fillFromPlan(): Promise<void> {
 
 async function confirmBlock(blockId: string): Promise<void> {
   await schedule.updateBlock(blockId, { tentative: false })
+}
+
+// Materialize recurring occurrences for the visible week (and catch up on
+// weeks the app was not opened).
+watch(monday, (start) => void schedule.materializeRepeats(start, addDays(start, 6)), { immediate: true })
+
+/** Inline style for a block with a custom color. */
+function eventColor(block: ScheduleBlock): Record<string, string> {
+  if (block.color === null) return {}
+  return {
+    borderLeftColor: block.color,
+    background: `color-mix(in srgb, ${block.color} 10%, #fbfaf7)`,
+  }
 }
 </script>
 
@@ -243,7 +266,7 @@ async function confirmBlock(blockId: string): Promise<void> {
       <button class="button button--ghost" :disabled="weekOffset === 0" @click="weekOffset = 0">Heute</button>
       <button class="button button--ghost" aria-label="Nächste Woche" @click="shiftWeek(1)">›</button>
       <button class="button" @click="showForm = !showForm">+</button>
-      <button class="button button--ghost" @click="fillFromPlan">Aus Plan füllen</button>
+      <button class="button button--ghost" @click="fillFromPlan">Werte übernehmen</button>
     </div>
   </div>
 
@@ -268,6 +291,29 @@ async function confirmBlock(blockId: string): Promise<void> {
         <option v-for="cat in schedule.categories" :key="cat.id" :value="cat.id">{{ cat.label }}</option>
       </select>
       <input v-model="formTitle" type="text" placeholder="Titel (optional)" aria-label="Titel" />
+    </div>
+    <div class="block-form__row">
+      <select v-model="formRepeat" aria-label="Wiederholung">
+        <option value="none">Nicht wiederholen</option>
+        <option value="weekly">Wöchentlich</option>
+        <option value="biweekly">Alle 2 Wochen</option>
+      </select>
+      <div class="block-form__color">
+        <input
+          type="color"
+          :value="formColor === '' ? '#8a877f' : formColor"
+          aria-label="Eigene Farbe wählen"
+          @input="formColor = ($event.target as HTMLInputElement).value"
+        />
+        <button
+          v-if="formColor !== ''"
+          type="button"
+          class="button button--ghost block-form__color-reset"
+          @click="formColor = ''"
+        >
+          Auto-Farbe
+        </button>
+      </div>
     </div>
     <label class="block-form__tentative">
       <input v-model="formTentative" type="checkbox" />
@@ -297,7 +343,7 @@ async function confirmBlock(blockId: string): Promise<void> {
           class="event"
           :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
           :data-cat="pos.block.category"
-          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `calc(${(pos.col / pos.cols) * 100}% + 2px)`, width: `calc(${100 / pos.cols}% - 4px)` }"
+          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `calc(${(pos.col / pos.cols) * 100}% + 2px)`, width: `calc(${100 / pos.cols}% - 4px)`, ...eventColor(pos.block) }"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
@@ -362,7 +408,7 @@ async function confirmBlock(blockId: string): Promise<void> {
           class="event"
           :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
           :data-cat="pos.block.category"
-          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px` }"
+          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, ...eventColor(pos.block) }"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
@@ -514,6 +560,26 @@ async function confirmBlock(blockId: string): Promise<void> {
   min-height: 0;
   width: 18px;
   height: 18px;
+}
+
+.block-form__color {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.block-form__color input[type='color'] {
+  width: 56px;
+  padding: 3px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.block-form__color-reset {
+  min-height: 40px;
+  font-size: var(--font-size-sm);
 }
 
 /* calendar */
@@ -707,6 +773,10 @@ async function confirmBlock(blockId: string): Promise<void> {
 /* mobile: single day pager; desktop: week grid */
 .cal--day {
   display: block;
+}
+
+.cal--day .cal__body {
+  grid-template-columns: 48px 1fr;
 }
 
 .cal--week {

@@ -51,6 +51,9 @@ export async function seedIfEmpty(today: string): Promise<void> {
       title: entry.title,
       tentative: entry.tentative,
       done: false,
+      repeat: 'none',
+      repeatOf: null,
+      color: null,
     })
   }
   await setSetting('seeded', true)
