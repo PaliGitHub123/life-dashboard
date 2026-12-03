@@ -3,9 +3,6 @@ import { computed, onMounted, ref, watch } from 'vue'
 import type { ScheduleBlock, ScheduleCategory } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
 import { useProfileStore } from '@/stores/profile'
-import { db } from '@/db/database'
-import { createEntity } from '@/db/repo'
-import { weeklyPlanTemplate, type PlanTemplateEntry } from '@/db/seed'
 import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
 import PencilIcon from '@/components/PencilIcon.vue'
 
@@ -251,30 +248,6 @@ async function saveBlock(): Promise<void> {
   cancelBlockForm()
 }
 
-async function fillFromPlan(): Promise<void> {
-  for (const entry of weeklyPlanTemplate as PlanTemplateEntry[]) {
-    const date = addDays(monday.value, entry.weekday - 1)
-    const exists = schedule
-      .blocksForDate(date)
-      .some((block) => block.start === entry.start && block.category === entry.category)
-    if (!exists) {
-      await createEntity(db.scheduleBlocks, {
-        date,
-        start: entry.start,
-        end: entry.end,
-        category: entry.category,
-        title: entry.title,
-        tentative: entry.tentative,
-        done: false,
-        repeat: 'none',
-        repeatOf: null,
-        color: null,
-      })
-    }
-  }
-  await schedule.refresh()
-}
-
 async function confirmBlock(blockId: string): Promise<void> {
   await schedule.updateBlock(blockId, { tentative: false })
 }
@@ -307,7 +280,6 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
       >
         {{ showForm ? '×' : '+' }}
       </button>
-      <button class="button button--ghost" @click="fillFromPlan">Werte übernehmen</button>
     </div>
   </div>
 

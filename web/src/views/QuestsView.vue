@@ -269,7 +269,7 @@ function dueLabel(quest: Quest): string {
                   </label>
                 </li>
               </ul>
-              <div class="step-add">
+              <div v-if="quest.completedAt === null" class="step-add">
                 <input
                   v-model="stepDrafts[quest.id]"
                   type="text"
