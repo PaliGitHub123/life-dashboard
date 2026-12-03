@@ -4,3 +4,6 @@ xcuserdata/
 DerivedData/
 # local simulator screenshots for design comparison
 design-check/
+
+# SwiftPM build artifacts
+.build/

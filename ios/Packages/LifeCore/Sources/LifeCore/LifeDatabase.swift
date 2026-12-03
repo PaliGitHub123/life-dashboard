@@ -1,0 +1,234 @@
+import Foundation
+import GRDB
+
+/// Local SQLite database via GRDB. Schema mirrors the Dexie tables of the web
+/// app; deletion is always a soft delete via `deletedAt`.
+public final class LifeDatabase: Sendable {
+    public let dbQueue: DatabaseQueue
+
+    public init(path: String) throws {
+        var configuration = Configuration()
+        configuration.foreignKeysEnabled = true
+        dbQueue = try DatabaseQueue(path: path, configuration: configuration)
+        try migrate()
+    }
+
+    public static func defaultPath(appSupport: FileManager = .default) -> String {
+        let directory = appSupport.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LifeDashboard", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("life-dashboard.sqlite").path
+    }
+
+    private func migrate() throws {
+        var migrator = DatabaseMigrator()
+
+        migrator.registerMigration("v1") { database in
+            try database.create(table: "quests") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("title", .text).notNull()
+                table.column("notes", .text)
+                table.column("size", .text).notNull()
+                table.column("categoryId", .text)
+                table.column("dueDate", .text)
+                table.column("completedAt", .text)
+            }
+            try database.create(table: "questCategories") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("name", .text).notNull()
+            }
+            try database.create(table: "questSteps") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("questId", .text).notNull().references("quests")
+                table.column("title", .text).notNull()
+                table.column("done", .boolean).notNull()
+                table.column("position", .integer).notNull()
+            }
+            try database.create(table: "habits") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("name", .text).notNull()
+                table.column("type", .text).notNull()
+                table.column("weekdays", .text).notNull()
+                table.column("targetPerWeek", .integer).notNull()
+            }
+            try database.create(table: "focusSessions") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("startedAt", .text).notNull()
+                table.column("endedAt", .text)
+                table.column("kind", .text).notNull()
+                table.column("minutes", .double).notNull()
+                table.column("counted", .boolean).notNull()
+            }
+            try database.create(table: "distractionNotes") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("sessionId", .text)
+                table.column("text", .text).notNull()
+                table.column("resolved", .boolean).notNull()
+            }
+            try database.create(table: "scheduleBlocks") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("date", .text).notNull()
+                table.column("start", .text).notNull()
+                table.column("end", .text).notNull()
+                table.column("category", .text).notNull()
+                table.column("title", .text)
+                table.column("tentative", .boolean).notNull()
+                table.column("done", .boolean).notNull()
+                table.column("repeat", .text).notNull()
+                table.column("repeatOf", .text)
+                table.column("color", .text)
+            }
+            try database.create(table: "rewards") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("name", .text).notNull()
+                table.column("cost", .integer).notNull()
+                table.column("redeemedAt", .text)
+            }
+            try database.create(table: "events") { table in
+                table.column("id", .text).primaryKey()
+                table.column("at", .text).notNull()
+                table.column("type", .text).notNull()
+                table.column("sessionId", .text)
+                table.column("questId", .text)
+                table.column("habitId", .text)
+                table.column("blockId", .text)
+                table.column("category", .text)
+                table.column("kind", .text)
+                table.column("size", .text)
+                table.column("cost", .integer)
+            }
+        }
+
+        try migrator.migrate(dbQueue)
+    }
+}
+
+/// Central creation of timestamps and UUIDs (hybrid logical clocks later).
+public enum Identities {
+    public static func newId() -> String {
+        UUID().uuidString.lowercased()
+    }
+}
+
+/// Repository functions: create (with timestamps), update (bumps updatedAt),
+/// soft delete, append-only event log.
+public enum Repo {
+    public static func create<T: SoftDeletable>(_ entity: T, in database: Database) throws -> T {
+        let now = Dates.nowIso()
+        var mutable = entity
+        mutable.createdAt = now
+        mutable.updatedAt = now
+        mutable.deletedAt = nil
+        try mutable.insert(database)
+        return mutable
+    }
+
+    public static func update<T: SoftDeletable>(_ entity: T, in database: Database) throws {
+        var mutable = entity
+        mutable.updatedAt = Dates.nowIso()
+        try mutable.update(database)
+    }
+
+    public static func softDelete<T: SoftDeletable>(_ entity: T, in database: Database) throws {
+        var mutable = entity
+        mutable.deletedAt = Dates.nowIso()
+        mutable.updatedAt = mutable.deletedAt!
+        try mutable.update(database)
+    }
+
+    /// Appends an event. An id can never be written twice (append-only log).
+    public static func appendEvent(_ event: EventRecord, in database: Database) throws {
+        let existing = try EventRecord.fetchOne(database, key: event.id)
+        if existing != nil {
+            throw RepoError.eventAlreadyExists(event.id)
+        }
+        var insertable = event
+        try insertable.insert(database)
+    }
+
+    public enum RepoError: Error {
+        case eventAlreadyExists(String)
+    }
+}
+
+// MARK: - Queries
+
+public extension LifeDatabase {
+    func allQuests() throws -> [Quest] {
+        try dbQueue.read { try Quest.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allCategories() throws -> [QuestCategory] {
+        try dbQueue.read { try QuestCategory.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allSteps() throws -> [QuestStep] {
+        try dbQueue.read { try QuestStep.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allHabits() throws -> [Habit] {
+        try dbQueue.read { try Habit.filter(Column("deletedAt") == nil).order(Column("createdAt")).fetchAll($0) }
+    }
+
+    func allSessions() throws -> [FocusSession] {
+        try dbQueue.read { try FocusSession.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func openSession() throws -> FocusSession? {
+        try dbQueue.read { try FocusSession.filter(Column("endedAt") == nil && Column("deletedAt") == nil).fetchOne($0) }
+    }
+
+    func allNotes() throws -> [DistractionNote] {
+        try dbQueue.read { try DistractionNote.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allBlocks() throws -> [ScheduleBlock] {
+        try dbQueue.read { try ScheduleBlock.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allRewards() throws -> [Reward] {
+        try dbQueue.read { try Reward.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allEvents() throws -> [EventRecord] {
+        try dbQueue.read { try EventRecord.order(Column("at")).fetchAll($0) }
+    }
+
+    /// Whether an append-only event of the given type already exists for a key
+    /// (e.g. questId/blockId) — used to avoid duplicate XP events.
+    func eventExists(type: String, field: String, value: String) throws -> Bool {
+        try dbQueue.read { database in
+            try EventRecord
+                .filter(Column("type") == type && Column(field) == value)
+                .fetchOne(database) != nil
+        }
+    }
+
+    func write<T>(_ body: (Database) throws -> T) throws -> T {
+        try dbQueue.write(body)
+    }
+}

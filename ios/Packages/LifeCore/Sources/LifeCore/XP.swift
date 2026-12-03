@@ -43,4 +43,29 @@ public enum XP {
         }
         return coinsFromXp(total(events, config: config), config: config) - spent
     }
+
+    // Same rules for the GRDB event record.
+    public static func total(_ records: [EventRecord], config: AppConfig) -> Int {
+        records.reduce(0) { $0 + forEvent($1, config: config) }
+    }
+
+    public static func forEvent(_ record: EventRecord, config: AppConfig) -> Int {
+        forEvent(
+            AppEvent(
+                type: record.type,
+                kind: record.kind,
+                size: record.size,
+                category: record.category,
+                cost: record.cost
+            ),
+            config: config
+        )
+    }
+
+    public static func coinBalance(_ records: [EventRecord], config: AppConfig) -> Int {
+        let spent = records.reduce(0) { sum, record in
+            record.type == "reward_redeemed" ? sum + (record.cost ?? 0) : sum
+        }
+        return coinsFromXp(total(records, config: config), config: config) - spent
+    }
 }

@@ -29,6 +29,8 @@ targets:
       - path: LifeDashboard/Resources/Fonts
         type: folder
         buildPhase: resources
+      - path: ../shared/config/defaults.json
+        buildPhase: resources
     dependencies:
       - package: LifeCore
     settings:

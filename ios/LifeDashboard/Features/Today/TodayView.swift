@@ -1,29 +1,36 @@
 import SwiftUI
+import LifeCore
 
-/// Web reference: `web/src/views/TodayView.vue`. Data layer follows in step 4;
-/// empty states and texts are already verbatim from the web.
+/// Web reference: `web/src/views/TodayView.vue` (incl. `FocusCard.vue`).
+///
+/// Navigation: the "Quest öffnen" / "Quest anlegen" buttons post the
+/// `NotificationCenter` notification with name `"openQuests"`; RootView
+/// listens for it and switches to the Quests tab. The "Habit anlegen"
+/// button posts `"openProfile"` accordingly (RootView can wire this up
+/// later, same pattern).
 struct TodayView: View {
-    @State private var selectedMode = "15/5"
-    private let modes = ["15/5", "25/5"]
+    @Environment(AppModel.self) private var model
+
+    private static let maxVisibleHabits = 5
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ScreenTitle(text: Self.todayLong)
 
             LDSection(title: "Termine", isFirst: true) {
-                MutedNote(text: "Keine Termine heute — der Tag gehört dir.")
+                termineContent
             }
 
             LDSection(title: "Quests") {
-                MutedNote(text: "Keine offenen Quests.")
+                questsContent
             }
 
             LDSection(title: "Habits") {
-                MutedNote(text: "Noch keine Habits angelegt.")
+                habitsContent
             }
 
             LDSection(title: "Fokus") {
-                FocusCard(selectedMode: $selectedMode, modes: modes)
+                FocusCard()
             }
         }
     }
@@ -35,51 +42,338 @@ struct TodayView: View {
         formatter.dateFormat = "EEEE, d. MMMM"
         return formatter.string(from: Date())
     }
-}
 
-/// Web reference: `web/src/components/FocusCard.vue`.
-/// Mode chips (web `.mode-chip`), one red action button, the web hint below.
-struct FocusCard: View {
-    @Binding var selectedMode: String
-    let modes: [String]
+    // MARK: - Termine
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
-            HStack(spacing: Theme.Spacing.s2) {
-                ForEach(modes, id: \.self) { mode in
-                    Button {
-                        selectedMode = mode
-                    } label: {
-                        Text(mode)
-                            .font(Theme.display(Theme.FontSize.base))
-                            .monospacedDigit()
-                            .foregroundStyle(selectedMode == mode ? Theme.ColorToken.red : Theme.ColorToken.ink)
-                    }
-                    .buttonStyle(
-                        LDButtonStyle(
-                            minHeight: 40,
-                            isDisabled: false
-                        )
-                    )
+    @ViewBuilder
+    private var termineContent: some View {
+        let blocks = model.blocksForDate(Dates.dateKey(Date()))
+        if blocks.isEmpty {
+            MutedNote(text: "Keine Termine heute — der Tag gehört dir.")
+        } else {
+            VStack(spacing: 0) {
+                ForEach(Array(blocks.enumerated()), id: \.element.id) { index, block in
+                    if index > 0 { DottedRule() }
+                    blockRow(block)
+                }
+            }
+        }
+    }
+
+    private func blockRow(_ block: ScheduleBlock) -> some View {
+        HStack(spacing: Theme.Spacing.s3) {
+            if block.category == .recovery || block.category == .couple {
+                Button {
+                    model.toggleDone(block)
+                } label: {
+                    Checkbox(checked: block.done, size: 20)
+                        .frame(width: Theme.touchTarget, height: Theme.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            NumText(
+                text: block.start, size: 14, weight: .semibold,
+                color: block.done ? Theme.ColorToken.ink3 : Theme.ColorToken.ink
+            )
+            .frame(width: 48, alignment: .leading)
+            .strikethrough(block.done)
+
+            CategoryChip(label: Self.categoryLabel(for: block), dotColor: dotColor(for: block))
+
+            if let title = block.title {
+                Text(title)
+                    .font(Theme.body())
+                    .foregroundStyle(block.done ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
+                    .strikethrough(block.done)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer(minLength: 0)
+            }
+
+            if block.tentative {
+                Text("Vorschlag")
+                    .font(Theme.body(11))
+                    .foregroundStyle(Theme.ColorToken.ink2)
+                    .padding(.horizontal, Theme.Spacing.s2)
+                    .padding(.vertical, 2)
                     .overlay {
-                        if selectedMode == mode {
+                        RoundedRectangle(cornerRadius: Theme.Radius.control)
+                            .strokeBorder(Theme.ColorToken.ink3, style: StrokeStyle(lineWidth: 1, dash: [1, 2.2]))
+                    }
+            }
+        }
+        .padding(.vertical, Theme.Spacing.s2)
+        .frame(minHeight: Theme.touchTarget, alignment: .center)
+    }
+
+    private static func categoryLabel(for block: ScheduleBlock) -> String {
+        AppModel.scheduleCategories.first(where: { $0.id == block.category })?.label
+            ?? block.category.rawValue
+    }
+
+    /// Web: uni=ink, study=ink-2, job=ink-3, recovery=yellow, couple=red;
+    /// `block.color` (hex `#rrggbb`) overrides.
+    private func dotColor(for block: ScheduleBlock) -> Color {
+        if let color = block.color, let value = Self.parseHex(color) {
+            return Color(hex: value)
+        }
+        switch block.category {
+        case .uni: return Theme.ColorToken.ink
+        case .study: return Theme.ColorToken.ink2
+        case .job: return Theme.ColorToken.ink3
+        case .recovery: return Theme.ColorToken.yellow
+        case .couple: return Theme.ColorToken.red
+        }
+    }
+
+    private static func parseHex(_ string: String) -> UInt32? {
+        var hex = string
+        if hex.hasPrefix("#") { hex.removeFirst() }
+        return UInt32(hex, radix: 16)
+    }
+
+    // MARK: - Quests
+
+    @ViewBuilder
+    private var questsContent: some View {
+        if let quest = model.nextQuest {
+            HStack(spacing: Theme.Spacing.s3) {
+                Text(quest.title)
+                    .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
+                    .foregroundStyle(Theme.ColorToken.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Spacer(minLength: 0)
+
+                NumText(
+                    text: "+\(xp(for: quest.size))",
+                    weight: .semibold,
+                    color: Theme.ColorToken.red
+                )
+
+                Button {
+                    // Quest bearbeiten — QuestEditModal folgt in einem
+                    // späteren Schritt (web: `editingQuest = nextQuest`).
+                } label: {
+                    PencilIcon(size: 18)
+                        .foregroundStyle(Theme.ColorToken.ink2)
+                        .frame(width: Theme.touchTarget, height: Theme.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let step = model.stepsFor(quest.id).first(where: { !$0.done }) {
+                Text("Nächster Schritt: \(step.title)")
+                    .font(Theme.body(Theme.FontSize.sm))
+                    .muted()
+                    .padding(.top, Theme.Spacing.s1)
+            }
+
+            Button {
+                postOpenQuests()
+            } label: {
+                Text(model.openQuests.count > 1
+                     ? "\(model.openQuests.count) offene Quests"
+                     : "Quest öffnen")
+            }
+            .buttonStyle(LDButtonStyle(variant: .primary))
+            .padding(.top, Theme.Spacing.s3)
+        } else {
+            MutedNote(text: "Keine offenen Quests.")
+            Button {
+                postOpenQuests()
+            } label: {
+                Text("Quest anlegen")
+            }
+            .buttonStyle(LDButtonStyle())
+            .padding(.top, Theme.Spacing.s3)
+        }
+    }
+
+    private func xp(for size: QuestSize) -> Int {
+        switch size {
+        case .small: return model.config.xp.questSmall
+        case .medium: return model.config.xp.questMedium
+        case .large: return model.config.xp.questLarge
+        }
+    }
+
+    private func postOpenQuests() {
+        NotificationCenter.default.post(name: .init("openQuests"), object: nil)
+    }
+
+    // MARK: - Habits
+
+    /// At most 5 habits visible. With overflow, unchecked habits fill the
+    /// slots first; checked ones drop out entirely (web: `visibleHabits`).
+    private var visibleHabits: [Habit] {
+        let all = model.habitsToday
+        guard all.count > Self.maxVisibleHabits else { return all }
+        return all
+            .filter { !model.checkedToday($0.id) }
+            .prefix(Self.maxVisibleHabits)
+            .map { $0 }
+    }
+
+    private var hiddenHabitCount: Int {
+        max(0, model.habitsToday.count - visibleHabits.count)
+    }
+
+    @ViewBuilder
+    private var habitsContent: some View {
+        let visible = visibleHabits
+        if !visible.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, habit in
+                    if index > 0 { DottedRule() }
+                    habitRow(habit)
+                }
+            }
+            if hiddenHabitCount > 0 {
+                Text("+\(hiddenHabitCount) weitere heute — abgehakte rutschen raus")
+                    .font(Theme.body(Theme.FontSize.sm))
+                    .faint()
+                    .padding(.top, Theme.Spacing.s2)
+            }
+        } else if model.habits.isEmpty {
+            MutedNote(text: "Noch keine Habits angelegt.")
+            Button {
+                NotificationCenter.default.post(name: .init("openProfile"), object: nil)
+            } label: {
+                Text("Habit anlegen")
+            }
+            .buttonStyle(LDButtonStyle())
+            .padding(.top, Theme.Spacing.s3)
+        } else if model.habitsToday.isEmpty {
+            MutedNote(text: "Heute sind keine Habits fällig.")
+        } else {
+            MutedNote(text: "Alle heutigen Habits erledigt.")
+        }
+    }
+
+    private func habitRow(_ habit: Habit) -> some View {
+        let checked = model.checkedToday(habit.id)
+        return HStack(spacing: Theme.Spacing.s3) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(habit.name)
+                    .font(Theme.body())
+                    .foregroundStyle(Theme.ColorToken.ink)
+                    .lineLimit(1)
+                streakText(habit)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: Theme.Spacing.s2) {
+                if !checked && model.jokersUsedThisWeek(habit.id) == 0 {
+                    Button {
+                        model.useJoker(habit)
+                    } label: {
+                        Text("Joker")
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .ghost))
+                }
+
+                Button {
+                    model.checkHabit(habit)
+                } label: {
+                    Text(checked ? "Erledigt" : "Abhaken")
+                        .font(Theme.body(weight: checked ? .semibold : .regular))
+                }
+                .buttonStyle(HabitCheckButtonStyle(isDone: checked))
+            }
+        }
+        .padding(.vertical, Theme.Spacing.s2)
+        .frame(minHeight: Theme.touchTarget, alignment: .center)
+    }
+
+    @ViewBuilder
+    private func streakText(_ habit: Habit) -> some View {
+        let streak = model.streakFor(habit)
+        Text(streak > 0 ? "\(streak) Tage" : "noch kein Streak")
+            .font(Theme.display(Theme.FontSize.sm))
+            .faint()
+    }
+
+    // MARK: - FocusCard (web: FocusCard.vue)
+
+    private struct FocusCard: View {
+        @Environment(AppModel.self) private var model
+
+        private var sortedModes: [(id: String, mode: AppConfig.FocusMode)] {
+            model.config.focus.modes
+                .map { (id: $0.key, mode: $0.value) }
+                .sorted { $0.id < $1.id }
+        }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
+                HStack(spacing: Theme.Spacing.s2) {
+                    ForEach(sortedModes, id: \.id) { entry in
+                        modeChip(id: entry.id, mode: entry.mode)
+                    }
+                }
+
+                Button {
+                    model.requestStart()
+                } label: {
+                    Text("Fokus starten")
+                        .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(LDButtonStyle(variant: .action, minHeight: 52))
+
+                Text("Schon 5 Minuten zählen. Abschweifen gibt keinen Punktabzug.")
+                    .font(Theme.body(Theme.FontSize.sm))
+                    .faint()
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, Theme.Spacing.s2)
+            }
+        }
+
+        private func modeChip(id: String, mode: AppConfig.FocusMode) -> some View {
+            let isActive = model.mode == id
+            return Button {
+                model.mode = id
+            } label: {
+                Text("\(mode.focus)/\(mode.`break`)")
+                    .font(Theme.display(Theme.FontSize.base, weight: isActive ? .semibold : .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(isActive ? Theme.ColorToken.red : Theme.ColorToken.ink)
+                    .overlay {
+                        if isActive {
                             RoundedRectangle(cornerRadius: Theme.Radius.control)
                                 .strokeBorder(Theme.ColorToken.red, lineWidth: 1.5)
                         }
                     }
-                }
             }
-
-            Button {
-                // Timer follows in step 5 of IOS_PLAN.md.
-            } label: {
-                Text("Fokus starten")
-            }
-            .buttonStyle(LDButtonStyle(variant: .action))
-
-            Text("Schon 5 Minuten zählen. Abschweifen gibt keinen Punktabzug.")
-                .font(Theme.body(Theme.FontSize.sm))
-                .faint()
+            .buttonStyle(LDButtonStyle(minHeight: Theme.touchTarget))
         }
+    }
+}
+
+// MARK: - Habit check button (web `.habit__check`)
+
+private struct HabitCheckButtonStyle: ButtonStyle {
+    let isDone: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Theme.ColorToken.ink)
+            .frame(minHeight: Theme.touchTarget)
+            .padding(.horizontal, Theme.Spacing.s4)
+            .background(isDone ? Theme.ColorToken.yellow : .clear)
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.control)
+                    .strokeBorder(isDone ? Theme.ColorToken.yellow : Theme.ColorToken.ink, lineWidth: 1.5)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }

@@ -1,0 +1,689 @@
+import Foundation
+import Observation
+import UserNotifications
+import LifeCore
+
+/// Central app state, mirroring the web Pinia stores. All derived values
+/// (XP, level, coins, streaks) are computed from the append-only event log.
+@MainActor
+@Observable
+final class AppModel {
+    let database: LifeDatabase
+    let config: AppConfig
+
+    // web: profile store
+    var events: [EventRecord] = []
+    // web: quests store
+    var quests: [Quest] = []
+    var categories: [QuestCategory] = []
+    var steps: [QuestStep] = []
+    // web: habits store
+    var habits: [Habit] = []
+    // web: schedule store
+    var blocks: [ScheduleBlock] = []
+    // web: profile rewards
+    var rewards: [Reward] = []
+    // web: focus store
+    var session: FocusSession?
+    var mode: String
+    var notes: [DistractionNote] = []
+    var reminders: [String] = []
+    var startPromptOpen = false
+    var roundComplete = false
+    var breakEndsAt: Date?
+    var breakEnded = false
+    var backupMessage = ""
+
+    private var tickTimer: Timer?
+    private var tick = 0
+
+    static let scheduleCategories: [(id: ScheduleCategory, label: String)] = [
+        (.uni, "Uni"), (.job, "Job"), (.study, "Lernen"),
+        (.recovery, "Erholung"), (.couple, "Zeit zu zweit"),
+    ]
+
+    static let weekdayLabels = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
+
+    init(database: LifeDatabase, config: AppConfig) {
+        self.database = database
+        self.config = config
+        self.mode = config.focus.defaultMode
+        self.reminders = SettingsStore.reminders
+    }
+
+    // MARK: - Loading and seeding (web: App.vue + seed.ts)
+
+    func load() {
+        seedIfEmpty()
+        reloadAll()
+        if let open = try? database.openSession() {
+            session = open
+            startTicking()
+        }
+        if let stored = SettingsStore.breakEndsAt {
+            breakEndsAt = stored
+            if breakRemainingSeconds == 0 {
+                breakEndsAt = nil
+                breakEnded = true
+                SettingsStore.breakEndsAt = nil
+            } else {
+                startTicking()
+            }
+        }
+    }
+
+    func reloadAll() {
+        events = (try? database.allEvents()) ?? []
+        quests = (try? database.allQuests()) ?? []
+        categories = (try? database.allCategories()) ?? []
+        steps = (try? database.allSteps()) ?? []
+        habits = (try? database.allHabits()) ?? []
+        blocks = (try? database.allBlocks()) ?? []
+        rewards = (try? database.allRewards()) ?? []
+        notes = (try? database.allNotes()) ?? []
+    }
+
+    /// Seeds the weekly plan sample data on first start (web: seed.ts).
+    private func seedIfEmpty() {
+        guard !SettingsStore.seeded else { return }
+        let today = Dates.dateKey(Date())
+        let monday = Dates.weekStart(today)
+        for entry in Self.weeklyPlanTemplate {
+            let date = Dates.addDays(monday, entry.weekday - 1)
+            let block = ScheduleBlock(
+                id: Identities.newId(), createdAt: Dates.nowIso(), updatedAt: Dates.nowIso(),
+                date: date, start: entry.start, end: entry.end, category: entry.category,
+                title: entry.title, tentative: entry.tentative
+            )
+            _ = try? database.write { try Repo.create(block, in: $0) }
+        }
+        SettingsStore.seeded = true
+    }
+
+    static let weeklyPlanTemplate: [(weekday: Int, start: String, end: String, category: ScheduleCategory, title: String?, tentative: Bool)] = [
+        (1, "08:15", "11:45", .uni, nil, false),
+        (1, "12:30", "18:30", .job, nil, true),
+        (2, "08:15", "13:15", .uni, nil, false),
+        (2, "14:00", "17:00", .job, nil, true),
+        (3, "11:45", "17:15", .uni, nil, false),
+        (4, "08:15", "14:00", .uni, "oder 12:30-15:00 (wechselt)", false),
+        (4, "15:30", "18:30", .job, nil, true),
+        (5, "08:15", "15:30", .uni, nil, false),
+    ]
+
+    // MARK: - Profile (web: profile store)
+
+    var xp: Int { XP.total(events, config: config) }
+    var level: Level.Info { Level.info(xp: xp, config: config) }
+    var coins: Int { XP.coinBalance(events, config: config) }
+
+    var focusStreak: Int {
+        Streaks.dayStreak(events: events, match: Streaks.isFocusActivity, today: Dates.dateKey(Date()))
+    }
+
+    var recoveryStreak: Int {
+        Streaks.dayStreak(events: events, match: Streaks.isRecoveryActivity, today: Dates.dateKey(Date()))
+    }
+
+    var coupleStreak: Int {
+        Streaks.dayStreak(events: events, match: Streaks.isCoupleActivity, today: Dates.dateKey(Date()))
+    }
+
+    // MARK: - Quests (web: quests store)
+
+    var openQuests: [Quest] {
+        quests
+            .filter { $0.completedAt == nil }
+            .sorted {
+                ($0.dueDate ?? "9999", $0.createdAt) < ($1.dueDate ?? "9999", $1.createdAt)
+            }
+    }
+
+    var nextQuest: Quest? { openQuests.first }
+
+    var completedQuests: [Quest] {
+        quests.filter { $0.completedAt != nil }
+            .sorted { $0.completedAt ?? "" > $1.completedAt ?? "" }
+    }
+
+    func stepsFor(_ questId: String) -> [QuestStep] {
+        steps.filter { $0.questId == questId }.sorted { $0.position < $1.position }
+    }
+
+    @discardableResult
+    func addQuest(title: String, size: QuestSize, dueDate: String?, categoryId: String?) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return false }
+        let quest = Quest(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            title: trimmed, size: size, categoryId: categoryId, dueDate: dueDate
+        )
+        _ = try? database.write { try Repo.create(quest, in: $0) }
+        reloadAll()
+        return true
+    }
+
+    func updateQuest(_ quest: Quest, title: String, size: QuestSize, dueDate: String?, categoryId: String?) {
+        var updated = quest
+        updated.title = title.trimmingCharacters(in: .whitespaces)
+        updated.size = size
+        updated.dueDate = dueDate
+        updated.categoryId = categoryId
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    @discardableResult
+    func addCategory(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed.count <= 80 else { return false }
+        if categories.contains(where: { $0.name.lowercased() == trimmed.lowercased() }) { return false }
+        let category = QuestCategory(id: Identities.newId(), createdAt: "", updatedAt: "", name: trimmed)
+        _ = try? database.write { try Repo.create(category, in: $0) }
+        reloadAll()
+        return true
+    }
+
+    func deleteCategory(_ category: QuestCategory) {
+        _ = try? database.write { database in
+            for quest in quests where quest.categoryId == category.id {
+                var updated = quest
+                updated.categoryId = nil
+                try Repo.update(updated, in: database)
+            }
+            try Repo.softDelete(category, in: database)
+        }
+        reloadAll()
+    }
+
+    func addStep(_ questId: String, _ title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let step = QuestStep(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            questId: questId, title: trimmed, done: false, position: stepsFor(questId).count
+        )
+        _ = try? database.write { try Repo.create(step, in: $0) }
+        reloadAll()
+    }
+
+    func toggleStep(_ step: QuestStep) {
+        var updated = step
+        updated.done.toggle()
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    func deleteQuest(_ quest: Quest) {
+        _ = try? database.write { database in
+            try Repo.softDelete(quest, in: database)
+            for step in stepsFor(quest.id) { try Repo.softDelete(step, in: database) }
+        }
+        reloadAll()
+    }
+
+    func completeQuest(_ quest: Quest) {
+        let now = Dates.nowIso()
+        var updated = quest
+        updated.completedAt = now
+        let alreadyCounted = (try? database.eventExists(type: "quest_completed", field: "questId", value: quest.id)) ?? false
+        _ = try? database.write { database in
+            try Repo.update(updated, in: database)
+            if !alreadyCounted {
+                try Repo.appendEvent(
+                    EventRecord(id: Identities.newId(), at: now, type: "quest_completed",
+                                questId: quest.id, size: quest.size.rawValue),
+                    in: database
+                )
+            }
+        }
+        reloadAll()
+    }
+
+    func reopenQuest(_ quest: Quest) {
+        var updated = quest
+        updated.completedAt = nil
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    // MARK: - Habits (web: habits store)
+
+    func checksFor(_ habitId: String) -> [EventRecord] {
+        events.filter { $0.type == "habit_checked" && $0.habitId == habitId }
+    }
+
+    func jokersUsedThisWeek(_ habitId: String) -> Int {
+        let week = Dates.isoWeekId(Dates.dateKey(Date()))
+        return events.filter {
+            $0.type == "joker_used" && $0.habitId == habitId
+                && Dates.isoWeekId(Dates.dateKey(iso: $0.at)) == week
+        }.count
+    }
+
+    func checkedToday(_ habitId: String) -> Bool {
+        let today = Dates.dateKey(Date())
+        return checksFor(habitId).contains { Dates.dateKey(iso: $0.at) == today }
+    }
+
+    func streakFor(_ habit: Habit) -> Int {
+        Streaks.habitStreak(Streaks.HabitStreakInput(habit: habit, events: events, today: Dates.dateKey(Date())))
+    }
+
+    func isDueToday(_ habit: Habit) -> Bool {
+        if habit.type == .weekdays { return habit.weekdays.contains(Dates.weekday(Dates.dateKey(Date()))) }
+        return true
+    }
+
+    var habitsToday: [Habit] { habits.filter(isDueToday) }
+
+    func addHabit(name: String, type: HabitType, weekdays: [Int], targetPerWeek: Int) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let habit = Habit(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            name: trimmed, type: type, weekdays: weekdays, targetPerWeek: targetPerWeek
+        )
+        _ = try? database.write { try Repo.create(habit, in: $0) }
+        reloadAll()
+    }
+
+    func deleteHabit(_ habit: Habit) {
+        _ = try? database.write { try Repo.softDelete(habit, in: $0) }
+        reloadAll()
+    }
+
+    /// Checking is idempotent per day; the XP event goes out only once.
+    func checkHabit(_ habit: Habit) {
+        guard !checkedToday(habit.id) else { return }
+        _ = try? database.write {
+            try Repo.appendEvent(
+                EventRecord(id: Identities.newId(), at: Dates.nowIso(), type: "habit_checked", habitId: habit.id),
+                in: $0
+            )
+        }
+        reloadAll()
+    }
+
+    func useJoker(_ habit: Habit) {
+        guard jokersUsedThisWeek(habit.id) == 0 else { return }
+        _ = try? database.write {
+            try Repo.appendEvent(
+                EventRecord(id: Identities.newId(), at: Dates.nowIso(), type: "joker_used", habitId: habit.id),
+                in: $0
+            )
+        }
+        reloadAll()
+    }
+
+    // MARK: - Schedule (web: schedule store)
+
+    func blocksForDate(_ date: String) -> [ScheduleBlock] {
+        blocks.filter { $0.date == date }.sorted { $0.start < $1.start }
+    }
+
+    func addBlock(date: String, start: String, end: String, category: ScheduleCategory,
+                  title: String?, tentative: Bool, repeatRule: ScheduleRepeat, color: String?) {
+        let block = ScheduleBlock(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            date: date, start: start, end: end, category: category,
+            title: title, tentative: tentative, repeat: repeatRule, color: color
+        )
+        _ = try? database.write { try Repo.create(block, in: $0) }
+        reloadAll()
+    }
+
+    func updateBlock(_ block: ScheduleBlock, date: String, start: String, end: String,
+                     category: ScheduleCategory, title: String?, repeatRule: ScheduleRepeat, color: String?) {
+        var updated = block
+        updated.date = date
+        updated.start = start
+        updated.end = end
+        updated.category = category
+        updated.title = title
+        updated.repeat = repeatRule
+        updated.color = color
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    func updateBlock(_ id: String, tentative: Bool) {
+        guard var updated = blocks.first(where: { $0.id == id }) else { return }
+        updated.tentative = tentative
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    func deleteBlock(_ id: String) {
+        guard let block = blocks.first(where: { $0.id == id }) else { return }
+        _ = try? database.write { try Repo.softDelete(block, in: $0) }
+        reloadAll()
+    }
+
+    /// Creates occurrences of repeating blocks in the visible range (idempotent).
+    func materializeRepeats(_ rangeStart: String, _ rangeEnd: String) {
+        let origins = blocks.filter { $0.repeat != .none && $0.repeatOf == nil }
+        var created = false
+        for origin in origins {
+            guard origin.date <= rangeEnd else { continue }
+            let step = origin.repeat == .biweekly ? 14 : 7
+            var k = 1
+            while true {
+                let date = Dates.addDays(origin.date, k * step)
+                if date > rangeEnd { break }
+                k += 1
+                if date < rangeStart { continue }
+                if blocks.contains(where: { $0.repeatOf == origin.id && $0.date == date }) { continue }
+                let occurrence = ScheduleBlock(
+                    id: Identities.newId(), createdAt: Dates.nowIso(), updatedAt: Dates.nowIso(),
+                    date: date, start: origin.start, end: origin.end, category: origin.category,
+                    title: origin.title, repeatOf: origin.id, color: origin.color
+                )
+                _ = try? database.write { try Repo.create(occurrence, in: $0) }
+                created = true
+            }
+        }
+        if created { reloadAll() }
+    }
+
+    /// Toggles done. Recovery/couple blocks emit their streak event only once.
+    func toggleDone(_ block: ScheduleBlock) {
+        var updated = block
+        updated.done.toggle()
+        let alreadyCounted = (try? database.eventExists(type: "schedule_block_completed", field: "blockId", value: block.id)) ?? false
+        _ = try? database.write { database in
+            try Repo.update(updated, in: database)
+            if updated.done && (updated.category == .recovery || updated.category == .couple) {
+                if !alreadyCounted {
+                    try Repo.appendEvent(
+                        EventRecord(id: Identities.newId(), at: Dates.nowIso(), type: "schedule_block_completed",
+                                    blockId: block.id, category: block.category.rawValue),
+                        in: database
+                    )
+                }
+            }
+        }
+        reloadAll()
+    }
+
+    // MARK: - Rewards (web: profile store)
+
+    func addReward(name: String, cost: Int) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, cost >= 1 else { return }
+        let reward = Reward(id: Identities.newId(), createdAt: "", updatedAt: "", name: trimmed, cost: cost)
+        _ = try? database.write { try Repo.create(reward, in: $0) }
+        reloadAll()
+    }
+
+    func redeemReward(_ reward: Reward) {
+        guard reward.redeemedAt == nil, coins >= reward.cost else { return }
+        var updated = reward
+        updated.redeemedAt = Dates.nowIso()
+        _ = try? database.write { database in
+            try Repo.update(updated, in: database)
+            try Repo.appendEvent(
+                EventRecord(id: Identities.newId(), at: Dates.nowIso(), type: "reward_redeemed",
+                            cost: reward.cost),
+                in: database
+            )
+        }
+        reloadAll()
+    }
+
+    func deleteReward(_ reward: Reward) {
+        _ = try? database.write { try Repo.softDelete(reward, in: $0) }
+        reloadAll()
+    }
+
+    // MARK: - Focus (web: focus store)
+
+    var tickCounter: Int { tick }
+
+    var elapsedSeconds: Int {
+        guard let session else { return 0 }
+        _ = tick
+        let started = Dates.parseIso(session.startedAt) ?? Date()
+        return max(0, Int(Date().timeIntervalSince(started)))
+    }
+
+    var roundMinutes: Int { config.focus.modes[mode]?.focus ?? 15 }
+    var breakMinutes: Int { config.focus.modes[mode]?.break ?? 5 }
+
+    var isRoundComplete: Bool { elapsedSeconds >= roundMinutes * 60 }
+    var isMiniReached: Bool { elapsedSeconds >= config.focus.miniStartMinutes * 60 }
+
+    var breakRemainingSeconds: Int {
+        guard let breakEndsAt else { return 0 }
+        _ = tick
+        return max(0, Int(ceil(breakEndsAt.timeIntervalSinceNow)))
+    }
+
+    var openNotes: [DistractionNote] { notes.filter { !$0.resolved } }
+
+    func requestStart() {
+        guard session == nil else { return }
+        breakEnded = false
+        startPromptOpen = true
+    }
+
+    func dismissStartPrompt() {
+        startPromptOpen = false
+    }
+
+    /// Local notification at the end of a round or break (permission on first start).
+    private func scheduleNotification(in seconds: Int, title: String, body: String, identifier: String) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(seconds), repeats: false)
+            center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        }
+    }
+
+    private func cancelNotifications() {
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: ["focus-round-end", "focus-break-end"])
+    }
+
+    func start() {
+        guard session == nil else { return }
+        let now = Dates.nowIso()
+        let newSession = FocusSession(id: Identities.newId(), createdAt: now, updatedAt: now, startedAt: now)
+        _ = try? database.write { try Repo.create(newSession, in: $0) }
+        session = newSession
+        startPromptOpen = false
+        breakEnded = false
+        startTicking()
+        scheduleNotification(
+            in: roundMinutes * 60,
+            title: "Fokusrunde voll",
+            body: "\(roundMinutes) Minuten sind um. Zeit für eine Pause.",
+            identifier: "focus-round-end"
+        )
+    }
+
+    func finish() {
+        guard let active = session else { return }
+        stopTicking()
+        cancelNotifications()
+        let minutes = Double(elapsedSeconds) / 60
+        let kind: FocusKind = isRoundComplete ? (mode == "25/5" ? .round25 : .round15) : .mini
+        let counted = isMiniReached
+        let endedAt = Dates.nowIso()
+        var updated = active
+        updated.endedAt = endedAt
+        updated.kind = kind
+        updated.minutes = minutes
+        updated.counted = counted
+        _ = try? database.write { database in
+            try Repo.update(updated, in: database)
+            if counted {
+                try Repo.appendEvent(
+                    EventRecord(id: Identities.newId(), at: endedAt, type: "focus_session_completed",
+                                sessionId: active.id, kind: kind.rawValue),
+                    in: database
+                )
+            }
+        }
+        session = nil
+        reloadAll()
+    }
+
+    func startBreak() {
+        finish()
+        roundComplete = false
+        let endsAt = Date().addingTimeInterval(TimeInterval(breakMinutes * 60))
+        breakEndsAt = endsAt
+        SettingsStore.breakEndsAt = endsAt
+        startTicking()
+        scheduleNotification(
+            in: breakMinutes * 60,
+            title: "Pause vorbei",
+            body: "Bereit für die nächste Runde?",
+            identifier: "focus-break-end"
+        )
+    }
+
+    func skipBreak() {
+        breakEndsAt = nil
+        breakEnded = false
+        SettingsStore.breakEndsAt = nil
+        cancelNotifications()
+        if session == nil { stopTicking() }
+    }
+
+    func dismissRoundComplete() {
+        roundComplete = false
+    }
+
+    func dismissBreakEnded() {
+        breakEnded = false
+        if session == nil && breakEndsAt == nil { stopTicking() }
+    }
+
+    func addNote(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let note = DistractionNote(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            sessionId: session?.id, text: trimmed
+        )
+        _ = try? database.write { try Repo.create(note, in: $0) }
+        notes = (try? database.allNotes()) ?? []
+    }
+
+    func resolveNote(_ note: DistractionNote) {
+        var updated = note
+        updated.resolved = true
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        notes = (try? database.allNotes()) ?? []
+    }
+
+    func saveReminders(_ value: [String]) {
+        let normalized = FocusReminders.normalize(value)
+        reminders = normalized
+        SettingsStore.reminders = normalized
+    }
+
+    var allRemindersChecked = false
+
+    private func startTicking() {
+        guard tickTimer == nil else { return }
+        tickTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.tick += 1
+                if self.breakEndsAt != nil && self.breakRemainingSeconds == 0 {
+                    self.breakEndsAt = nil
+                    self.breakEnded = true
+                    SettingsStore.breakEndsAt = nil
+                }
+                if self.isRoundComplete && self.session != nil && !self.roundComplete {
+                    self.roundComplete = true
+                }
+            }
+        }
+    }
+
+    private func stopTicking() {
+        tickTimer?.invalidate()
+        tickTimer = nil
+    }
+
+    func formatElapsed(_ totalSeconds: Int) -> String {
+        String(format: "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+
+    // MARK: - Backup (web: services/backup.ts)
+
+    func exportJson() -> String? {
+        guard let file = try? Backup.exportData(database, config: config, focusReminders: reminders),
+              let data = try? Backup.encode(file) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    func importJson(_ text: String) -> Bool {
+        guard let data = text.data(using: .utf8),
+              let file = try? Backup.decode(data) else {
+            backupMessage = "Datei konnte nicht gelesen werden."
+            return false
+        }
+        do {
+            _ = try Backup.importData(file, into: database) { joined in
+                saveReminders(joined.components(separatedBy: "\n"))
+            }
+            reloadAll()
+            backupMessage = "Import erfolgreich."
+            return true
+        } catch Backup.BackupError.schemaMismatch {
+            backupMessage = "Nicht unterstützte Schema-Version."
+            return false
+        } catch {
+            backupMessage = "Import fehlgeschlagen."
+            return false
+        }
+    }
+}
+
+/// UserDefaults-backed settings (web: settings table entries not part of export).
+@MainActor
+enum SettingsStore {
+    static var seeded: Bool {
+        get { UserDefaults.standard.bool(forKey: "seeded") }
+        set { UserDefaults.standard.set(newValue, forKey: "seeded") }
+    }
+
+    static var breakEndsAt: Date? {
+        get { UserDefaults.standard.object(forKey: "focusBreakEnds") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "focusBreakEnds") }
+    }
+
+    static var reminders: [String] {
+        get {
+            let stored = UserDefaults.standard.stringArray(forKey: "focusReminders")
+            return FocusReminders.normalize(stored)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "focusReminders") }
+    }
+}
+
+/// Port of `web/src/rules/focusReminders.ts`.
+enum FocusReminders {
+    static let defaults = ["Kurz durchatmen"]
+    static let max = 5
+
+    static func normalize(_ value: [String]?) -> [String] {
+        guard let value else { return defaults }
+        return value
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .map { String($0.prefix(80)) }
+            .prefix(max)
+            .map { $0 }
+    }
+}
