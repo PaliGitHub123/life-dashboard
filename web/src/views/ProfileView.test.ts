@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ProfileView from './ProfileView.vue'
+import FocusStartModal from '@/components/FocusStartModal.vue'
 import { useHabitsStore } from '@/stores/habits'
 import { useFocusStore } from '@/stores/focus'
 
@@ -50,14 +51,14 @@ describe('ProfileView habit form', () => {
     expect(habits.habits[0].weekdays).toEqual([1, 2, 3, 4, 5, 6, 0])
   })
 
-  it('starts with the breathing reminder and saves up to five additional reminders', async () => {
+  it('starts with the breathing reminder and saves up to four additional reminders', async () => {
     const wrapper = mount(ProfileView, { global: { stubs: globalStubs } })
     await flushPromises()
     const focus = useFocusStore()
     expect(focus.reminders).toEqual(['Kurz durchatmen'])
 
     const reminderInput = wrapper.find('input[aria-label="Neue Fokus-Erinnerung"]')
-    for (let index = 1; index <= 5; index++) {
+    for (let index = 1; index <= 4; index++) {
       await reminderInput.setValue(`Erinnerung ${index}`)
       await wrapper.find('form.reminder-form').trigger('submit')
       await flushPromises()
@@ -69,10 +70,34 @@ describe('ProfileView habit form', () => {
       'Erinnerung 2',
       'Erinnerung 3',
       'Erinnerung 4',
-      'Erinnerung 5',
     ])
     expect(wrapper.find('input[aria-label="Neue Fokus-Erinnerung"]').exists()).toBe(false)
     const { db } = await import('@/db/database')
     expect((await db.settings.get('focusReminders'))?.value).toEqual(focus.reminders)
+  })
+
+  it('only enables starting the timer after every reminder is checked', async () => {
+    const focus = useFocusStore()
+    await focus.saveReminders([
+      'Kurz durchatmen',
+      'Wasser trinken',
+      'Handy weglegen',
+      'Schreibtisch frei machen',
+      'Unterlagen bereitlegen',
+    ])
+    const wrapper = mount(FocusStartModal)
+    const startButton = wrapper.find('.button--action')
+    const checkboxes = wrapper.findAll('input[type="checkbox"]')
+
+    expect(checkboxes).toHaveLength(5)
+    expect((startButton.element as HTMLButtonElement).disabled).toBe(true)
+
+    for (const checkbox of checkboxes.slice(0, -1)) {
+      await checkbox.setValue(true)
+      expect((startButton.element as HTMLButtonElement).disabled).toBe(true)
+    }
+
+    await checkboxes[checkboxes.length - 1].setValue(true)
+    expect((startButton.element as HTMLButtonElement).disabled).toBe(false)
   })
 })

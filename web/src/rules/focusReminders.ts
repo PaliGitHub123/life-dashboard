@@ -1,5 +1,5 @@
 export const DEFAULT_FOCUS_REMINDERS = ['Kurz durchatmen']
-export const MAX_FOCUS_REMINDERS = 6
+export const MAX_FOCUS_REMINDERS = 5
 
 export function normalizeFocusReminders(value: unknown): string[] {
   if (!Array.isArray(value)) return [...DEFAULT_FOCUS_REMINDERS]

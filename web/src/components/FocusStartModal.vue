@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useFocusStore } from '@/stores/focus'
 
 const focus = useFocusStore()
 const checkedReminders = ref<boolean[]>([])
+const allRemindersChecked = computed(
+  () =>
+    focus.reminders.length > 0 &&
+    focus.reminders.every((_, index) => checkedReminders.value[index] === true),
+)
 </script>
 
 <template>
@@ -20,7 +25,13 @@ const checkedReminders = ref<boolean[]>([])
       </div>
 
       <div class="modal__actions">
-        <button class="button button--action" @click="focus.start()">Fokus starten</button>
+        <button
+          class="button button--action"
+          :disabled="!allRemindersChecked"
+          @click="focus.start()"
+        >
+          Fokus starten
+        </button>
         <button class="button button--ghost" @click="focus.dismissStartPrompt()">
           Später
         </button>
