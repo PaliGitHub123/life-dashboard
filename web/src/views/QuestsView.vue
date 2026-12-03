@@ -4,6 +4,8 @@ import type { Quest, QuestSize } from '@shared/types'
 import { useQuestsStore } from '@/stores/quests'
 import { useProfileStore } from '@/stores/profile'
 import { dateKey } from '@/rules/dates'
+import PencilIcon from '@/components/PencilIcon.vue'
+import QuestEditModal from '@/components/QuestEditModal.vue'
 
 const quests = useQuestsStore()
 const profile = useProfileStore()
@@ -18,6 +20,7 @@ const size = ref<QuestSize>('medium')
 const dueDate = ref('')
 const expanded = ref<Set<string>>(new Set())
 const stepDrafts = ref<Record<string, string>>({})
+const editingQuest = ref<Quest | null>(null)
 
 const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
 const xpForSize: Record<QuestSize, number> = {
@@ -57,6 +60,12 @@ async function remove(quest: Quest): Promise<void> {
   await quests.deleteQuest(quest)
 }
 
+async function saveQuest(input: { title: string; size: QuestSize; dueDate: string | null }): Promise<void> {
+  if (editingQuest.value === null) return
+  await quests.updateQuest(editingQuest.value, input)
+  editingQuest.value = null
+}
+
 function dueLabel(quest: Quest): string {
   if (quest.dueDate === null) return ''
   return quest.dueDate === dateKey(new Date()) ? 'heute' : quest.dueDate
@@ -64,6 +73,12 @@ function dueLabel(quest: Quest): string {
 </script>
 
 <template>
+  <QuestEditModal
+    v-if="editingQuest"
+    :quest="editingQuest"
+    @save="saveQuest"
+    @close="editingQuest = null"
+  />
   <h1>Quests</h1>
 
   <section class="section" aria-label="Neue Quest">
@@ -99,17 +114,27 @@ function dueLabel(quest: Quest): string {
     <h2>Offen ({{ quests.openQuests.length }})</h2>
     <ul v-if="quests.openQuests.length > 0" class="quest-list">
       <li v-for="quest in quests.openQuests" :key="quest.id" class="quest">
-        <button
-          class="quest__head"
-          :aria-expanded="expanded.has(quest.id)"
-          @click="toggleExpanded(quest.id)"
-        >
-          <span class="quest__title">
-            {{ quest.title }}
-            <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
-          </span>
-          <span class="num quest__xp">+{{ xpForSize[quest.size] }}</span>
-        </button>
+        <div class="quest__row">
+          <button
+            class="quest__head"
+            :aria-expanded="expanded.has(quest.id)"
+            @click="toggleExpanded(quest.id)"
+          >
+            <span class="quest__title">
+              {{ quest.title }}
+              <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
+            </span>
+            <span class="num quest__xp">+{{ xpForSize[quest.size] }}</span>
+          </button>
+          <button
+            class="icon-button"
+            :aria-label="`Quest bearbeiten: ${quest.title}`"
+            title="Quest bearbeiten"
+            @click="editingQuest = quest"
+          >
+            <PencilIcon />
+          </button>
+        </div>
 
         <div v-if="expanded.has(quest.id)" class="quest__body">
           <ul class="step-list">
@@ -149,7 +174,18 @@ function dueLabel(quest: Quest): string {
     <h2>Erledigt</h2>
     <ul class="quest-list quest-list--done">
       <li v-for="quest in quests.completedQuests" :key="quest.id" class="done-item">
-        {{ quest.title }}
+        <span class="done-item__title">{{ quest.title }}</span>
+        <button
+          class="icon-button"
+          :aria-label="`Quest bearbeiten: ${quest.title}`"
+          title="Quest bearbeiten"
+          @click="editingQuest = quest"
+        >
+          <PencilIcon />
+        </button>
+        <button class="button button--ghost done-item__reopen" @click="quests.reopenQuest(quest)">
+          Wieder öffnen
+        </button>
       </li>
     </ul>
   </section>
@@ -220,6 +256,17 @@ function dueLabel(quest: Quest): string {
   cursor: pointer;
 }
 
+.quest__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.quest__row .quest__head {
+  flex: 1;
+  min-width: 0;
+}
+
 .quest__head:hover .quest__title {
   color: var(--red);
 }
@@ -235,6 +282,30 @@ function dueLabel(quest: Quest): string {
   color: var(--ink-2);
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: rgba(19, 19, 17, 0.06);
+  color: var(--red);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 
 .quest__body {
@@ -284,9 +355,24 @@ function dueLabel(quest: Quest): string {
 }
 
 .quest-list--done .done-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--ink-3);
-  padding: var(--space-2) 0;
+  padding: var(--space-1) 0;
   border-bottom: 1px dotted var(--line);
+}
+
+.done-item__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.done-item__reopen {
+  white-space: nowrap;
 }
 
 .quest-list--done .done-item:last-child {

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import type { Quest, QuestSize } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
 import { useQuestsStore } from '@/stores/quests'
 import { useHabitsStore } from '@/stores/habits'
 import { useProfileStore } from '@/stores/profile'
 import { dateKey } from '@/rules/dates'
 import FocusCard from '@/components/FocusCard.vue'
+import PencilIcon from '@/components/PencilIcon.vue'
+import QuestEditModal from '@/components/QuestEditModal.vue'
 
 const schedule = useScheduleStore()
 const quests = useQuestsStore()
@@ -60,9 +63,22 @@ const openCount = computed(() => quests.openQuests.length)
 
 const questSteps = computed(() => (nextQuest.value ? quests.stepsFor(nextQuest.value.id) : []))
 const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
+const editingQuest = ref<Quest | null>(null)
+
+async function saveQuest(input: { title: string; size: QuestSize; dueDate: string | null }): Promise<void> {
+  if (editingQuest.value === null) return
+  await quests.updateQuest(editingQuest.value, input)
+  editingQuest.value = null
+}
 </script>
 
 <template>
+  <QuestEditModal
+    v-if="editingQuest"
+    :quest="editingQuest"
+    @save="saveQuest"
+    @close="editingQuest = null"
+  />
   <h1>{{ todayLong }}</h1>
 
   <section class="section" aria-label="Termine heute">
@@ -104,6 +120,14 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
       <p class="quest-next">
         <span class="quest-next__title">{{ nextQuest.title }}</span>
         <span class="num quest-next__xp">+{{ xpForSize[nextQuest.size] }}</span>
+        <button
+          class="icon-button"
+          :aria-label="`Quest bearbeiten: ${nextQuest.title}`"
+          title="Quest bearbeiten"
+          @click="editingQuest = nextQuest"
+        >
+          <PencilIcon />
+        </button>
       </p>
       <p v-if="nextOpenStep" class="muted quest-next__step">
         Nächster Schritt: {{ nextOpenStep.title }}
@@ -277,6 +301,30 @@ const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
   color: var(--red);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: rgba(19, 19, 17, 0.06);
+  color: var(--red);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 
 .quest-next__step {

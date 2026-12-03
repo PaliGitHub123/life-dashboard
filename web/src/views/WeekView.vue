@@ -7,6 +7,7 @@ import { db } from '@/db/database'
 import { createEntity } from '@/db/repo'
 import { weeklyPlanTemplate, type PlanTemplateEntry } from '@/db/seed'
 import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
+import PencilIcon from '@/components/PencilIcon.vue'
 
 const schedule = useScheduleStore()
 const profile = useProfileStore()
@@ -188,6 +189,7 @@ const goals = computed(() => {
 // --- block form ---
 
 const showForm = ref(false)
+const editingBlockId = ref<string | null>(null)
 const formDate = ref(today)
 const formStart = ref('08:00')
 const formEnd = ref('09:00')
@@ -197,23 +199,56 @@ const formTentative = ref(false)
 const formRepeat = ref<ScheduleBlock['repeat']>('none')
 const formColor = ref('')
 
-async function addBlock(): Promise<void> {
+function resetBlockForm(): void {
+  editingBlockId.value = null
+  formDate.value = today
+  formStart.value = '08:00'
+  formEnd.value = '09:00'
+  formCategory.value = 'study'
+  formTitle.value = ''
+  formTentative.value = false
+  formRepeat.value = 'none'
+  formColor.value = ''
+}
+
+function cancelBlockForm(): void {
+  showForm.value = false
+  resetBlockForm()
+}
+
+function editBlock(block: ScheduleBlock): void {
+  if (block.tentative) return
+  editingBlockId.value = block.id
+  formDate.value = block.date
+  formStart.value = block.start
+  formEnd.value = block.end
+  formCategory.value = block.category
+  formTitle.value = block.title ?? ''
+  formTentative.value = false
+  formRepeat.value = block.repeat
+  formColor.value = block.color ?? ''
+  showForm.value = true
+}
+
+async function saveBlock(): Promise<void> {
   if (formStart.value === '' || formEnd.value === '') return
-  await schedule.addBlock({
+  const input = {
     date: formDate.value,
     start: formStart.value,
     end: formEnd.value,
     category: formCategory.value,
     title: formTitle.value.trim() === '' ? null : formTitle.value.trim(),
-    tentative: formTentative.value,
     repeat: formRepeat.value,
     color: formColor.value === '' ? null : formColor.value,
-  })
-  showForm.value = false
-  formTitle.value = ''
-  formTentative.value = false
-  formRepeat.value = 'none'
-  formColor.value = ''
+  }
+  if (editingBlockId.value !== null) {
+    const block = schedule.blocks.find((item) => item.id === editingBlockId.value)
+    if (block === undefined || block.tentative) return
+    await schedule.updateBlock(block.id, input)
+  } else {
+    await schedule.addBlock({ ...input, tentative: formTentative.value })
+  }
+  cancelBlockForm()
 }
 
 async function fillFromPlan(): Promise<void> {
@@ -265,7 +300,13 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
       <button class="button button--ghost" aria-label="Vorherige Woche" @click="shiftWeek(-1)">‹</button>
       <button class="button button--ghost" :disabled="weekOffset === 0" @click="weekOffset = 0">Heute</button>
       <button class="button button--ghost" aria-label="Nächste Woche" @click="shiftWeek(1)">›</button>
-      <button class="button" @click="showForm = !showForm">+</button>
+      <button
+        class="button"
+        :aria-label="showForm ? 'Formular schließen' : 'Termin anlegen'"
+        @click="showForm ? cancelBlockForm() : (showForm = true)"
+      >
+        {{ showForm ? '×' : '+' }}
+      </button>
       <button class="button button--ghost" @click="fillFromPlan">Werte übernehmen</button>
     </div>
   </div>
@@ -280,7 +321,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
     </div>
   </div>
 
-  <form v-if="showForm" class="block-form" @submit.prevent="addBlock">
+  <form v-if="showForm" class="block-form" @submit.prevent="saveBlock">
     <div class="block-form__row">
       <input v-model="formDate" type="date" aria-label="Datum" />
       <input v-model="formStart" type="time" aria-label="Start" />
@@ -315,11 +356,16 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         </button>
       </div>
     </div>
-    <label class="block-form__tentative">
+    <label v-if="editingBlockId === null" class="block-form__tentative">
       <input v-model="formTentative" type="checkbox" />
       <span>Nur Vorschlag (noch nicht bestätigt)</span>
     </label>
-    <button type="submit" class="button button--primary">Hinzufügen</button>
+    <div class="block-form__actions">
+      <button type="submit" class="button button--primary">
+        {{ editingBlockId === null ? 'Hinzufügen' : 'Speichern' }}
+      </button>
+      <button type="button" class="button button--ghost" @click="cancelBlockForm">Abbrechen</button>
+    </div>
   </form>
 
   <!-- Desktop: full week -->
@@ -369,6 +415,15 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
               @click="confirmBlock(pos.block.id)"
             >
               ✓
+            </button>
+            <button
+              v-if="!pos.block.tentative"
+              class="event__action"
+              :aria-label="`Bearbeiten: ${pos.block.start} ${pos.block.category}`"
+              title="Bearbeiten"
+              @click="editBlock(pos.block)"
+            >
+              <PencilIcon />
             </button>
             <button
               class="event__action"
@@ -434,6 +489,15 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
               @click="confirmBlock(pos.block.id)"
             >
               ✓
+            </button>
+            <button
+              v-if="!pos.block.tentative"
+              class="event__action"
+              :aria-label="`Bearbeiten: ${pos.block.start} ${pos.block.category}`"
+              title="Bearbeiten"
+              @click="editBlock(pos.block)"
+            >
+              <PencilIcon />
             </button>
             <button
               class="event__action"
@@ -560,6 +624,15 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
   min-height: 0;
   width: 18px;
   height: 18px;
+}
+
+.block-form__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.block-form__actions .button {
+  flex: 1;
 }
 
 .block-form__color {
@@ -747,15 +820,21 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
 }
 
 .event__action {
+  display: grid;
+  place-items: center;
   background: transparent;
   border: none;
   color: var(--ink-3);
-  font-size: 14px;
   line-height: 1;
   padding: 2px;
-  min-height: 20px;
-  min-width: 20px;
+  min-height: 24px;
+  min-width: 24px;
   cursor: pointer;
+}
+
+.event__action :deep(svg) {
+  width: 14px;
+  height: 14px;
 }
 
 .event__action:hover {
