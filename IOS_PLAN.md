@@ -130,7 +130,7 @@ gemütlichen Abend machen." usw.) und Platzhalter („Übungsblatt 3, Aufgabe 1"
    jeden wichtigen Zustand (leer, mit Beispieldaten, Fokus läuft, Fokus-Bar, jedes Modal, overflow
    bei Habits). Z. B. mit Playwright. Ablage: `shared/design/reference/<ansicht>-<zustand>.png`.
 2. Beispieldaten aus `shared/` übernehmen, damit beide Apps dieselben Inhalte zeigen.
-3. Simulator-Screenshots mit demselben Zustand (`xcrun simctl io booted screenshot`), Gerät iPhone 16,
+3. Simulator-Screenshots mit demselben Zustand (`xcrun simctl io booted screenshot`), Gerät iPhone 16 oder 17,
    Ablage `ios/design-check/`.
 4. Vergleiche beide Bilder genau: Farben, Abstände, Schriftgrößen, Gewichte, Radien, Linien,
    Ausrichtung. Erlaubte Abweichung: höchstens 1 pt, außer Systemelemente (Statusleiste,
@@ -236,7 +236,7 @@ Danach folgt der Sync mit eigenem Plan.
 ## 7. Arbeitsregeln für Agents
 
 - Kleine Schritte, nach jedem funktionierenden Teil committen. Eine Ansicht oder Funktion pro Aufgabe.
-- Vor dem Commit ausführen: `swift test` in `ios/Packages/LifeCore`, und `xcodebuild test` für das App-Projekt (Simulator iPhone 16).
+- Vor dem Commit ausführen: `swift test` in `ios/Packages/LifeCore`, und `xcodebuild test` für das App-Projekt (Simulator iPhone 16 oder 17).
 - **Nichts im Ordner `web/` ändern**, außer die Abstimmung mit `shared/` verlangt es. Dann klar angeben, was und warum.
 - Regeln oder Zahlen ändern: zuerst die Testfälle/Werte in `shared/` anpassen, dann beide Apps.
 - Keine zusätzlichen Pakete außer GRDB ohne Rückfrage.
