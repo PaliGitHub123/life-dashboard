@@ -1,0 +1,3 @@
+module LifeCore {
+    header "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/include/LifeCore-Swift.h"
+}

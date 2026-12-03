@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/primary.swiftdeps"
+  },
+  "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift": {
+    "dependencies": "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.d",
+    "object": "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.swift.o",
+    "swiftmodule": "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner~partial.swiftmodule",
+    "swift-dependencies": "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.swiftdeps",
+    "diagnostics": "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.dia"
+  }
+}

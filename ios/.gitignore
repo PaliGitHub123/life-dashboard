@@ -1,0 +1,6 @@
+# Xcode project is generated from project.yml via `xcodegen generate`
+*.xcodeproj
+xcuserdata/
+DerivedData/
+# local simulator screenshots for design comparison
+design-check/

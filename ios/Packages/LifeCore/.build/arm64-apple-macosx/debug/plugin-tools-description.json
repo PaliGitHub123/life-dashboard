@@ -1,0 +1,659 @@
+{
+  "builtTestProducts" : [
+    {
+      "binaryPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.xctest/Contents/MacOS/LifeCorePackageTests",
+      "packagePath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore",
+      "productName" : "LifeCorePackageTests"
+    }
+  ],
+  "copyCommands" : {
+
+  },
+  "explicitTargetDependencyImportCheckingMode" : {
+    "none" : {
+
+    }
+  },
+  "generatedSourceTargetSet" : [
+
+  ],
+  "pluginDescriptions" : [
+
+  ],
+  "swiftCommands" : {
+    "C.LifeCore-arm64-apple-macosx-debug.module" : {
+      "executable" : "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "fileList" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/sources",
+      "importPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppConfig.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppEvent.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/Level.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/XP.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "LifeCore",
+      "moduleOutputPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCore.swiftmodule",
+      "objects" : [
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/AppConfig.swift.o",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/AppEvent.swift.o",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/Level.swift.o",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/XP.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "arm64-apple-macosx14.0",
+        "-incremental",
+        "-enable-batch-mode",
+        "-serialize-diagnostics",
+        "-index-store-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-j8",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+        "-module-cache-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-emit-objc-header",
+        "-emit-objc-header-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/include/LifeCore-Swift.h",
+        "-swift-version",
+        "5",
+        "-plugin-path",
+        "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+        "-sdk",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "-F",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-I",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-L",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-g",
+        "-Xcc",
+        "-isysroot",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "-Xcc",
+        "-F",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "lifecore"
+      ],
+      "outputFileMapPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/AppConfig.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/AppEvent.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/Level.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/XP.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCore.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppConfig.swift",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppEvent.swift",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/Level.swift",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/XP.swift"
+      ],
+      "tempsPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build",
+      "wholeModuleOptimization" : false
+    },
+    "C.LifeCorePackageTests-arm64-apple-macosx-debug.module" : {
+      "executable" : "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "fileList" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/sources",
+      "importPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCoreTests.swiftmodule"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "LifeCorePackageTests",
+      "moduleOutputPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCorePackageTests.swiftmodule",
+      "objects" : [
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "arm64-apple-macosx14.0",
+        "-incremental",
+        "-enable-batch-mode",
+        "-serialize-diagnostics",
+        "-index-store-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-Xfrontend",
+        "-enable-cross-import-overlays",
+        "-j8",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+        "-module-cache-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-emit-objc-header",
+        "-emit-objc-header-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/include/LifeCorePackageTests-Swift.h",
+        "-plugin-path",
+        "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+        "-sdk",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "-F",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-I",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-L",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-g",
+        "-Xcc",
+        "-isysroot",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "-Xcc",
+        "-F",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "lifecore"
+      ],
+      "outputFileMapPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCorePackageTests.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift"
+      ],
+      "tempsPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build",
+      "wholeModuleOptimization" : false
+    },
+    "C.LifeCoreTests-arm64-apple-macosx-debug.module" : {
+      "executable" : "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "fileList" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/sources",
+      "importPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Tests/LifeCoreTests/FixtureTests.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCore.swiftmodule"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "LifeCoreTests",
+      "moduleOutputPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCoreTests.swiftmodule",
+      "objects" : [
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/FixtureTests.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "arm64-apple-macosx14.0",
+        "-incremental",
+        "-enable-batch-mode",
+        "-serialize-diagnostics",
+        "-index-store-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-Xfrontend",
+        "-enable-cross-import-overlays",
+        "-j8",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+        "-module-cache-path",
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-swift-version",
+        "5",
+        "-plugin-path",
+        "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+        "-sdk",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "-F",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-I",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-L",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+        "-g",
+        "-Xcc",
+        "-isysroot",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+        "-Xcc",
+        "-F",
+        "-Xcc",
+        "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "lifecore"
+      ],
+      "outputFileMapPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/FixtureTests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules/LifeCoreTests.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Tests/LifeCoreTests/FixtureTests.swift"
+      ],
+      "tempsPath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build",
+      "wholeModuleOptimization" : false
+    }
+  },
+  "swiftFrontendCommands" : {
+
+  },
+  "swiftTargetScanArgs" : {
+    "LifeCore" : [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "-module-name",
+      "LifeCore",
+      "-package-name",
+      "lifecore",
+      "-c",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppConfig.swift",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppEvent.swift",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/Level.swift",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/XP.swift",
+      "-I",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "-incremental",
+      "-enable-batch-mode",
+      "-serialize-diagnostics",
+      "-index-store-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-j8",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+      "-module-cache-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-emit-objc-header",
+      "-emit-objc-header-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/include/LifeCore-Swift.h",
+      "-swift-version",
+      "5",
+      "-plugin-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+      "-sdk",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+      "-F",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-I",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-L",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-g",
+      "-Xcc",
+      "-isysroot",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+      "-Xcc",
+      "-F",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "lifecore",
+      "-driver-use-frontend-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+    ],
+    "LifeCorePackageTests" : [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "-module-name",
+      "LifeCorePackageTests",
+      "-package-name",
+      "lifecore",
+      "-c",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift",
+      "-I",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "-incremental",
+      "-enable-batch-mode",
+      "-serialize-diagnostics",
+      "-index-store-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-Xfrontend",
+      "-enable-cross-import-overlays",
+      "-j8",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+      "-module-cache-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-emit-objc-header",
+      "-emit-objc-header-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/include/LifeCorePackageTests-Swift.h",
+      "-plugin-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+      "-sdk",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+      "-F",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-I",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-L",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-g",
+      "-Xcc",
+      "-isysroot",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+      "-Xcc",
+      "-F",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "lifecore",
+      "-driver-use-frontend-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+    ],
+    "LifeCoreTests" : [
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc",
+      "-module-name",
+      "LifeCoreTests",
+      "-package-name",
+      "lifecore",
+      "-c",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Tests/LifeCoreTests/FixtureTests.swift",
+      "-I",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/Modules",
+      "-target",
+      "arm64-apple-macosx14.0",
+      "-incremental",
+      "-enable-batch-mode",
+      "-serialize-diagnostics",
+      "-index-store-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-Xfrontend",
+      "-enable-cross-import-overlays",
+      "-j8",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE",
+      "-module-cache-path",
+      "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-plugin-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing",
+      "-sdk",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+      "-F",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-I",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-L",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib",
+      "-g",
+      "-Xcc",
+      "-isysroot",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk",
+      "-Xcc",
+      "-F",
+      "-Xcc",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "lifecore",
+      "-driver-use-frontend-path",
+      "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+    ]
+  },
+  "targetDependencyMap" : {
+    "LifeCore" : [
+
+    ],
+    "LifeCorePackageTests" : [
+      "LifeCoreTests",
+      "LifeCore"
+    ],
+    "LifeCoreTests" : [
+      "LifeCore"
+    ]
+  },
+  "testDiscoveryCommands" : {
+
+  },
+  "testEntryPointCommands" : {
+    "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift" : {
+      "inputs" : [
+
+      ],
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift"
+        }
+      ]
+    }
+  },
+  "traitConfiguration" : {
+    "default" : {
+
+    }
+  },
+  "writeCommands" : {
+    "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppConfig.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/AppEvent.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/Level.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Sources/LifeCore/XP.swift"
+        }
+      ],
+      "outputFilePath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/sources"
+    },
+    "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.derived/runner.swift"
+        }
+      ],
+      "outputFilePath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/sources"
+    },
+    "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.product/Objects.LinkFileList" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<link-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/AppConfig.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/AppEvent.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/Level.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCore.build/XP.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.build/runner.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/FixtureTests.swift.o"
+        }
+      ],
+      "outputFilePath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCorePackageTests.product/Objects.LinkFileList"
+    },
+    "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/Tests/LifeCoreTests/FixtureTests.swift"
+        }
+      ],
+      "outputFilePath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/LifeCoreTests.build/sources"
+    },
+    "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt" : {
+      "alwaysOutOfDate" : true,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<swift-get-version>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"
+        }
+      ],
+      "outputFilePath" : "/Users/paldanyi/Programming/life-dashboard/ios/Packages/LifeCore/.build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+    }
+  }
+}
