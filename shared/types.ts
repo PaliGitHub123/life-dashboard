@@ -3,7 +3,7 @@
  * Shared between the web app and (later) the Swift port.
  */
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 /** Every entity supports soft delete via deletedAt for the later sync. */
 export interface BaseEntity {
@@ -19,10 +19,15 @@ export interface Quest extends BaseEntity {
   title: string
   notes: string | null
   size: QuestSize
+  categoryId: string | null
   /** YYYY-MM-DD or null */
   dueDate: string | null
   /** ISO timestamp once completed, null while open */
   completedAt: string | null
+}
+
+export interface QuestCategory extends BaseEntity {
+  name: string
 }
 
 export interface QuestStep extends BaseEntity {
@@ -152,4 +157,6 @@ export interface ExportFile {
   events: AppEvent[]
   /** Optional for compatibility with schema v1 backups created before routines existed. */
   focusReminders?: string[]
+  /** Optional for schema v1 backups created before quest categories existed. */
+  questCategories?: QuestCategory[]
 }

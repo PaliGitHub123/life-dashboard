@@ -6,9 +6,10 @@ import { SCHEMA_VERSION } from '@shared/types'
 
 /** Reads the whole database into the versioned export format. */
 export async function exportData(): Promise<ExportFile> {
-  const [quests, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events, focusReminderSetting] =
+  const [quests, questCategories, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events, focusReminderSetting] =
     await Promise.all([
       db.quests.toArray(),
+      db.questCategories.toArray(),
       db.questSteps.toArray(),
       db.habits.toArray(),
       db.focusSessions.toArray(),
@@ -22,7 +23,8 @@ export async function exportData(): Promise<ExportFile> {
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     config: defaultConfig,
-    quests,
+    quests: quests.map((quest) => ({ ...quest, categoryId: quest.categoryId ?? null })),
+    questCategories,
     questSteps,
     habits,
     focusSessions,
@@ -35,11 +37,13 @@ export async function exportData(): Promise<ExportFile> {
 }
 
 export interface ImportResult {
-  counts: { quests: number; questSteps: number; habits: number; focusSessions: number; distractionNotes: number; scheduleBlocks: number; rewards: number; events: number }
+  counts: { quests: number; questCategories: number; questSteps: number; habits: number; focusSessions: number; distractionNotes: number; scheduleBlocks: number; rewards: number; events: number }
 }
 
 /** Error thrown when a backup file does not match the expected schema version. */
 export class SchemaMismatchError extends Error {
+  public readonly expected = SCHEMA_VERSION
+
   constructor(public found: number) {
     super(`Unsupported schemaVersion: ${found}, expected ${SCHEMA_VERSION}`)
   }
@@ -50,15 +54,16 @@ export class SchemaMismatchError extends Error {
  * The caller must confirm the destructive replacement.
  */
 export async function importData(file: ExportFile): Promise<ImportResult> {
-  if (file.schemaVersion !== SCHEMA_VERSION) {
+  if (file.schemaVersion !== 1 && file.schemaVersion !== SCHEMA_VERSION) {
     throw new SchemaMismatchError(file.schemaVersion)
   }
   await db.transaction(
     'rw',
-    [db.quests, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events, db.settings],
+    [db.quests, db.questCategories, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events, db.settings],
     async () => {
       await Promise.all([
         db.quests.clear(),
+        db.questCategories.clear(),
         db.questSteps.clear(),
         db.habits.clear(),
         db.focusSessions.clear(),
@@ -68,7 +73,8 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
         db.events.clear(),
       ])
       await Promise.all([
-        db.quests.bulkPut(file.quests),
+        db.quests.bulkPut(file.quests.map((quest) => ({ ...quest, categoryId: quest.categoryId ?? null }))),
+        db.questCategories.bulkPut(file.questCategories ?? []),
         db.questSteps.bulkPut(file.questSteps),
         db.habits.bulkPut(file.habits),
         db.focusSessions.bulkPut(file.focusSessions),
@@ -86,6 +92,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
   return {
     counts: {
       quests: file.quests.length,
+      questCategories: file.questCategories?.length ?? 0,
       questSteps: file.questSteps.length,
       habits: file.habits.length,
       focusSessions: file.focusSessions.length,

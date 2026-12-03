@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { Quest, QuestSize } from '@shared/types'
+import { useQuestsStore } from '@/stores/quests'
 
 const props = defineProps<{ quest: Quest }>()
 const emit = defineEmits<{
-  save: [input: { title: string; size: QuestSize; dueDate: string | null }]
+  save: [input: { title: string; size: QuestSize; dueDate: string | null; categoryId: string | null }]
   close: []
 }>()
 
+const quests = useQuestsStore()
 const title = ref('')
 const size = ref<QuestSize>('medium')
 const dueDate = ref('')
+const categoryId = ref<string | null>(null)
 const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
 
 watch(
@@ -19,6 +22,7 @@ watch(
     title.value = quest.title
     size.value = quest.size
     dueDate.value = quest.dueDate ?? ''
+    categoryId.value = quest.categoryId ?? null
   },
   { immediate: true },
 )
@@ -26,7 +30,12 @@ watch(
 function save(): void {
   const trimmed = title.value.trim()
   if (trimmed === '') return
-  emit('save', { title: trimmed, size: size.value, dueDate: dueDate.value || null })
+  emit('save', {
+    title: trimmed,
+    size: size.value,
+    dueDate: dueDate.value || null,
+    categoryId: categoryId.value,
+  })
 }
 </script>
 
@@ -58,6 +67,15 @@ function save(): void {
       <label class="field">
         <span>Fällig am</span>
         <input v-model="dueDate" type="date" aria-label="Quest-Fälligkeit bearbeiten" />
+      </label>
+      <label class="field">
+        <span>Kategorie</span>
+        <select v-model="categoryId" aria-label="Quest-Kategorie bearbeiten">
+          <option :value="null">Ohne Kategorie</option>
+          <option v-for="category in quests.categories" :key="category.id" :value="category.id">
+            {{ category.name }}
+          </option>
+        </select>
       </label>
       <div class="modal__actions">
         <button type="submit" class="button button--primary">Speichern</button>

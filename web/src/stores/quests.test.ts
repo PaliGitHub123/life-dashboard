@@ -42,4 +42,35 @@ describe('quests store', () => {
     await quests.completeQuest(updated)
     expect(await db.events.where('type').equals('quest_completed').count()).toBe(1)
   })
+
+  it('creates categories, moves quests between them, and keeps quests when deleting a category', async () => {
+    const quests = useQuestsStore()
+    const first = await quests.addCategory('Uni')
+    const second = await quests.addCategory('Arbeit')
+    const duplicate = await quests.addCategory('uni')
+    expect(first).toBe(true)
+    expect(second).toBe(true)
+    expect(duplicate).toBe(false)
+
+    const category = quests.categories.find((item) => item.name === 'Uni')
+    if (category === undefined) throw new Error('Created category was not found')
+    const quest = await quests.addQuest({
+      title: 'Lernaufgabe',
+      size: 'medium',
+      dueDate: null,
+      categoryId: category.id,
+    })
+    await quests.moveQuest(quest, null)
+    expect(quests.quests.find((item) => item.id === quest.id)?.categoryId).toBeNull()
+
+    const otherQuest = await quests.addQuest({
+      title: 'Noch lernen',
+      size: 'small',
+      dueDate: null,
+      categoryId: category.id,
+    })
+    await quests.deleteCategory(category)
+    expect(quests.quests.find((item) => item.id === otherQuest.id)?.categoryId).toBeNull()
+    expect(quests.categories.some((item) => item.id === category.id)).toBe(false)
+  })
 })

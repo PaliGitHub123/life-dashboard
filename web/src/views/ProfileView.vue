@@ -8,6 +8,7 @@ import { db } from '@/db/database'
 import { createEntity, newId, softDelete, appendEvent } from '@/db/repo'
 import { exportData, importData, SchemaMismatchError } from '@/services/backup'
 import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
+import { SCHEMA_VERSION } from '@shared/types'
 
 const profile = useProfileStore()
 const focus = useFocusStore()
@@ -165,7 +166,7 @@ async function onImportFile(event: Event): Promise<void> {
     backupMessage.value = `Import OK: ${result.counts.events} Ereignisse, ${result.counts.quests} Quests.`
   } catch (error) {
     if (error instanceof SchemaMismatchError) {
-      backupMessage.value = `Falsche Schema-Version: ${error.found} (erwartet 1).`
+      backupMessage.value = `Falsche Schema-Version: ${error.found} (erwartet ${SCHEMA_VERSION}).`
     } else {
       backupMessage.value = 'Import fehlgeschlagen: ungültige Datei.'
     }

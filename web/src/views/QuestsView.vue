@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { Quest, QuestSize } from '@shared/types'
 import { useQuestsStore } from '@/stores/quests'
 import { useProfileStore } from '@/stores/profile'
@@ -18,9 +18,13 @@ onMounted(() => {
 const title = ref('')
 const size = ref<QuestSize>('medium')
 const dueDate = ref('')
+const categoryId = ref<string | null>(null)
+const categoryName = ref('')
+const categoryError = ref('')
 const expanded = ref<Set<string>>(new Set())
 const stepDrafts = ref<Record<string, string>>({})
 const editingQuest = ref<Quest | null>(null)
+const draggedQuestId = ref<string | null>(null)
 
 const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
 const xpForSize: Record<QuestSize, number> = {
@@ -29,12 +33,44 @@ const xpForSize: Record<QuestSize, number> = {
   large: profile.config.xp.questLarge,
 }
 
+const categoryGroups = computed(() => [
+  {
+    id: null,
+    name: 'Ohne Kategorie',
+    quests: quests.quests.filter(
+      (quest) =>
+        !quest.categoryId || !quests.categories.some((category) => category.id === quest.categoryId),
+    ),
+  },
+  ...quests.categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    quests: quests.quests.filter((quest) => quest.categoryId === category.id),
+  })),
+])
+
 async function addQuest(): Promise<void> {
   const trimmed = title.value.trim()
   if (trimmed === '') return
-  await quests.addQuest({ title: trimmed, size: size.value, dueDate: dueDate.value === '' ? null : dueDate.value })
+  await quests.addQuest({
+    title: trimmed,
+    size: size.value,
+    dueDate: dueDate.value === '' ? null : dueDate.value,
+    categoryId: categoryId.value,
+  })
   title.value = ''
   dueDate.value = ''
+  categoryId.value = null
+}
+
+async function addCategory(): Promise<void> {
+  categoryError.value = ''
+  const added = await quests.addCategory(categoryName.value)
+  if (!added) {
+    categoryError.value = 'Bitte einen eindeutigen Namen mit höchstens 80 Zeichen eingeben.'
+    return
+  }
+  categoryName.value = ''
 }
 
 function toggleExpanded(id: string): void {
@@ -60,10 +96,32 @@ async function remove(quest: Quest): Promise<void> {
   await quests.deleteQuest(quest)
 }
 
-async function saveQuest(input: { title: string; size: QuestSize; dueDate: string | null }): Promise<void> {
+async function saveQuest(input: {
+  title: string
+  size: QuestSize
+  dueDate: string | null
+  categoryId: string | null
+}): Promise<void> {
   if (editingQuest.value === null) return
   await quests.updateQuest(editingQuest.value, input)
   editingQuest.value = null
+}
+
+function startDragging(quest: Quest, event: DragEvent): void {
+  draggedQuestId.value = quest.id
+  if (event.dataTransfer !== null && event.dataTransfer !== undefined) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', quest.id)
+  }
+}
+
+async function dropOnCategory(categoryId: string | null, event: DragEvent): Promise<void> {
+  const questId = event.dataTransfer?.getData('text/plain') || draggedQuestId.value
+  draggedQuestId.value = null
+  if (questId === null) return
+  const quest = quests.quests.find((item) => item.id === questId)
+  if (quest === undefined || (quest.categoryId ?? null) === categoryId) return
+  await quests.moveQuest(quest, categoryId)
 }
 
 function dueLabel(quest: Quest): string {
@@ -80,6 +138,34 @@ function dueLabel(quest: Quest): string {
     @close="editingQuest = null"
   />
   <h1>Quests</h1>
+
+  <section class="section" aria-label="Quest-Kategorien verwalten">
+    <h2>Kategorien</h2>
+    <form class="category-form" @submit.prevent="addCategory">
+      <input
+        v-model="categoryName"
+        type="text"
+        maxlength="80"
+        placeholder="Neue Kategorie, z. B. Uni"
+        aria-label="Neue Quest-Kategorie"
+      />
+      <button type="submit" class="button" :disabled="categoryName.trim() === ''">Hinzufügen</button>
+    </form>
+    <p v-if="categoryError !== ''" class="category-error">{{ categoryError }}</p>
+    <ul v-if="quests.categories.length > 0" class="category-list">
+      <li v-for="category in quests.categories" :key="category.id" class="category-list__item">
+        <span>{{ category.name }}</span>
+        <button
+          class="button button--ghost"
+          :aria-label="`Kategorie löschen: ${category.name}`"
+          title="Kategorie löschen; Quests bleiben erhalten"
+          @click="quests.deleteCategory(category)"
+        >
+          ×
+        </button>
+      </li>
+    </ul>
+  </section>
 
   <section class="section" aria-label="Neue Quest">
     <form class="add-form" @submit.prevent="addQuest">
@@ -105,89 +191,111 @@ function dueLabel(quest: Quest): string {
           </button>
         </div>
         <input v-model="dueDate" type="date" aria-label="Fällig am" class="date-input" />
+        <select v-model="categoryId" aria-label="Quest-Kategorie">
+          <option :value="null">Ohne Kategorie</option>
+          <option v-for="category in quests.categories" :key="category.id" :value="category.id">
+            {{ category.name }}
+          </option>
+        </select>
         <button type="submit" class="button button--primary">Anlegen</button>
       </div>
     </form>
   </section>
 
-  <section class="section" aria-label="Offene Quests">
-    <h2>Offen ({{ quests.openQuests.length }})</h2>
-    <ul v-if="quests.openQuests.length > 0" class="quest-list">
-      <li v-for="quest in quests.openQuests" :key="quest.id" class="quest">
-        <div class="quest__row">
-          <button
-            class="quest__head"
-            :aria-expanded="expanded.has(quest.id)"
-            @click="toggleExpanded(quest.id)"
+  <section class="section" aria-label="Quests nach Kategorie">
+    <h2>
+      Quests · {{ quests.openQuests.length }} offen · {{ quests.completedQuests.length }} erledigt
+    </h2>
+    <p class="category-board__hint">Quests zwischen Kategorien ziehen oder ihre Kategorie über den Stift ändern.</p>
+    <div v-if="quests.quests.length > 0 || quests.categories.length > 0" class="category-board">
+      <section
+        v-for="group in categoryGroups"
+        :key="group.id ?? 'uncategorized'"
+        class="category-lane"
+        :class="{ 'category-lane--drag-over': draggedQuestId !== null }"
+        :aria-label="`Kategorie ${group.name}`"
+        @dragover.prevent
+        @drop.prevent="dropOnCategory(group.id, $event)"
+      >
+        <h3 class="category-lane__title">{{ group.name }} <span class="num">{{ group.quests.length }}</span></h3>
+        <p v-if="group.quests.length === 0" class="category-lane__empty">Quest hierher ziehen</p>
+        <ul v-else class="quest-list">
+          <li
+            v-for="quest in group.quests"
+            :key="quest.id"
+            class="quest"
+            :class="{
+              'quest--dragging': draggedQuestId === quest.id,
+              'quest--done': quest.completedAt !== null,
+            }"
+            draggable="true"
+            @dragstart="startDragging(quest, $event)"
+            @dragend="draggedQuestId = null"
           >
-            <span class="quest__title">
-              {{ quest.title }}
-              <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
-            </span>
-            <span class="num quest__xp">+{{ xpForSize[quest.size] }}</span>
-          </button>
-          <button
-            class="icon-button"
-            :aria-label="`Quest bearbeiten: ${quest.title}`"
-            title="Quest bearbeiten"
-            @click="editingQuest = quest"
-          >
-            <PencilIcon />
-          </button>
-        </div>
+            <div class="quest__row">
+              <button
+                class="quest__head"
+                :aria-expanded="expanded.has(quest.id)"
+                @click="toggleExpanded(quest.id)"
+              >
+                <span class="quest__title">
+                  {{ quest.title }}
+                  <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
+                  <span v-if="quest.completedAt !== null" class="quest__done-label">· erledigt</span>
+                </span>
+                <span class="num quest__xp">+{{ xpForSize[quest.size] }}</span>
+              </button>
+              <button
+                class="icon-button"
+                :aria-label="`Quest bearbeiten: ${quest.title}`"
+                title="Quest bearbeiten"
+                @click="editingQuest = quest"
+              >
+                <PencilIcon />
+              </button>
+            </div>
 
-        <div v-if="expanded.has(quest.id)" class="quest__body">
-          <ul class="step-list">
-            <li v-for="step in quests.stepsFor(quest.id)" :key="step.id" class="step">
-              <label class="step__label">
+            <div v-if="expanded.has(quest.id)" class="quest__body">
+              <ul class="step-list">
+                <li v-for="step in quests.stepsFor(quest.id)" :key="step.id" class="step">
+                  <label class="step__label">
+                    <input
+                      type="checkbox"
+                      :checked="step.done"
+                      :aria-label="`Schritt erledigt: ${step.title}`"
+                      @change="quests.toggleStep(step)"
+                    />
+                    <span :class="{ 'step__done': step.done }">{{ step.title }}</span>
+                  </label>
+                </li>
+              </ul>
+              <div class="step-add">
                 <input
-                  type="checkbox"
-                  :checked="step.done"
-                  :aria-label="`Schritt erledigt: ${step.title}`"
-                  @change="quests.toggleStep(step)"
+                  v-model="stepDrafts[quest.id]"
+                  type="text"
+                  placeholder="Kleiner Schritt …"
+                  :aria-label="`Schritt hinzufügen zu ${quest.title}`"
+                  @keyup.enter="addStep(quest.id)"
                 />
-                <span :class="{ 'step__done': step.done }">{{ step.title }}</span>
-              </label>
-            </li>
-          </ul>
-          <div class="step-add">
-            <input
-              v-model="stepDrafts[quest.id]"
-              type="text"
-              placeholder="Kleiner Schritt …"
-              :aria-label="`Schritt hinzufügen zu ${quest.title}`"
-              @keyup.enter="addStep(quest.id)"
-            />
-            <button class="button" @click="addStep(quest.id)">Schritt</button>
-          </div>
-          <div class="quest__actions">
-            <button class="button button--action" @click="complete(quest)">Abschließen</button>
-            <button class="button button--ghost" @click="remove(quest)">Löschen</button>
-          </div>
-        </div>
-      </li>
-    </ul>
+                <button class="button" @click="addStep(quest.id)">Schritt</button>
+              </div>
+              <div class="quest__actions">
+                <button
+                  v-if="quest.completedAt === null"
+                  class="button button--action"
+                  @click="complete(quest)"
+                >
+                  Abschließen
+                </button>
+                <button v-else class="button" @click="quests.reopenQuest(quest)">Wieder öffnen</button>
+                <button class="button button--ghost" @click="remove(quest)">Löschen</button>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
     <p v-else class="muted">Alle Quests erledigt. Neue anlegen oder einen gemütlichen Abend machen.</p>
-  </section>
-
-  <section v-if="quests.completedQuests.length > 0" class="section" aria-label="Erledigte Quests">
-    <h2>Erledigt</h2>
-    <ul class="quest-list quest-list--done">
-      <li v-for="quest in quests.completedQuests" :key="quest.id" class="done-item">
-        <span class="done-item__title">{{ quest.title }}</span>
-        <button
-          class="icon-button"
-          :aria-label="`Quest bearbeiten: ${quest.title}`"
-          title="Quest bearbeiten"
-          @click="editingQuest = quest"
-        >
-          <PencilIcon />
-        </button>
-        <button class="button button--ghost done-item__reopen" @click="quests.reopenQuest(quest)">
-          Wieder öffnen
-        </button>
-      </li>
-    </ul>
   </section>
 </template>
 
@@ -196,6 +304,100 @@ function dueLabel(quest: Quest): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.category-form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.category-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.category-error {
+  margin-top: var(--space-2);
+  color: var(--red);
+  font-size: var(--font-size-sm);
+}
+
+.category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.category-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding-left: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.category-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.category-board__hint {
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--font-size-sm);
+}
+
+.category-lane {
+  min-width: 0;
+  min-height: 96px;
+  padding: var(--space-3);
+  border: 1px dotted var(--line);
+  border-radius: var(--radius);
+  transition: background 0.15s ease;
+}
+
+.category-lane--drag-over {
+  background: rgba(215, 25, 33, 0.035);
+}
+
+.category-lane__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dotted var(--line);
+}
+
+.category-lane__title .num {
+  color: var(--ink-3);
+  font-size: var(--font-size-sm);
+}
+
+.category-lane__empty {
+  padding: var(--space-3) 0;
+  color: var(--ink-3);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.quest--dragging {
+  opacity: 0.4;
+}
+
+.quest--done .quest__title,
+.quest--done .quest__xp {
+  color: var(--ink-3);
+}
+
+.quest__done-label {
+  color: var(--ink-3);
+  font-size: var(--font-size-sm);
 }
 
 .add-form__row {
@@ -354,28 +556,10 @@ function dueLabel(quest: Quest): string {
   gap: var(--space-2);
 }
 
-.quest-list--done .done-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-3);
-  padding: var(--space-1) 0;
-  border-bottom: 1px dotted var(--line);
-}
-
-.done-item__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.done-item__reopen {
-  white-space: nowrap;
-}
-
-.quest-list--done .done-item:last-child {
-  border-bottom: none;
+@media (min-width: 768px) {
+  .category-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 </style>

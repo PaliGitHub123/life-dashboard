@@ -65,7 +65,12 @@ const questSteps = computed(() => (nextQuest.value ? quests.stepsFor(nextQuest.v
 const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
 const editingQuest = ref<Quest | null>(null)
 
-async function saveQuest(input: { title: string; size: QuestSize; dueDate: string | null }): Promise<void> {
+async function saveQuest(input: {
+  title: string
+  size: QuestSize
+  dueDate: string | null
+  categoryId: string | null
+}): Promise<void> {
   if (editingQuest.value === null) return
   await quests.updateQuest(editingQuest.value, input)
   editingQuest.value = null
