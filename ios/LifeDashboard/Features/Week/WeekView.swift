@@ -56,35 +56,36 @@ struct WeekView: View {
         return "\(first) – \(last)"
     }
 
-    // MARK: - Weekly goals (web: goals computed)
+    // MARK: - Weekly goals (web: goals computed + goal editing)
 
-    private struct GoalInfo {
-        let label: String
+    private struct GoalRowInfo {
+        let id: String
+        let title: String
         let done: Int
         let target: Int
     }
 
-    private var goals: [GoalInfo] {
-        let weekEvents = model.events.filter { event in
-            let day = Dates.dateKey(iso: event.at)
-            return day >= monday && day <= sunday
+    private var goalRows: [GoalRowInfo] {
+        model.weeklyGoalProgress(today: today).map { progress in
+            GoalRowInfo(
+                id: progress.goal.id,
+                title: progress.goal.title,
+                done: progress.done,
+                target: progress.goal.target
+            )
         }
-        let focusRounds = weekEvents.filter {
-            $0.type == "focus_session_completed" && ($0.kind == "round15" || $0.kind == "round25")
-        }.count
-        let recovery = weekEvents.filter {
-            $0.type == "schedule_block_completed" && $0.category == "recovery"
-        }.count
-        let couple = weekEvents.filter {
-            $0.type == "schedule_block_completed" && $0.category == "couple"
-        }.count
-        let weeklyGoals = model.config.weeklyGoals
-        return [
-            GoalInfo(label: "Fokusrunden", done: focusRounds, target: weeklyGoals.focusRounds),
-            GoalInfo(label: "Erholung", done: recovery, target: weeklyGoals.recoveryBlocks),
-            GoalInfo(label: "Zu zweit", done: couple, target: weeklyGoals.coupleBlocks),
-        ]
     }
+
+    // Edit form (web: editingGoalId, editTitle, editCounter, editTarget)
+    @State private var editingGoalId: String?
+    @State private var editTitle = ""
+    @State private var editCounter: WeeklyGoalCounter = .focusRounds
+    @State private var editTarget = 6
+    // New goal form (web: showGoalForm, newTitle, newCounter, newTarget)
+    @State private var showGoalForm = false
+    @State private var newTitle = ""
+    @State private var newCounter: WeeklyGoalCounter = .focusRounds
+    @State private var newTarget = 6
 
     // MARK: - Time grid (web: startHour/endHour/toMin/topFor/heightFor)
 
@@ -252,27 +253,30 @@ struct WeekView: View {
 
     // MARK: Goals strip
 
+    /// Web: `.goal` rows — label, 6px bar (yellow fill, bg-raised surface,
+    /// 1px line border), n/zahl, pencil to edit. Editing happens inline in
+    /// the same row (title, counter, target, Speichern/Löschen).
     private var goalsStrip: some View {
-        VStack(spacing: Theme.Spacing.s2) {
-            ForEach(goals, id: \.label) { goal in
-                HStack(spacing: Theme.Spacing.s2) {
-                    Text(goal.label)
-                        .font(Theme.body(Theme.FontSize.sm))
-                        .foregroundStyle(Theme.ColorToken.ink2)
-                        .frame(width: 92, alignment: .leading)
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Rectangle().fill(Theme.ColorToken.bgRaised)
-                            Rectangle()
-                                .fill(Theme.ColorToken.yellow)
-                                .frame(width: proxy.size.width * goalFraction(goal))
-                        }
-                    }
-                    .frame(height: 6)
-                    .overlay(Capsule().strokeBorder(Theme.ColorToken.line, lineWidth: 1))
-                    .clipShape(Capsule())
-                    NumText(text: "\(goal.done)/\(goal.target)", size: Theme.FontSize.sm, color: Theme.ColorToken.ink2)
+        VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+            if goalRows.isEmpty {
+                MutedNote(text: "Keine Wochenziele angelegt.")
+            }
+            ForEach(goalRows, id: \.id) { goal in
+                if editingGoalId == goal.id {
+                    goalEditForm
+                } else {
+                    goalRow(goal)
                 }
+            }
+            if showGoalForm {
+                goalNewForm
+            } else {
+                Button {
+                    showGoalForm = true
+                } label: {
+                    Text("+ Ziel")
+                }
+                .buttonStyle(LDButtonStyle(variant: .ghost))
             }
         }
         .padding(.vertical, Theme.Spacing.s3)
@@ -281,9 +285,155 @@ struct WeekView: View {
         .padding(.bottom, Theme.Spacing.s4)
     }
 
-    private func goalFraction(_ goal: GoalInfo) -> Double {
-        guard goal.target > 0 else { return 0 }
-        return min(1, Double(goal.done) / Double(goal.target))
+    private func goalRow(_ goal: GoalRowInfo) -> some View {
+        HStack(spacing: Theme.Spacing.s2) {
+            Text(goal.title)
+                .font(Theme.body(Theme.FontSize.sm))
+                .foregroundStyle(Theme.ColorToken.ink2)
+                .lineLimit(1)
+                .frame(width: 92, alignment: .leading)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Theme.ColorToken.bgRaised)
+                    Rectangle()
+                        .fill(Theme.ColorToken.yellow)
+                        .frame(width: proxy.size.width * goalFraction(done: goal.done, target: goal.target))
+                }
+            }
+            .frame(height: 6)
+            .overlay(Capsule().strokeBorder(Theme.ColorToken.line, lineWidth: 1))
+            .clipShape(Capsule())
+            NumText(text: "\(goal.done)/\(goal.target)", size: Theme.FontSize.sm, color: Theme.ColorToken.ink2)
+            Button {
+                startGoalEdit(goal)
+            } label: {
+                PencilIcon(size: 16)
+                    .foregroundStyle(Theme.ColorToken.ink2)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(minHeight: Theme.touchTarget)
+    }
+
+    private var goalEditForm: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+            FieldBox {
+                TextField("Ziel-Name", text: $editTitle)
+            }
+            HStack(spacing: Theme.Spacing.s2) {
+                FieldBox {
+                    counterPicker(selection: $editCounter)
+                }
+                FieldBox {
+                    TextField("6", value: $editTarget, format: .number)
+                        .font(Theme.display(Theme.FontSize.input))
+                        .multilineTextAlignment(.trailing)
+                }
+                .frame(maxWidth: 90)
+            }
+            HStack(spacing: Theme.Spacing.s2) {
+                Button {
+                    saveGoalEdit()
+                } label: {
+                    Text("Speichern")
+                }
+                .buttonStyle(LDButtonStyle(variant: .primary))
+                Button {
+                    removeGoal()
+                } label: {
+                    Text("Löschen")
+                }
+                .buttonStyle(LDButtonStyle(variant: .ghost))
+                Button {
+                    editingGoalId = nil
+                } label: {
+                    Text("×")
+                }
+                .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
+                .frame(minWidth: Theme.touchTarget)
+            }
+        }
+    }
+
+    private var goalNewForm: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+            FieldBox {
+                TextField("Neues Ziel", text: $newTitle)
+            }
+            HStack(spacing: Theme.Spacing.s2) {
+                FieldBox {
+                    counterPicker(selection: $newCounter)
+                }
+                FieldBox {
+                    TextField("6", value: $newTarget, format: .number)
+                        .font(Theme.display(Theme.FontSize.input))
+                        .multilineTextAlignment(.trailing)
+                }
+                .frame(maxWidth: 90)
+            }
+            HStack(spacing: Theme.Spacing.s2) {
+                Button {
+                    addGoal()
+                } label: {
+                    Text("Anlegen")
+                }
+                .buttonStyle(LDButtonStyle(variant: .primary))
+                Button {
+                    showGoalForm = false
+                } label: {
+                    Text("×")
+                }
+                .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
+                .frame(minWidth: Theme.touchTarget)
+            }
+        }
+    }
+
+    private func counterPicker(selection: Binding<WeeklyGoalCounter>) -> some View {
+        Picker("", selection: selection) {
+            ForEach(AppModel.weeklyGoalCounterLabels, id: \.id) { entry in
+                Text(entry.label).tag(entry.id)
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+    }
+
+    private func goalFraction(done: Int, target: Int) -> Double {
+        guard target > 0 else { return 0 }
+        return min(1, Double(done) / Double(target))
+    }
+
+    // web: startGoalEdit / saveGoalEdit / removeGoal / addGoal
+
+    private func startGoalEdit(_ goal: GoalRowInfo) {
+        guard let stored = model.weeklyGoals.first(where: { $0.id == goal.id }) else { return }
+        editingGoalId = goal.id
+        editTitle = stored.title
+        editCounter = stored.counter
+        editTarget = stored.target
+    }
+
+    private func saveGoalEdit() {
+        guard let id = editingGoalId,
+              let goal = model.weeklyGoals.first(where: { $0.id == id }) else { return }
+        model.updateWeeklyGoal(goal, title: editTitle, counter: editCounter, target: editTarget)
+        editingGoalId = nil
+    }
+
+    private func removeGoal() {
+        guard let id = editingGoalId,
+              let goal = model.weeklyGoals.first(where: { $0.id == id }) else { return }
+        model.deleteWeeklyGoal(goal)
+        editingGoalId = nil
+    }
+
+    private func addGoal() {
+        model.addWeeklyGoal(title: newTitle, counter: newCounter, target: newTarget)
+        newTitle = ""
+        showGoalForm = false
     }
 
     // MARK: Block form

@@ -23,6 +23,12 @@ final class AppModel {
     var blocks: [ScheduleBlock] = []
     // web: profile rewards
     var rewards: [Reward] = []
+    // web: weeklyGoals store (schema v3, editable entities)
+    var weeklyGoals: [WeeklyGoal] = []
+    // web: compass store
+    var compassEntry: CompassEntry?
+    var milestones: [Milestone] = []
+    var funTasks: [FunTask] = []
     // web: focus store
     var session: FocusSession?
     var mode: String
@@ -55,6 +61,7 @@ final class AppModel {
 
     func load() {
         seedIfEmpty()
+        seedWeeklyGoalsIfEmpty()
         reloadAll()
         if let open = try? database.openSession() {
             session = open
@@ -81,6 +88,10 @@ final class AppModel {
         blocks = (try? database.allBlocks()) ?? []
         rewards = (try? database.allRewards()) ?? []
         notes = (try? database.allNotes()) ?? []
+        weeklyGoals = (try? database.allWeeklyGoals()) ?? []
+        compassEntry = (try? database.allCompassEntries())?.first
+        milestones = (try? database.allMilestones()) ?? []
+        funTasks = (try? database.allFunTasks()) ?? []
     }
 
     /// Seeds the weekly plan sample data on first start (web: seed.ts).
@@ -617,6 +628,236 @@ final class AppModel {
 
     func formatElapsed(_ totalSeconds: Int) -> String {
         String(format: "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+
+    // MARK: - Weekly goals (web: weeklyGoals store)
+
+    /// Seeds the standard weekly goals on first start (web: seedWeeklyGoalsIfEmpty).
+    private func seedWeeklyGoalsIfEmpty() {
+        // Web checks the raw table (deleted included) before seeding.
+        let alreadySeeded = (try? database.anyWeeklyGoalExists()) ?? true
+        guard !alreadySeeded else { return }
+        _ = try? database.write { database in
+            try Repo.create(
+                WeeklyGoal(id: Identities.newId(), createdAt: "", updatedAt: "",
+                           title: "Fokusrunden", counter: .focusRounds,
+                           target: config.weeklyGoals.focusRounds, position: 0),
+                in: database
+            )
+            try Repo.create(
+                WeeklyGoal(id: Identities.newId(), createdAt: "", updatedAt: "",
+                           title: "Erholung", counter: .recoveryBlocks,
+                           target: config.weeklyGoals.recoveryBlocks, position: 1),
+                in: database
+            )
+        }
+    }
+
+    func addWeeklyGoal(title: String, counter: WeeklyGoalCounter, target: Int) {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed.count <= 40, (1...50).contains(target) else { return }
+        let position = (weeklyGoals.map { $0.position }.max() ?? -1) + 1
+        let goal = WeeklyGoal(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            title: trimmed, counter: counter, target: target, position: position
+        )
+        _ = try? database.write { try Repo.create(goal, in: $0) }
+        reloadAll()
+    }
+
+    func updateWeeklyGoal(_ goal: WeeklyGoal, title: String, counter: WeeklyGoalCounter, target: Int) {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed.count <= 40, (1...50).contains(target) else { return }
+        var updated = goal
+        updated.title = trimmed
+        updated.counter = counter
+        updated.target = target
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    func deleteWeeklyGoal(_ goal: WeeklyGoal) {
+        _ = try? database.write { try Repo.softDelete(goal, in: $0) }
+        reloadAll()
+    }
+
+    static let weeklyGoalCounterLabels: [(id: WeeklyGoalCounter, label: String)] = [
+        (.focusRounds, "Fokusrunden"),
+        (.recoveryBlocks, "Erholungsblöcke"),
+        (.coupleBlocks, "Termine zu zweit"),
+        (.questsCompleted, "erledigte Quests"),
+    ]
+
+    /// Weekly goal progress: events of the current ISO week counted per counter.
+    private func weeklyGoalDone(counter: WeeklyGoalCounter, today: String) -> Int {
+        let first = Dates.weekStart(today)
+        let last = Dates.addDays(first, 6)
+        let weekEvents = events.filter { event in
+            let day = Dates.dateKey(iso: event.at)
+            return day >= first && day <= last
+        }
+        switch counter {
+        case .focusRounds:
+            return weekEvents.filter {
+                $0.type == "focus_session_completed" && ($0.kind == "round15" || $0.kind == "round25")
+            }.count
+        case .recoveryBlocks:
+            return weekEvents.filter {
+                $0.type == "schedule_block_completed" && $0.category == "recovery"
+            }.count
+        case .coupleBlocks:
+            return weekEvents.filter {
+                $0.type == "schedule_block_completed" && $0.category == "couple"
+            }.count
+        case .questsCompleted:
+            return weekEvents.filter { $0.type == "quest_completed" }.count
+        }
+    }
+
+    /// Web: `goals` computed in WeekView.vue — goals with their weekly progress.
+    func weeklyGoalProgress(today: String) -> [(goal: WeeklyGoal, done: Int)] {
+        weeklyGoals.map { goal in
+            (goal: goal, done: weeklyGoalDone(counter: goal.counter, today: today))
+        }
+    }
+
+    /// Web: `forecast` computed in TodayView.vue — Wochenziel-Prognose.
+    var goalForecast: GoalForecastRule.Forecast {
+        let today = Dates.dateKey(Date())
+        return GoalForecastRule.forecast(
+            today: today,
+            goals: weeklyGoals.map { goal in
+                GoalForecastRule.Input(
+                    title: goal.title,
+                    target: goal.target,
+                    done: weeklyGoalDone(counter: goal.counter, today: today)
+                )
+            }
+        )
+    }
+
+    /// Web: `forecastLine(item)` in TodayView.vue.
+    static func forecastLine(_ item: GoalForecastRule.Item) -> String {
+        if item.daysLeft == 1 {
+            return "Noch \(item.remaining) von \(item.target) \(item.title), alle heute."
+        }
+        return "Noch \(item.remaining) von \(item.target) \(item.title), \(item.perDay) pro Tag bis Sonntag."
+    }
+
+    // MARK: - Welcome back (web: compassWelcome + TodayView)
+
+    var welcomeBack: CompassWelcomeRule.WelcomeBackState {
+        CompassWelcomeRule.welcomeBack(events: events, today: Dates.dateKey(Date()))
+    }
+
+    /// "Alle auf später verschieben": removes the due dates of all open quests
+    /// due today or earlier. No XP deduction — postponing is free.
+    func postponeAllQuests() {
+        let due = CompassWelcomeRule.questsDueUntil(quests: quests, today: Dates.dateKey(Date()))
+        guard !due.isEmpty else { return }
+        _ = try? database.write { database in
+            for quest in due {
+                var updated = quest
+                updated.dueDate = nil
+                try Repo.update(updated, in: database)
+            }
+        }
+        reloadAll()
+    }
+
+    // MARK: - Compass (web: compass store)
+
+    enum CompassField: String {
+        case whyStudy, wantToReach, whatExcited
+    }
+
+    /// Saves a single field of the compass entry so a later sync can merge
+    /// field by field (newer change per field wins). Creates the entry lazily.
+    func saveCompassField(_ field: CompassField, text: String) {
+        _ = try? database.write { database in
+            if let entry = compassEntry {
+                var updated = entry
+                switch field {
+                case .whyStudy: updated.whyStudy = text
+                case .wantToReach: updated.wantToReach = text
+                case .whatExcited: updated.whatExcited = text
+                }
+                try Repo.update(updated, in: database)
+            } else {
+                var newEntry = CompassEntry(id: Identities.newId(), createdAt: "", updatedAt: "")
+                switch field {
+                case .whyStudy: newEntry.whyStudy = text
+                case .wantToReach: newEntry.wantToReach = text
+                case .whatExcited: newEntry.whatExcited = text
+                }
+                compassEntry = try Repo.create(newEntry, in: database)
+            }
+        }
+        reloadAll()
+    }
+
+    /// The next open milestone in chronological order; done ones are skipped.
+    var nextMilestone: Milestone? {
+        milestones.first { $0.doneAt == nil }
+    }
+
+    @discardableResult
+    func addMilestone(title: String, date: String, kind: MilestoneKind) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return false }
+        let milestone = Milestone(
+            id: Identities.newId(), createdAt: "", updatedAt: "",
+            title: trimmed, date: date, kind: kind, doneAt: nil
+        )
+        _ = try? database.write { try Repo.create(milestone, in: $0) }
+        reloadAll()
+        return true
+    }
+
+    func setMilestoneDone(_ milestone: Milestone, done: Bool) {
+        var updated = milestone
+        updated.doneAt = done ? Dates.nowIso() : nil
+        _ = try? database.write { try Repo.update(updated, in: $0) }
+        reloadAll()
+    }
+
+    func deleteMilestone(_ milestone: Milestone) {
+        _ = try? database.write { try Repo.softDelete(milestone, in: $0) }
+        reloadAll()
+    }
+
+    @discardableResult
+    func addFunTask(title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed.count <= 80 else { return false }
+        let task = FunTask(id: Identities.newId(), createdAt: "", updatedAt: "", title: trimmed)
+        _ = try? database.write { try Repo.create(task, in: $0) }
+        reloadAll()
+        return true
+    }
+
+    func deleteFunTask(_ task: FunTask) {
+        _ = try? database.write { try Repo.softDelete(task, in: $0) }
+        reloadAll()
+    }
+
+    /// "Kleiner Neustart": picks a random fun task and starts a 15-minute
+    /// focus round without obligation. Returns nil when the list is empty.
+    func startRestart() -> FunTask? {
+        guard let task = funTasks.randomElement() else { return nil }
+        mode = "15/5"
+        start()
+        return task
+    }
+
+    /// Compass stats ("Das habe ich schon geschafft"), computed on demand.
+    func compassStats() -> CompassStatsRule.Stats {
+        CompassStatsRule.stats(
+            events: events,
+            sessions: (try? database.allSessions()) ?? [],
+            habits: habits,
+            today: Dates.dateKey(Date())
+        )
     }
 
     // MARK: - Backup (web: services/backup.ts)

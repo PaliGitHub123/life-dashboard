@@ -123,6 +123,45 @@ public final class LifeDatabase: Sendable {
             }
         }
 
+        migrator.registerMigration("v2") { database in
+            try database.create(table: "weeklyGoals") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("title", .text).notNull()
+                table.column("counter", .text).notNull()
+                table.column("target", .integer).notNull()
+                table.column("position", .integer).notNull()
+            }
+            try database.create(table: "compassEntries") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("whyStudy", .text).notNull()
+                table.column("wantToReach", .text).notNull()
+                table.column("whatExcited", .text).notNull()
+            }
+            try database.create(table: "milestones") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("title", .text).notNull()
+                table.column("date", .text).notNull()
+                table.column("kind", .text).notNull()
+                table.column("doneAt", .text)
+            }
+            try database.create(table: "funTasks") { table in
+                table.column("id", .text).primaryKey()
+                table.column("createdAt", .text).notNull()
+                table.column("updatedAt", .text).notNull()
+                table.column("deletedAt", .text)
+                table.column("title", .text).notNull()
+            }
+        }
+
         try migrator.migrate(dbQueue)
     }
 }
@@ -212,6 +251,36 @@ public extension LifeDatabase {
 
     func allRewards() throws -> [Reward] {
         try dbQueue.read { try Reward.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allWeeklyGoals() throws -> [WeeklyGoal] {
+        try dbQueue.read {
+            try WeeklyGoal.filter(Column("deletedAt") == nil)
+                .order(Column("position"), Column("createdAt")).fetchAll($0)
+        }
+    }
+
+    /// Whether the weekly-goals table holds any row at all, deleted ones
+    /// included (the seeding check in the web app looks at the raw table).
+    func anyWeeklyGoalExists() throws -> Bool {
+        try dbQueue.read { try WeeklyGoal.fetchOne($0) != nil }
+    }
+
+    func allCompassEntries() throws -> [CompassEntry] {
+        try dbQueue.read { try CompassEntry.filter(Column("deletedAt") == nil).fetchAll($0) }
+    }
+
+    func allMilestones() throws -> [Milestone] {
+        try dbQueue.read {
+            try Milestone.filter(Column("deletedAt") == nil)
+                .order(Column("date"), Column("createdAt")).fetchAll($0)
+        }
+    }
+
+    func allFunTasks() throws -> [FunTask] {
+        try dbQueue.read {
+            try FunTask.filter(Column("deletedAt") == nil).order(Column("createdAt")).fetchAll($0)
+        }
     }
 
     func allEvents() throws -> [EventRecord] {

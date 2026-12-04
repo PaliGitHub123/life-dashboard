@@ -27,12 +27,25 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public struct WeeklyGoals: Codable, Equatable, Sendable {
         public var focusRounds: Int
         public var recoveryBlocks: Int
+        /// Removed from `defaults.json` with schema v3 (weekly goals became
+        /// editable entities); older files still carry it.
         public var coupleBlocks: Int
 
-        public init(focusRounds: Int, recoveryBlocks: Int, coupleBlocks: Int) {
+        public init(focusRounds: Int, recoveryBlocks: Int, coupleBlocks: Int = 2) {
             self.focusRounds = focusRounds
             self.recoveryBlocks = recoveryBlocks
             self.coupleBlocks = coupleBlocks
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case focusRounds, recoveryBlocks, coupleBlocks
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            focusRounds = try container.decode(Int.self, forKey: .focusRounds)
+            recoveryBlocks = try container.decode(Int.self, forKey: .recoveryBlocks)
+            coupleBlocks = try container.decodeIfPresent(Int.self, forKey: .coupleBlocks) ?? 2
         }
     }
 

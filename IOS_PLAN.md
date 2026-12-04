@@ -237,6 +237,9 @@ Danach folgt der Sync mit eigenem Plan.
 
 - Kleine Schritte, nach jedem funktionierenden Teil committen. Eine Ansicht oder Funktion pro Aufgabe.
 - Vor dem Commit ausführen: `swift test` in `ios/Packages/LifeCore`, und `xcodebuild test` für das App-Projekt (Simulator iPhone 16 oder 17).
+- Auf dem Windows-Arbeitsrechner (ohne Xcode): `swift test` braucht einmalig eine lokale SQLite-Entwicklungsumgebung. Header nach `C:/Users/danyi/sqlite-dev/include` (sqlite3.h aus der SQLite-Amalgamation) und eine statische `sqlite3.lib` nach `C:/Users/danyi/sqlite-dev/lib`, dann:
+  `CPATH="C:/Users/danyi/sqlite-dev/include" SQLITE3_LIB_DIR="C:/Users/danyi/sqlite-dev/lib" swift test`.
+  SwiftUI und UserNotifications gibt es dort nicht, die App-Target lässt sich nur auf dem Mac (Xcode) bauen; für Syntaxprüfung genügt `swiftc -parse` über alle Dateien in `ios/LifeDashboard/`.
 - **Nichts im Ordner `web/` ändern**, außer die Abstimmung mit `shared/` verlangt es. Dann klar angeben, was und warum.
 - Regeln oder Zahlen ändern: zuerst die Testfälle/Werte in `shared/` anpassen, dann beide Apps.
 - Keine zusätzlichen Pakete außer GRDB ohne Rückfrage.

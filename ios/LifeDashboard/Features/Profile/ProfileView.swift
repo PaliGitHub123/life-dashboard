@@ -30,18 +30,76 @@ struct ProfileView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ScreenTitle(text: "Profil")
+            compassSection
             levelSection
             rewardsSection
             habitsSection
             remindersSection
             backupSection
         }
+        .onAppear {
+            compassHintVisible = UserDefaults.standard.object(forKey: "compassHintSeen") != true
+        }
+    }
+
+    // MARK: - Compass (web: section "Kompass")
+
+    @State private var compassHintVisible = false
+
+    private var compassSection: some View {
+        LDSection(title: "Kompass", isFirst: true) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
+                if compassHintVisible {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+                        Text("Schreib dein Warum auf, solange du motiviert bist.")
+                            .font(Theme.body())
+                        Button {
+                            dismissCompassHint()
+                        } label: {
+                            Text("Verstanden")
+                        }
+                        .buttonStyle(LDButtonStyle(variant: .ghost))
+                    }
+                }
+                Button {
+                    NotificationCenter.default.post(name: .init("openCompassLost"), object: nil)
+                } label: {
+                    Text("Ich habe den Faden verloren")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(LDButtonStyle())
+                Button {
+                    NotificationCenter.default.post(name: .init("openCompass"), object: nil)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Kompass")
+                                .font(Theme.body())
+                                .foregroundStyle(Theme.ColorToken.ink)
+                            Text("Mein Warum, Wegmarken, kleiner Neustart")
+                                .font(Theme.body(Theme.FontSize.sm))
+                                .faint()
+                        }
+                        Spacer()
+                    }
+                    .frame(maxWidth: .infinity, minHeight: Theme.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// Web: one-time hint on first profile visit ("compassHintSeen" setting).
+    private func dismissCompassHint() {
+        compassHintVisible = false
+        UserDefaults.standard.set(true, forKey: "compassHintSeen")
     }
 
     // MARK: - Level
 
     private var levelSection: some View {
-        LDSection(title: "Level", isFirst: true) {
+        LDSection(title: "Level", isFirst: compassHintVisible ? false : true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
                 HStack(spacing: Theme.Spacing.s3) {
                     Text("Level \(model.level.level)")
@@ -79,8 +137,9 @@ struct ProfileView: View {
     }
 
     private var weekGoalsLine: String {
-        let goals = model.config.weeklyGoals
-        return "Wochenziele: \(goals.focusRounds) Fokusrunden · \(goals.recoveryBlocks) Erholung · \(goals.coupleBlocks) zu zweit"
+        let titles = model.weeklyGoals.map { $0.title }
+        guard !titles.isEmpty else { return "Wochenziele: keine" }
+        return "Wochenziele: \(titles.joined(separator: " · "))"
     }
 
     // MARK: - Rewards
@@ -367,7 +426,7 @@ struct ProfileView: View {
     private var backupSection: some View {
         LDSection(title: "Backup") {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
-                Text("Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 1). Import ersetzt die aktuellen Daten.")
+                Text("Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 3). Import ersetzt die aktuellen Daten.")
                     .font(Theme.body(Theme.FontSize.sm))
                     .faint()
                 HStack(spacing: Theme.Spacing.s2) {

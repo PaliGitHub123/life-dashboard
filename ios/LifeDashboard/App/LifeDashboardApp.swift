@@ -62,6 +62,10 @@ struct LifeDashboardApp: App {
 struct RootView: View {
     @Binding var selectedTab: AppTab
     @Environment(AppModel.self) private var model
+    // The compass views live outside the tab bar; the profile links to them
+    // (web: /compass and /compass/lost routes).
+    @State private var showCompass = false
+    @State private var showCompassLost = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -94,15 +98,36 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .init("openQuests"))) { _ in
             selectedTab = .quests
         }
+        .onReceive(NotificationCenter.default.publisher(for: .init("openProfile"))) { _ in
+            selectedTab = .profile
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .init("openCompass"))) { _ in
+            showCompass = true
+            showCompassLost = false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .init("openCompassLost"))) { _ in
+            showCompassLost = true
+            showCompass = false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .init("closeCompass"))) { _ in
+            showCompass = false
+            showCompassLost = false
+        }
     }
 
     @ViewBuilder
     private var content: some View {
-        switch selectedTab {
-        case .today: TodayView()
-        case .quests: QuestsView()
-        case .week: WeekView()
-        case .profile: ProfileView()
+        if showCompassLost {
+            CompassLostView()
+        } else if showCompass {
+            CompassView()
+        } else {
+            switch selectedTab {
+            case .today: TodayView()
+            case .quests: QuestsView()
+            case .week: WeekView()
+            case .profile: ProfileView()
+            }
         }
     }
 }

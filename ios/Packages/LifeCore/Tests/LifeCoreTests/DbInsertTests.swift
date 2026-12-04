@@ -4,7 +4,8 @@ import GRDB
 
 final class DbInsertTests: XCTestCase {
     func testScheduleBlockInsert() throws {
-        let path = "/tmp/dbtest-\(UUID().uuidString).sqlite"
+        let path = FileManager.default.temporaryDirectory
+            .appendingPathComponent("dbtest-\(UUID().uuidString).sqlite").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         let db = try LifeDatabase(path: path)
         let block = ScheduleBlock(id: "b1", createdAt: "", updatedAt: "",

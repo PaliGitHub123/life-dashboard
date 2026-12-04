@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-// Domain model, ported from `shared/types.ts` (schema v2).
+// Domain model, ported from `shared/types.ts` (schema v3).
 // JSON field names match the web export format exactly.
 
 public enum QuestSize: String, Codable, Sendable {
@@ -300,6 +300,113 @@ public struct Reward: SoftDeletable, Equatable {
     }
 }
 
+// MARK: - Weekly goals (schema v3, editable entities)
+
+public enum WeeklyGoalCounter: String, Codable, Sendable {
+    case focusRounds, recoveryBlocks, coupleBlocks, questsCompleted
+}
+
+/// A weekly goal. The progress is always derived from the event log for the
+/// current ISO week; only the definition (title, counter, target) is stored.
+public struct WeeklyGoal: SoftDeletable, Equatable {
+    public var id: String
+    public var createdAt: String
+    public var updatedAt: String
+    public var deletedAt: String?
+    public var title: String
+    public var counter: WeeklyGoalCounter
+    /// how many count per week
+    public var target: Int
+    /// stable display order
+    public var position: Int
+
+    public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
+                title: String, counter: WeeklyGoalCounter, target: Int, position: Int) {
+        self.id = id
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+        self.title = title
+        self.counter = counter
+        self.target = target
+        self.position = position
+    }
+}
+
+// MARK: - Compass (schema v3)
+
+/// The compass ("Mein Warum"). Exactly one entry per person; each of the
+/// three fields is editable on its own so a later sync can merge field by
+/// field (newer change per field wins).
+public struct CompassEntry: SoftDeletable, Equatable {
+    public var id: String
+    public var createdAt: String
+    public var updatedAt: String
+    public var deletedAt: String?
+    public var whyStudy: String
+    public var wantToReach: String
+    public var whatExcited: String
+
+    public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
+                whyStudy: String = "", wantToReach: String = "", whatExcited: String = "") {
+        self.id = id
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+        self.whyStudy = whyStudy
+        self.wantToReach = wantToReach
+        self.whatExcited = whatExcited
+    }
+}
+
+public enum MilestoneKind: String, Codable, Sendable {
+    case semester, exam, job, goal
+}
+
+/// A waypoint (semester, exam, job, goal) with an optional done timestamp.
+public struct Milestone: SoftDeletable, Equatable {
+    public var id: String
+    public var createdAt: String
+    public var updatedAt: String
+    public var deletedAt: String?
+    public var title: String
+    /// YYYY-MM-DD
+    public var date: String
+    public var kind: MilestoneKind
+    /// ISO timestamp once reached, nil before
+    public var doneAt: String?
+
+    public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
+                title: String, date: String, kind: MilestoneKind, doneAt: String? = nil) {
+        self.id = id
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+        self.title = title
+        self.date = date
+        self.kind = kind
+        self.doneAt = doneAt
+    }
+}
+
+/// A fun task for the "Kleiner Neustart" 15-minute focus round.
+public struct FunTask: SoftDeletable, Equatable {
+    public var id: String
+    public var createdAt: String
+    public var updatedAt: String
+    public var deletedAt: String?
+    public var title: String
+
+    public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
+                title: String) {
+        self.id = id
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.deletedAt = deletedAt
+        self.title = title
+    }
+}
+
 /// One entry of the append-only event log. Mirrors the JSON shape of
 /// `shared/types.ts`: only the fields of the concrete event type are set.
 public struct EventRecord: Codable, Equatable, Identifiable, Sendable,
@@ -407,6 +514,22 @@ public extension ScheduleBlock {
 
 public extension Reward {
     static var databaseTableName: String { "rewards" }
+}
+
+public extension WeeklyGoal {
+    static var databaseTableName: String { "weeklyGoals" }
+}
+
+public extension CompassEntry {
+    static var databaseTableName: String { "compassEntries" }
+}
+
+public extension Milestone {
+    static var databaseTableName: String { "milestones" }
+}
+
+public extension FunTask {
+    static var databaseTableName: String { "funTasks" }
 }
 
 public extension EventRecord {

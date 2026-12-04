@@ -13,12 +13,27 @@ struct TodayView: View {
 
     private static let maxVisibleHabits = 5
 
+    // Web: welcome back state
+    @State private var dismissedWelcome = false
+    @State private var welcomeRestarted = false
+    @State private var welcomeNoFunTasks = false
+    // Web: editingQuest (Quest bearbeiten über den Stift)
+    @State private var editingQuest: Quest?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ScreenTitle(text: Self.todayLong)
 
-            LDSection(title: "Termine", isFirst: true) {
+            if welcomeVisible {
+                welcomeSection
+            }
+
+            LDSection(title: "Termine", isFirst: welcomeVisible ? false : true) {
                 termineContent
+            }
+
+            LDSection(title: "Wochenziele heute") {
+                forecastContent
             }
 
             LDSection(title: "Quests") {
@@ -31,6 +46,100 @@ struct TodayView: View {
 
             LDSection(title: "Fokus") {
                 FocusCard()
+            }
+        }
+        .overlay {
+            if let quest = editingQuest {
+                QuestEditModal(
+                    quest: quest,
+                    onSave: { title, size, dueDate, categoryId in
+                        model.updateQuest(quest, title: title, size: size,
+                                          dueDate: dueDate, categoryId: categoryId)
+                        editingQuest = nil
+                    },
+                    onClose: { editingQuest = nil }
+                )
+            }
+        }
+    }
+
+    // MARK: - Willkommen zurück (web: welcomeVisible)
+
+    private var welcomeVisible: Bool {
+        model.welcomeBack.showWelcome && !dismissedWelcome && !welcomeRestarted
+    }
+
+    private var welcomeSection: some View {
+        LDSection(title: "Willkommen zurück", isFirst: true) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
+                Text("Willkommen zurück. Du kannst direkt wieder einsteigen — klein ist genug.")
+                    .font(Theme.body())
+
+                HStack(spacing: Theme.Spacing.s2) {
+                    Button {
+                        if model.startRestart() == nil {
+                            welcomeNoFunTasks = true
+                        } else {
+                            welcomeRestarted = true
+                        }
+                    } label: {
+                        Text("Kleiner Neustart")
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .primary))
+
+                    if !dueQuests.isEmpty {
+                        Button {
+                            model.postponeAllQuests()
+                        } label: {
+                            Text("Alle auf später verschieben")
+                        }
+                        .buttonStyle(LDButtonStyle())
+                    }
+
+                    Button {
+                        dismissedWelcome = true
+                    } label: {
+                        Text("×")
+                            .font(Theme.body(18))
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: Theme.touchTarget))
+                    .frame(minWidth: Theme.touchTarget)
+                }
+
+                if welcomeNoFunTasks {
+                    Text("Du hast noch keine Spaßaufgaben. Leg eine im Kompass an.")
+                        .font(Theme.body())
+                        .muted()
+                }
+            }
+        }
+    }
+
+    /// Open quests due today or earlier (web: `dueQuests`).
+    private var dueQuests: [Quest] {
+        CompassWelcomeRule.questsDueUntil(quests: model.quests, today: Dates.dateKey(Date()))
+    }
+
+    // MARK: - Wochenziel-Prognose (web: forecast)
+
+    @ViewBuilder
+    private var forecastContent: some View {
+        if model.weeklyGoals.isEmpty {
+            MutedNote(text: "Keine Wochenziele angelegt. In der Woche kannst du welche festlegen.")
+        } else {
+            let forecast = model.goalForecast
+            if !forecast.items.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(forecast.items.enumerated()), id: \.element.title) { index, item in
+                        if index > 0 { DottedRule() }
+                        Text(AppModel.forecastLine(item))
+                            .font(Theme.body())
+                            .frame(maxWidth: .infinity, minHeight: Theme.touchTarget, alignment: .leading)
+                            .padding(.vertical, Theme.Spacing.s2)
+                    }
+                }
+            } else {
+                MutedNote(text: "Alle Wochenziele für diese Woche sind geschafft.")
             }
         }
     }
@@ -157,8 +266,7 @@ struct TodayView: View {
                 )
 
                 Button {
-                    // Quest bearbeiten — QuestEditModal folgt in einem
-                    // späteren Schritt (web: `editingQuest = nextQuest`).
+                    editingQuest = quest
                 } label: {
                     PencilIcon(size: 18)
                         .foregroundStyle(Theme.ColorToken.ink2)

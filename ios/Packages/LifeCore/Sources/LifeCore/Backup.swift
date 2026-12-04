@@ -15,13 +15,21 @@ public struct ExportFile: Codable, Sendable {
     public var events: [EventRecord]
     public var focusReminders: [String]?
     public var questCategories: [QuestCategory]?
+    /// Optional for schema v1/v2 backups created before the compass existed.
+    public var compassEntries: [CompassEntry]?
+    public var milestones: [Milestone]?
+    public var funTasks: [FunTask]?
+    /// Optional for backups created before weekly goals became editable.
+    public var weeklyGoals: [WeeklyGoal]?
 
     public init(
         schemaVersion: Int, exportedAt: String, config: AppConfig,
         quests: [Quest], questSteps: [QuestStep], habits: [Habit],
         focusSessions: [FocusSession], distractionNotes: [DistractionNote],
         scheduleBlocks: [ScheduleBlock], rewards: [Reward], events: [EventRecord],
-        focusReminders: [String]? = nil, questCategories: [QuestCategory]? = nil
+        focusReminders: [String]? = nil, questCategories: [QuestCategory]? = nil,
+        compassEntries: [CompassEntry]? = nil, milestones: [Milestone]? = nil,
+        funTasks: [FunTask]? = nil, weeklyGoals: [WeeklyGoal]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.exportedAt = exportedAt
@@ -36,11 +44,15 @@ public struct ExportFile: Codable, Sendable {
         self.events = events
         self.focusReminders = focusReminders
         self.questCategories = questCategories
+        self.compassEntries = compassEntries
+        self.milestones = milestones
+        self.funTasks = funTasks
+        self.weeklyGoals = weeklyGoals
     }
 }
 
 public enum Backup {
-    public static let schemaVersion = 2
+    public static let schemaVersion = 3
 
     public struct ImportResult: Equatable, Sendable {
         public var quests: Int
@@ -52,6 +64,10 @@ public enum Backup {
         public var scheduleBlocks: Int
         public var rewards: Int
         public var events: Int
+        public var compassEntries: Int
+        public var milestones: Int
+        public var funTasks: Int
+        public var weeklyGoals: Int
     }
 
     public enum BackupError: Error, Equatable {
@@ -73,7 +89,11 @@ public enum Backup {
             rewards: try database.allRewards(),
             events: try database.allEvents(),
             focusReminders: focusReminders,
-            questCategories: try database.allCategories()
+            questCategories: try database.allCategories(),
+            compassEntries: try database.allCompassEntries(),
+            milestones: try database.allMilestones(),
+            funTasks: try database.allFunTasks(),
+            weeklyGoals: try database.allWeeklyGoals()
         )
     }
 
@@ -93,7 +113,7 @@ public enum Backup {
         into database: LifeDatabase,
         focusReminders: (String) -> Void
     ) throws -> ImportResult {
-        guard file.schemaVersion == 1 || file.schemaVersion == schemaVersion else {
+        guard file.schemaVersion == 1 || file.schemaVersion == 2 || file.schemaVersion == schemaVersion else {
             throw BackupError.schemaMismatch(found: file.schemaVersion)
         }
         try database.dbQueue.write { database in
@@ -106,6 +126,10 @@ public enum Backup {
             try database.execute(sql: "DELETE FROM scheduleBlocks")
             try database.execute(sql: "DELETE FROM rewards")
             try database.execute(sql: "DELETE FROM events")
+            try database.execute(sql: "DELETE FROM weeklyGoals")
+            try database.execute(sql: "DELETE FROM compassEntries")
+            try database.execute(sql: "DELETE FROM milestones")
+            try database.execute(sql: "DELETE FROM funTasks")
             for var quest in file.quests { try quest.insert(database) }
             for var category in file.questCategories ?? [] { try category.insert(database) }
             for var step in file.questSteps { try step.insert(database) }
@@ -115,6 +139,10 @@ public enum Backup {
             for var block in file.scheduleBlocks { try block.insert(database) }
             for var reward in file.rewards { try reward.insert(database) }
             for var event in file.events { try event.insert(database) }
+            for var goal in file.weeklyGoals ?? [] { try goal.insert(database) }
+            for var entry in file.compassEntries ?? [] { try entry.insert(database) }
+            for var milestone in file.milestones ?? [] { try milestone.insert(database) }
+            for var task in file.funTasks ?? [] { try task.insert(database) }
         }
         if let reminders = file.focusReminders {
             focusReminders(reminders.joined(separator: "\n"))
@@ -128,7 +156,11 @@ public enum Backup {
             distractionNotes: file.distractionNotes.count,
             scheduleBlocks: file.scheduleBlocks.count,
             rewards: file.rewards.count,
-            events: file.events.count
+            events: file.events.count,
+            compassEntries: file.compassEntries?.count ?? 0,
+            milestones: file.milestones?.count ?? 0,
+            funTasks: file.funTasks?.count ?? 0,
+            weeklyGoals: file.weeklyGoals?.count ?? 0
         )
     }
 }
