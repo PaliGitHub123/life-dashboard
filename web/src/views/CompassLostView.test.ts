@@ -72,6 +72,34 @@ describe('CompassLostView', () => {
     expect(wrapper.findAll('textarea')).toHaveLength(0)
   })
 
+  it('formats fractional focus minutes as whole minutes and hours', async () => {
+    // A 25-minute round ends with fractional minutes (seconds / 60).
+    await db.focusSessions.add({
+      id: 's1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deletedAt: null,
+      startedAt: new Date().toISOString(),
+      endedAt: new Date().toISOString(),
+      kind: 'round25',
+      minutes: 410.1333333333333,
+      counted: true,
+    })
+    await db.events.add({
+      id: 'e1',
+      at: new Date().toISOString(),
+      type: 'focus_session_completed',
+      sessionId: 's1',
+      kind: 'round25',
+    })
+
+    const wrapper = mountView()
+    await settle()
+
+    expect(wrapper.text()).toContain('6:50 Stunden')
+    expect(wrapper.text()).not.toContain('1333333333')
+  })
+
   it('the restart button asks to create a fun task first when the list is empty', async () => {
     const wrapper = mountView()
     await settle()

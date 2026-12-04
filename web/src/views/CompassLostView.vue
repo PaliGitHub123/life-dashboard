@@ -46,9 +46,11 @@ const fields = computed(() => [
 const hasAnyWhy = computed(() => fields.value.some((field) => field.text.trim() !== ''))
 
 function formatFocusTime(minutes: number): string {
-  if (minutes < 60) return `${minutes} Minuten`
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
+  // Session minutes are fractional (seconds / 60); display whole minutes.
+  const total = Math.round(minutes)
+  if (total < 60) return `${total} Minuten`
+  const hours = Math.floor(total / 60)
+  const rest = total % 60
   return rest === 0 ? `${hours} Stunden` : `${hours}:${String(rest).padStart(2, '0')} Stunden`
 }
 
