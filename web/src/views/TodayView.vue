@@ -5,7 +5,9 @@ import { useScheduleStore } from '@/stores/schedule'
 import { useQuestsStore } from '@/stores/quests'
 import { useHabitsStore } from '@/stores/habits'
 import { useProfileStore } from '@/stores/profile'
+import { useCompassStore } from '@/stores/compass'
 import { dateKey } from '@/rules/dates'
+import { welcomeBack, questsDueUntil } from '@/rules/compassWelcome'
 import FocusCard from '@/components/FocusCard.vue'
 import PencilIcon from '@/components/PencilIcon.vue'
 import QuestEditModal from '@/components/QuestEditModal.vue'
@@ -14,6 +16,7 @@ const schedule = useScheduleStore()
 const quests = useQuestsStore()
 const habits = useHabitsStore()
 const profile = useProfileStore()
+const compass = useCompassStore()
 
 const today = dateKey(new Date())
 const todayLong = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -23,7 +26,47 @@ onMounted(() => {
   void quests.load()
   void habits.load()
   void profile.refresh()
+  void compass.load()
 })
+
+// --- welcome back ("Willkommen zurück", Kompass) ---
+
+const dismissedWelcome = ref(false)
+const welcomeRestarted = ref(false)
+const welcomeNoFunTasks = ref(false)
+
+const welcome = computed(() => welcomeBack(profile.events, today))
+const welcomeVisible = computed(
+  () => welcome.value.showWelcome && !dismissedWelcome.value && !welcomeRestarted.value,
+)
+
+/** Open quests due today or earlier — the backlog "Alle auf später verschieben" clears. */
+const dueQuests = computed(() => questsDueUntil(quests.quests, today))
+
+async function startWelcomeRestart(): Promise<void> {
+  const task = await compass.restart()
+  if (task === null) {
+    welcomeNoFunTasks.value = true
+  } else {
+    welcomeRestarted.value = true
+  }
+}
+
+/**
+ * "Alle auf später verschieben": removes the due dates of all open quests
+ * due today or earlier. No XP deduction, no penalty — postponing is free.
+ */
+async function postponeAllQuests(): Promise<void> {
+  const list = dueQuests.value
+  for (const quest of list) {
+    await quests.updateQuest(quest, {
+      title: quest.title,
+      size: quest.size,
+      dueDate: null,
+      categoryId: quest.categoryId ?? null,
+    })
+  }
+}
 
 const todayBlocks = computed(() => schedule.blocksForDate(today))
 
@@ -85,6 +128,27 @@ async function saveQuest(input: {
     @close="editingQuest = null"
   />
   <h1>{{ todayLong }}</h1>
+
+  <section v-if="welcomeVisible" class="section" aria-label="Willkommen zurück">
+    <p class="welcome__text">Willkommen zurück. Du kannst direkt wieder einsteigen — klein ist genug.</p>
+    <div class="welcome__actions">
+      <button class="button button--primary" @click="startWelcomeRestart">Kleiner Neustart</button>
+      <button v-if="dueQuests.length > 0" class="button" @click="postponeAllQuests">
+        Alle auf später verschieben
+      </button>
+      <button
+        class="icon-button"
+        aria-label="Hinweis schließen"
+        title="Hinweis schließen"
+        @click="dismissedWelcome = true"
+      >
+        ×
+      </button>
+    </div>
+    <p v-if="welcomeNoFunTasks" class="muted welcome__empty">
+      Du hast noch keine Spaßaufgaben. Leg eine im Kompass an.
+    </p>
+  </section>
 
   <section class="section" aria-label="Termine heute">
     <h2>Termine</h2>
@@ -281,6 +345,23 @@ async function saveQuest(input: {
   border-radius: var(--radius);
   padding: 2px 8px;
   white-space: nowrap;
+}
+
+/* ---------- welcome back ---------- */
+
+.welcome__text {
+  margin: 0 0 var(--space-3);
+}
+
+.welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.welcome__empty {
+  margin: var(--space-3) 0 0;
 }
 
 /* ---------- quests ---------- */
