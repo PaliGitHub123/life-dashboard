@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "name": "empty event log: all zeros",
+      "today": "2025-12-05",
+      "events": [],
+      "expected": { "focusMinutes": 0, "questsCompleted": 0, "longestStreak": 0, "daysSinceFirstEntry": 0 }
+    },
+    {
+      "name": "focus minutes: mini and rounds are summed via their sessions",
+      "today": "2025-12-03",
+      "events": [
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "round15", "at": "2025-12-01T10:00:00" },
+        { "type": "focus_session_completed", "sessionId": "s2", "kind": "round25", "at": "2025-12-02T10:00:00" },
+        { "type": "focus_session_completed", "sessionId": "s3", "kind": "mini", "at": "2025-12-03T10:00:00" }
+      ],
+      "focusSessions": [
+        { "id": "s1", "minutes": 15 },
+        { "id": "s2", "minutes": 25 },
+        { "id": "s3", "minutes": 7 }
+      ],
+      "expected": { "focusMinutes": 47, "questsCompleted": 0, "longestStreak": 3, "daysSinceFirstEntry": 2 }
+    },
+    {
+      "name": "focus minutes: sessions without a completed event do not count",
+      "today": "2025-12-01",
+      "events": [
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "round15", "at": "2025-12-01T10:00:00" }
+      ],
+      "focusSessions": [
+        { "id": "s1", "minutes": 15 },
+        { "id": "s2", "minutes": 25, "counted": false }
+      ],
+      "expected": { "focusMinutes": 15, "questsCompleted": 0, "longestStreak": 1, "daysSinceFirstEntry": 0 }
+    },
+    {
+      "name": "quests completed: counts quest_completed events",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "quest_completed", "questId": "q1", "size": "small", "at": "2025-12-01T12:00:00" },
+        { "type": "quest_completed", "questId": "q2", "size": "large", "at": "2025-12-05T12:00:00" }
+      ],
+      "expected": { "focusMinutes": 0, "questsCompleted": 2, "longestStreak": 0, "daysSinceFirstEntry": 4 }
+    },
+    {
+      "name": "longest streak: a longer habit streak wins over focus",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-01T09:00:00" },
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-02T09:00:00" },
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-03T09:00:00" },
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-04T09:00:00" },
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-05T09:00:00" },
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "round15", "at": "2025-12-05T10:00:00" }
+      ],
+      "focusSessions": [{ "id": "s1", "minutes": 15 }],
+      "habits": [{ "id": "h1", "type": "weekdays", "weekdays": [1, 2, 3, 4, 5], "targetPerWeek": 0 }],
+      "expected": { "focusMinutes": 15, "questsCompleted": 0, "longestStreak": 5, "daysSinceFirstEntry": 4 }
+    },
+    {
+      "name": "longest streak: focus beats recovery and couple",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "round15", "at": "2025-12-03T10:00:00" },
+        { "type": "focus_session_completed", "sessionId": "s2", "kind": "round15", "at": "2025-12-04T10:00:00" },
+        { "type": "focus_session_completed", "sessionId": "s3", "kind": "round25", "at": "2025-12-05T10:00:00" },
+        { "type": "schedule_block_completed", "blockId": "b1", "category": "recovery", "at": "2025-12-04T20:00:00" },
+        { "type": "schedule_block_completed", "blockId": "b2", "category": "recovery", "at": "2025-12-05T20:00:00" },
+        { "type": "schedule_block_completed", "blockId": "b3", "category": "couple", "at": "2025-12-05T21:00:00" }
+      ],
+      "focusSessions": [
+        { "id": "s1", "minutes": 15 },
+        { "id": "s2", "minutes": 15 },
+        { "id": "s3", "minutes": 25 }
+      ],
+      "expected": { "focusMinutes": 55, "questsCompleted": 0, "longestStreak": 3, "daysSinceFirstEntry": 2 }
+    },
+    {
+      "name": "days since first entry: counts from the earliest event",
+      "today": "2026-01-15",
+      "events": [
+        { "type": "quest_completed", "questId": "q1", "size": "small", "at": "2026-01-10T09:00:00" }
+      ],
+      "expected": { "focusMinutes": 0, "questsCompleted": 1, "longestStreak": 0, "daysSinceFirstEntry": 5 }
+    },
+    {
+      "name": "first entry today: zero days",
+      "today": "2025-12-01",
+      "events": [
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "round25", "at": "2025-12-01T10:00:00" }
+      ],
+      "focusSessions": [{ "id": "s1", "minutes": 25 }],
+      "expected": { "focusMinutes": 25, "questsCompleted": 0, "longestStreak": 1, "daysSinceFirstEntry": 0 }
+    }
+  ]
+}
