@@ -7,6 +7,7 @@ import { useHabitsStore } from '@/stores/habits'
 import { db } from '@/db/database'
 import { createEntity, newId, softDelete, appendEvent } from '@/db/repo'
 import { exportData, importData, SchemaMismatchError } from '@/services/backup'
+import { getSetting, setSetting } from '@/db/seed'
 import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
 import { SCHEMA_VERSION } from '@shared/types'
 
@@ -18,7 +19,20 @@ onMounted(() => {
   void profile.refresh()
   void habits.load()
   void loadRewards()
+  void loadCompassHint()
 })
+
+// --- Kompass ---
+const compassHintVisible = ref(false)
+
+async function loadCompassHint(): Promise<void> {
+  compassHintVisible.value = (await getSetting('compassHintSeen')) !== true
+}
+
+async function dismissCompassHint(): Promise<void> {
+  compassHintVisible.value = false
+  await setSetting('compassHintSeen', true)
+}
 
 // --- Level ---
 const levelProgress = computed(() => {
@@ -180,6 +194,18 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 <template>
   <h1>Profil</h1>
 
+  <section class="section" aria-label="Kompass">
+    <div v-if="compassHintVisible" class="compass-hint">
+      <p>Schreib dein Warum auf, solange du motiviert bist.</p>
+      <button class="button button--ghost" @click="dismissCompassHint">Verstanden</button>
+    </div>
+    <RouterLink class="button compass-lost-button" to="/compass/lost">Ich habe den Faden verloren</RouterLink>
+    <RouterLink class="compass-entry" to="/compass">
+      <span>Kompass</span>
+      <span class="faint compass-entry__detail">Mein Warum, Wegmarken, kleiner Neustart</span>
+    </RouterLink>
+  </section>
+
   <section class="section" aria-label="Level und Münzen">
     <div class="level-line">
       <span class="level-badge">Level {{ profile.level.level }}</span>
@@ -340,6 +366,33 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 </template>
 
 <style scoped>
+.compass-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.compass-lost-button {
+  align-self: flex-start;
+  color: var(--ink-2);
+  margin-bottom: var(--space-3);
+}
+
+.compass-entry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.compass-entry__detail {
+  font-size: var(--font-size-sm);
+}
+
 .level-line {
   display: flex;
   align-items: baseline;
