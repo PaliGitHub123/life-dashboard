@@ -1,0 +1,161 @@
+{
+  "cases": [
+    {
+      "name": "friday: focus rounds split over the rest of the week",
+      "today": "2025-12-05",
+      "goals": [
+        {
+          "title": "Fokusrunden",
+          "counter": "focusRounds",
+          "target": 6,
+          "done": 2
+        }
+      ],
+      "expected": {
+        "items": [
+          {
+            "title": "Fokusrunden",
+            "remaining": 4,
+            "perDay": 2,
+            "daysLeft": 3,
+            "target": 6
+          }
+        ],
+        "allDone": false
+      }
+    },
+    {
+      "name": "monday: the whole target spread over 7 days",
+      "today": "2025-12-01",
+      "goals": [
+        {
+          "title": "Fokusrunden",
+          "counter": "focusRounds",
+          "target": 6,
+          "done": 0
+        }
+      ],
+      "expected": {
+        "items": [
+          {
+            "title": "Fokusrunden",
+            "remaining": 6,
+            "perDay": 1,
+            "daysLeft": 7,
+            "target": 6
+          }
+        ],
+        "allDone": false
+      }
+    },
+    {
+      "name": "sunday: everything left counts as one day",
+      "today": "2025-12-07",
+      "goals": [
+        {
+          "title": "Fokusrunden",
+          "counter": "focusRounds",
+          "target": 6,
+          "done": 2
+        }
+      ],
+      "expected": {
+        "items": [
+          {
+            "title": "Fokusrunden",
+            "remaining": 4,
+            "perDay": 4,
+            "daysLeft": 1,
+            "target": 6
+          }
+        ],
+        "allDone": false
+      }
+    },
+    {
+      "name": "reached goals drop out, open ones stay",
+      "today": "2025-12-05",
+      "goals": [
+        {
+          "title": "Fokusrunden",
+          "counter": "focusRounds",
+          "target": 6,
+          "done": 6
+        },
+        {
+          "title": "Erholung",
+          "counter": "recoveryBlocks",
+          "target": 3,
+          "done": 1
+        }
+      ],
+      "expected": {
+        "items": [
+          {
+            "title": "Erholung",
+            "remaining": 2,
+            "perDay": 1,
+            "daysLeft": 3,
+            "target": 3
+          }
+        ],
+        "allDone": false
+      }
+    },
+    {
+      "name": "all goals reached: allDone",
+      "today": "2025-12-05",
+      "goals": [
+        {
+          "title": "Fokusrunden",
+          "counter": "focusRounds",
+          "target": 6,
+          "done": 7
+        },
+        {
+          "title": "Erholung",
+          "counter": "recoveryBlocks",
+          "target": 3,
+          "done": 3
+        }
+      ],
+      "expected": {
+        "items": [],
+        "allDone": true
+      }
+    },
+    {
+      "name": "no goals at all: allDone",
+      "today": "2025-12-05",
+      "goals": [],
+      "expected": {
+        "items": [],
+        "allDone": true
+      }
+    },
+    {
+      "name": "rounding up so the target stays reachable",
+      "today": "2025-12-04",
+      "goals": [
+        {
+          "title": "Quests",
+          "counter": "questsCompleted",
+          "target": 10,
+          "done": 3
+        }
+      ],
+      "expected": {
+        "items": [
+          {
+            "title": "Quests",
+            "remaining": 7,
+            "perDay": 2,
+            "daysLeft": 4,
+            "target": 10
+          }
+        ],
+        "allDone": false
+      }
+    }
+  ]
+}

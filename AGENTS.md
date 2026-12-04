@@ -62,7 +62,7 @@ Die Web-App muss auf dem Handy genauso gut nutzbar sein wie am Desktop. Mobile f
 Heute · Quests · Woche · Profil
 
 ## Funktionen in dieser Version
-1. **Heute:** Termine des Tages, nächste Quest, eine große Hauptaktion "Fokus starten", Habits des Tages.
+1. **Heute:** Termine des Tages, nächste Quest, eine große Hauptaktion "Fokus starten", Habits des Tages. Dazu die Wochenziel-Prognose: aus dem Event-Log der Woche wird pro Ziel gerechnet, was heute übrig ist, um das Wochenziel bis Sonntag zu erreichen (Rechteckverteilung auf die Resttage, aufgerundet, reine Funktion `web/src/rules/goalForecast.ts`).
 2. **Quests:** Todos mit XP und Münzen. Große Aufgaben lassen sich in kleine Schritte teilen. Konkrete Formulierungen fördern (Platzhaltertext: "Übungsblatt 3, Aufgabe 1").
 3. **Fokus-Timer:** 15/5 (Standard) oder 25/5. Schon 5 Minuten zählen ("Mini-Start"). Ablenkungszettel zum schnellen Notieren. Abschweifen gibt keinen Punktabzug. Am Vorabend lässt sich eine erste Aufgabe für morgen festlegen.
 4. **Habit-Tracker mit Streaks:** siehe Regeln.

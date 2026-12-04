@@ -61,16 +61,32 @@ export async function seedIfEmpty(today: string): Promise<void> {
 }
 
 /**
- * Seeds the three default weekly goals from defaults.json. Called lazily by
- * the weekly goals store when the table is empty, so existing installs get
- * the defaults once without duplicating them.
+ * Seeds the default weekly goals from defaults.json. Called lazily by the
+ * weekly goals store. Idempotent per goal: a goal exists once its counter
+ * is present, soft-deleted ones included, so deleted defaults do not come
+ * back. Single-flight, so concurrent loads cannot seed twice.
  */
-export async function seedWeeklyGoalsIfEmpty(): Promise<void> {
-  const existing = (await db.weeklyGoals.toArray()).filter((goal) => goal.deletedAt === null)
-  if (existing.length > 0) return
+let seedWeeklyGoalsRun: Promise<void> | null = null
+
+export function seedWeeklyGoalsIfEmpty(): Promise<void> {
+  if (seedWeeklyGoalsRun === null) {
+    seedWeeklyGoalsRun = seedWeeklyGoals().finally(() => {
+      seedWeeklyGoalsRun = null
+    })
+  }
+  return seedWeeklyGoalsRun
+}
+
+async function seedWeeklyGoals(): Promise<void> {
+  const existing = await db.weeklyGoals.toArray()
+  const counters = new Set(existing.map((goal) => goal.counter))
   const g = defaultConfig.weeklyGoals
-  await createEntity(db.weeklyGoals, { title: 'Fokusrunden', counter: 'focusRounds', target: g.focusRounds, position: 0 })
-  await createEntity(db.weeklyGoals, { title: 'Erholung', counter: 'recoveryBlocks', target: g.recoveryBlocks, position: 1 })
+  if (!counters.has('focusRounds')) {
+    await createEntity(db.weeklyGoals, { title: 'Fokusrunden', counter: 'focusRounds', target: g.focusRounds, position: 0 })
+  }
+  if (!counters.has('recoveryBlocks')) {
+    await createEntity(db.weeklyGoals, { title: 'Erholung', counter: 'recoveryBlocks', target: g.recoveryBlocks, position: 1 })
+  }
 }
 
 function weekMonday(today: string): string {

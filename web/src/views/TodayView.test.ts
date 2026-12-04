@@ -10,6 +10,28 @@ import { appendEvent, createEntity, newId } from '@/db/repo'
 
 const stubs = { RouterLink: { template: '<a><slot /></a>' }, FocusCard: { template: '<div />' } }
 
+/**
+ * IndexedDB operations need several macrotask turns; one flushPromises is
+ * not enough for the view's onMounted chain.
+ */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+}
+
+/**
+ * Earlier tests leave async writes in flight (the fire-and-forget store
+ * loads of mounted views). Drain them and clear again, so a stale seed
+ * cannot land inside the next test.
+ */
+async function clearTables(): Promise<void> {
+  await Promise.all(db.tables.map((table) => table.clear()))
+  await settle()
+  await Promise.all(db.tables.map((table) => table.clear()))
+}
+
 async function seedHabits(count: number): Promise<void> {
   const habits = useHabitsStore()
   for (let i = 0; i < count; i++) {
@@ -23,7 +45,7 @@ async function seedHabits(count: number): Promise<void> {
 describe('TodayView habit list', () => {
   beforeEach(async () => {
     setActivePinia(createPinia())
-    await Promise.all(db.tables.map((table) => table.clear()))
+    await clearTables()
   })
 
   it('shows at most 5 habits and drops checked ones FIFO', async () => {
@@ -92,10 +114,73 @@ describe('TodayView habit list', () => {
   })
 })
 
+describe('TodayView weekly goal forecast', () => {
+  beforeEach(async () => {
+    setActivePinia(createPinia())
+    await clearTables()
+  })
+
+  it('forecasts what is left for the weekly goals and updates after events', async () => {
+    const wrapper = mount(TodayView, { global: { stubs } })
+    await settle()
+
+    const forecast = () => wrapper.find('section[aria-label="Wochenziel-Prognose"]')
+    // the two seeded default goals are open, so both appear
+    expect(forecast().text()).toContain('Fokusrunden')
+    expect(forecast().text()).toContain('Erholung')
+
+    // a completed focus round reduces the remaining focus rounds by one
+    await appendEvent({
+      id: newId(),
+      at: new Date().toISOString(),
+      type: 'focus_session_completed',
+      sessionId: 's1',
+      kind: 'round15',
+    })
+    const { useProfileStore } = await import('@/stores/profile')
+    await useProfileStore().refresh()
+    await wrapper.vm.$nextTick()
+
+    expect(forecast().text()).toContain('5 von 6 Fokusrunden')
+  })
+
+  it('shows the all-done state when every goal is reached', async () => {
+    const wrapper = mount(TodayView, { global: { stubs } })
+    await settle()
+
+    // reach the defaults: 6 focus rounds and 3 recovery blocks
+    for (let i = 0; i < 6; i++) {
+      await appendEvent({
+        id: newId(),
+        at: new Date().toISOString(),
+        type: 'focus_session_completed',
+        sessionId: `s${i}`,
+        kind: 'round15',
+      })
+    }
+    for (let i = 0; i < 3; i++) {
+      await appendEvent({
+        id: newId(),
+        at: new Date().toISOString(),
+        type: 'schedule_block_completed',
+        blockId: `b${i}`,
+        category: 'recovery',
+      })
+    }
+    const { useProfileStore } = await import('@/stores/profile')
+    await useProfileStore().refresh()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('section[aria-label="Wochenziel-Prognose"]').text()).toContain(
+      'Alle Wochenziele für diese Woche sind geschafft',
+    )
+  })
+})
+
 describe('TodayView guided tour', () => {
   beforeEach(async () => {
     setActivePinia(createPinia())
-    await Promise.all(db.tables.map((table) => table.clear()))
+    await clearTables()
   })
 
   it('the "?" button opens the tour and closing removes it', async () => {
@@ -106,10 +191,10 @@ describe('TodayView guided tour', () => {
     await wrapper.find('button.page-help').trigger('click')
     const tour = wrapper.findComponent({ name: 'FeatureTour' })
     expect(tour.exists()).toBe(true)
-    expect(tour.props('steps')).toHaveLength(5)
+    expect(tour.props('steps')).toHaveLength(6)
 
     // click through all steps
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await tour.find('button.tour__next').trigger('click')
     }
     expect(wrapper.findComponent({ name: 'FeatureTour' }).exists()).toBe(false)

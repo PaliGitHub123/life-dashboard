@@ -20,6 +20,11 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Termine heute"]',
   },
   {
+    title: 'Wochenziele heute',
+    text: 'Diese Rechnung zeigt, was heute übrig ist, um die Wochenziele bis Sonntag zu erreichen. Gezählt werden deine Ereignisse der Woche, die Ziele selbst stellst du in der Woche ein.',
+    selector: 'section[aria-label="Wochenziel-Prognose"]',
+  },
+  {
     title: 'Quests',
     text: 'Deine nächste Aufgabe steht hier. Teile große Aufgaben in kleine Schritte, dann siehst du immer den nächsten offenen.',
     selector: 'section[aria-label="Quests"]',

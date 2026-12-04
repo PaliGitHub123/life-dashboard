@@ -8,7 +8,7 @@ describe('FeatureTour', () => {
   it('shows the first step with counter, skip and next', () => {
     const wrapper = mount(FeatureTour, { props: { steps: TODAY_TOUR_STEPS } })
     expect(wrapper.text()).toContain('Termine')
-    expect(wrapper.text()).toContain('1/5')
+    expect(wrapper.text()).toContain(`1/${TODAY_TOUR_STEPS.length}`)
     expect(wrapper.find('button.button--ghost').text()).toBe('Überspringen')
     expect(wrapper.find('button.tour__next').text()).toBe('Weiter')
   })

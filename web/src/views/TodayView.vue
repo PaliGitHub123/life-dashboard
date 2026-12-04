@@ -6,7 +6,9 @@ import { useQuestsStore } from '@/stores/quests'
 import { useHabitsStore } from '@/stores/habits'
 import { useProfileStore } from '@/stores/profile'
 import { useCompassStore } from '@/stores/compass'
-import { dateKey } from '@/rules/dates'
+import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
+import { addDays, dateKey, weekStart } from '@/rules/dates'
+import { goalForecast, type ForecastItem } from '@/rules/goalForecast'
 import { welcomeBack, questsDueUntil } from '@/rules/compassWelcome'
 import FocusCard from '@/components/FocusCard.vue'
 import PencilIcon from '@/components/PencilIcon.vue'
@@ -19,6 +21,7 @@ const quests = useQuestsStore()
 const habits = useHabitsStore()
 const profile = useProfileStore()
 const compass = useCompassStore()
+const goalsStore = useWeeklyGoalsStore()
 
 const today = dateKey(new Date())
 const todayLong = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -29,6 +32,7 @@ onMounted(() => {
   void habits.load()
   void profile.refresh()
   void compass.load()
+  void goalsStore.load()
 })
 
 // --- welcome back ("Willkommen zurück", Kompass) ---
@@ -71,6 +75,47 @@ async function postponeAllQuests(): Promise<void> {
 }
 
 const todayBlocks = computed(() => schedule.blocksForDate(today))
+
+// --- weekly goal forecast ---
+
+const monday = computed(() => weekStart(today))
+
+const forecast = computed(() => {
+  const first = monday.value
+  const last = addDays(first, 6)
+  const weekEvents = profile.events.filter((event) => {
+    const day = dateKey(event.at)
+    return day >= first && day <= last
+  })
+  const counts: Record<string, number> = {
+    focusRounds: weekEvents.filter(
+      (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
+    ).length,
+    recoveryBlocks: weekEvents.filter(
+      (event) => event.type === 'schedule_block_completed' && event.category === 'recovery',
+    ).length,
+    coupleBlocks: weekEvents.filter(
+      (event) => event.type === 'schedule_block_completed' && event.category === 'couple',
+    ).length,
+    questsCompleted: weekEvents.filter((event) => event.type === 'quest_completed').length,
+  }
+  return goalForecast(
+    today,
+    goalsStore.goals.map((goal) => ({
+      title: goal.title,
+      counter: goal.counter,
+      target: goal.target,
+      done: counts[goal.counter] ?? 0,
+    })),
+  )
+})
+
+function forecastLine(item: ForecastItem): string {
+  if (item.daysLeft === 1) {
+    return `Noch ${item.remaining} von ${item.target} ${item.title}, alle heute.`
+  }
+  return `Noch ${item.remaining} von ${item.target} ${item.title}, ${item.perDay} pro Tag bis Sonntag.`
+}
 
 // --- habits: at most 5 visible, unchecked first ---
 
@@ -188,6 +233,17 @@ async function saveQuest(input: {
       </li>
     </ul>
     <p v-else class="muted">Keine Termine heute — der Tag gehört dir.</p>
+  </section>
+
+  <section class="section" aria-label="Wochenziel-Prognose">
+    <h2>Wochenziele heute</h2>
+    <p v-if="goalsStore.goals.length === 0" class="muted">
+      Keine Wochenziele angelegt. In der Woche kannst du welche festlegen.
+    </p>
+    <ul v-else-if="forecast.items.length > 0" class="forecast-list">
+      <li v-for="item in forecast.items" :key="item.title">{{ forecastLine(item) }}</li>
+    </ul>
+    <p v-else class="muted">Alle Wochenziele für diese Woche sind geschafft.</p>
   </section>
 
   <section class="section" aria-label="Quests">
@@ -313,6 +369,25 @@ async function saveQuest(input: {
 .block-list {
   display: flex;
   flex-direction: column;
+}
+
+/* ---------- weekly goal forecast ---------- */
+
+.forecast-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.forecast-list li {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: 1px dotted var(--line);
+  min-height: 44px;
+}
+
+.forecast-list li:last-child {
+  border-bottom: none;
 }
 
 .row {
