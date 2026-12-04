@@ -12,8 +12,7 @@
   "levelBase": 100,
   "weeklyGoals": {
     "focusRounds": 6,
-    "recoveryBlocks": 3,
-    "coupleBlocks": 2
+    "recoveryBlocks": 3
   },
   "focus": {
     "defaultMode": "15/5",

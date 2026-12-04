@@ -157,7 +157,7 @@ Einen Brief an das spätere Ich gibt es **nicht**.
 
 - Level n braucht insgesamt `100 * n * (n + 1) / 2` XP (Level 1 ab 100, Level 2 ab 300, ...).
 - 1 Münze pro 10 XP.
-- Wochenziele zum Start: 6 Fokusrunden, 3 Erholungsblöcke, 2 Termine zu zweit. Sie werden beim ersten Start als Entität `WeeklyGoal` angelegt und sind in der Woche-Ansicht editierbar (Zielwert, Titel, Zählertyp, neue Ziele, Löschen). Der Fortschritt wird immer aus dem Event-Log der Woche berechnet, nichts davon gespeichert.
+- Wochenziele zum Start: 6 Fokusrunden, 3 Erholungsblöcke. Sie werden beim ersten Start als Entität `WeeklyGoal` angelegt und sind in der Woche-Ansicht editierbar (Zielwert, Titel, Zählertyp, neue Ziele, Löschen). Der Fortschritt wird immer aus dem Event-Log der Woche berechnet, nichts davon gespeichert.
 
 ## Datenmodell
 Jede Entität hat `id` (UUID), `createdAt`, `updatedAt`, `deletedAt` (null, solange nicht gelöscht).

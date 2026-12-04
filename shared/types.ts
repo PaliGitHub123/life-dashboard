@@ -175,7 +175,6 @@ export interface AppConfig {
   weeklyGoals: {
     focusRounds: number
     recoveryBlocks: number
-    coupleBlocks: number
   }
   focus: {
     defaultMode: FocusModeId

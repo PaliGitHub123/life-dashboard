@@ -59,11 +59,10 @@
         "levelBase": { "type": "number", "exclusiveMinimum": 0 },
         "weeklyGoals": {
           "type": "object",
-          "required": ["focusRounds", "recoveryBlocks", "coupleBlocks"],
+          "required": ["focusRounds", "recoveryBlocks"],
           "properties": {
             "focusRounds": { "type": "integer", "minimum": 0 },
-            "recoveryBlocks": { "type": "integer", "minimum": 0 },
-            "coupleBlocks": { "type": "integer", "minimum": 0 }
+            "recoveryBlocks": { "type": "integer", "minimum": 0 }
           }
         },
         "focus": {

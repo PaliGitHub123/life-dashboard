@@ -71,7 +71,6 @@ export async function seedWeeklyGoalsIfEmpty(): Promise<void> {
   const g = defaultConfig.weeklyGoals
   await createEntity(db.weeklyGoals, { title: 'Fokusrunden', counter: 'focusRounds', target: g.focusRounds, position: 0 })
   await createEntity(db.weeklyGoals, { title: 'Erholung', counter: 'recoveryBlocks', target: g.recoveryBlocks, position: 1 })
-  await createEntity(db.weeklyGoals, { title: 'Zu zweit', counter: 'coupleBlocks', target: g.coupleBlocks, position: 2 })
 }
 
 function weekMonday(today: string): string {
