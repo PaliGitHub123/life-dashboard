@@ -8,33 +8,175 @@ export interface TourStep {
 }
 
 /**
- * The guided tour on the Today page ("?" button). Kept short and sober:
- * one thing per step, no moralizing.
+ * Guided tours, one per page. Texts follow the app voice: Du-Form, kurz,
+ * nüchtern. Each sentence carries a fact; no staging, no dashes, no
+ * decorative emphasis.
  */
+
 export const TODAY_TOUR_STEPS: TourStep[] = [
   {
     title: 'Termine',
-    text: 'Deine Termine des Tages: Uni, Job und eingeplante Zeit. Erholung und Zeit zu zweit kannst du hier abhaken.',
+    text: 'Hier stehen deine Termine für heute. Erholung und Zeit zu zweit kannst du abhaken, wenn sie stattgefunden haben.',
     selector: 'section[aria-label="Termine heute"]',
   },
   {
     title: 'Quests',
-    text: 'Deine nächste Aufgabe steht hier. Große Aufgaben kannst du in kleine Schritte teilen — der nächste Schritt wird angezeigt.',
+    text: 'Deine nächste Aufgabe steht hier. Teile große Aufgaben in kleine Schritte, dann siehst du immer den nächsten offenen.',
     selector: 'section[aria-label="Quests"]',
   },
   {
     title: 'Fokus',
-    text: 'Der Fokus-Timer: 15/5 oder 25/5, und schon 5 Minuten zählen. Abgelenkt? Notiere es auf dem Ablenkungszettel — Abschweifen gibt keinen Punktabzug.',
+    text: 'Der Fokus-Timer läuft 15 oder 25 Minuten mit einer Pause danach. Schon 5 Minuten zählen. Wenn dich etwas ablenkt, schreib es auf den Ablenkungszettel. Punktabzüge gibt es hier nicht.',
     selector: 'section[aria-label="Fokus"]',
   },
   {
     title: 'Habits',
-    text: 'Deine Routinen für heute. Abhaken gibt XP und wächst den Streak. Ein Joker pro Woche rettet den Streak, freie Tage brechen ihn nicht.',
+    text: 'Deine Routinen für heute. Abhaken bringt XP und hält den Streak am Laufen. Freie Tage brechen nichts, und fehlt ein geplanter Tag, rettet ein Joker (einer pro Woche) den Streak.',
     selector: 'section[aria-label="Habits heute"]',
   },
   {
     title: 'Das war’s',
-    text: 'Diesen Rundgang kannst du jederzeit mit dem „?“ oben rechts wieder starten. Wenn der Faden mal reißt, hilft dir der Kompass im Profil.',
-    selector: '.today-help',
+    text: 'Das war der Rundgang. Über das „?“ oben rechts startest du ihn jederzeit wieder. Im Profil liegt außerdem der Kompass, falls der Faden mal reißt.',
+    selector: '.page-help',
+  },
+]
+
+export const QUESTS_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Kategorien',
+    text: 'Kategorien sortieren deine Quests, zum Beispiel Uni oder Job. Eigene kannst du hier anlegen und löschen.',
+    selector: 'section[aria-label="Quest-Kategorien verwalten"]',
+  },
+  {
+    title: 'Neue Quest',
+    text: 'Schreib den Titel konkret: Übungsblatt 3, Aufgabe 1 statt nur Lernen. Die Größe bestimmt die XP, Datum und Kategorie kannst du optional dazunehmen.',
+    selector: 'section[aria-label="Neue Quest"]',
+  },
+  {
+    title: 'Deine Quests',
+    text: 'Alle Quests nach Kategorie sortiert. Klappe eine auf, um Schritte zu ergänzen und einzeln abzuhaken. Abschließen gibt dir die XP der Quest.',
+    selector: 'section[aria-label="Quests nach Kategorie"]',
+  },
+  {
+    title: 'Das war’s',
+    text: 'Der Rundgang lässt sich über das „?“ oben rechts jederzeit wieder starten.',
+    selector: '.page-help',
+  },
+]
+
+export const WEEK_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Woche blättern',
+    text: 'Mit ‹ und › gehst du eine Woche vor oder zurück, das + legt einen neuen Termin an. Termine können sich wöchentlich oder alle zwei Wochen wiederholen.',
+    selector: '.week-head',
+  },
+  {
+    title: 'Wochenziele',
+    text: 'Deine Ziele für diese Woche mit Fortschritt: Fokusrunden, Erholungsblöcke und Zeit zu zweit.',
+    selector: 'div[aria-label="Wochenziele"]',
+  },
+  {
+    title: 'Kalender',
+    text: 'Deine Woche im Überblick. Erholung und Zeit zu zweit kannst du abhaken, wenn sie stattgefunden haben. Job-Schichten, die nur ein Vorschlag sind, bestätigst du direkt im Termin.',
+    selector: 'div[aria-label="Wochenkalender"]',
+  },
+  {
+    title: 'Das war’s',
+    text: 'Der Rundgang lässt sich über das „?“ oben rechts jederzeit wieder starten.',
+    selector: '.page-help',
+  },
+]
+
+export const PROFILE_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Kompass',
+    text: 'Der Kompass sammelt dein Warum, deine Wegmarken und Spaßaufgaben. Er ist der Ort, an dem du den Faden wiederfindest, wenn die Motivation fehlt.',
+    selector: 'section[aria-label="Kompass"]',
+  },
+  {
+    title: 'Level und Münzen',
+    text: 'Fokusrunden, Quests und abgehakte Habits bringen XP. XP bestimmen dein Level, und alle 10 XP gibt es eine Münze.',
+    selector: 'section[aria-label="Level und Münzen"]',
+  },
+  {
+    title: 'Belohnungen',
+    text: 'Lege dir selbst Belohnungen fest und löse sie mit Münzen ein. Name und Preis legst du fest, eingelöste bleiben sichtbar.',
+    selector: 'section[aria-label="Belohnungen"]',
+  },
+  {
+    title: 'Habits',
+    text: 'Neue Routinen legst du hier an: feste Wochentage oder ein Wochenziel wie 4 von 7.',
+    selector: 'section[aria-label="Habits verwalten"]',
+  },
+  {
+    title: 'Fokus-Routine',
+    text: 'Deine persönliche Checkliste vor jeder Fokusrunde. Was hier steht, erscheint vor dem Start.',
+    selector: 'section[aria-label="Fokus-Erinnerungen bearbeiten"]',
+  },
+  {
+    title: 'Backup',
+    text: 'Export sichert alle Daten als JSON-Datei, Import lädt sie zurück. Die Daten liegen nur auf diesem Gerät, also zieh ein Backup gelegentlich durch.',
+    selector: 'section[aria-label="Backup"]',
+  },
+  {
+    title: 'Das war’s',
+    text: 'Der Rundgang lässt sich über das „?“ oben rechts jederzeit wieder starten.',
+    selector: '.page-help',
+  },
+]
+
+export const COMPASS_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Mein Warum',
+    text: 'Drei Fragen, die du beantwortest, solange du motiviert bist: Warum du studierst, was du erreichen willst und was dich früher daran begeistert hat. Alles jederzeit änderbar.',
+    selector: 'section[aria-label="Mein Warum"]',
+  },
+  {
+    title: 'Das habe ich schon geschafft',
+    text: 'Fokuszeit, erledigte Quests und längste Serie, gerechnet aus deinem Event-Log. Nichts davon wird gespeichert, die App rechnet bei jedem Öffnen neu.',
+    selector: 'section[aria-label="Das habe ich schon geschafft"]',
+  },
+  {
+    title: 'Wegmarken',
+    text: 'Etappen mit Datum, zum Beispiel Semester, Prüfungen oder ein Wunschziel. Die nächste Wegmarke wird hervorgehoben und zeigt die Tage bis dahin.',
+    selector: 'section[aria-label="Wegmarken"]',
+  },
+  {
+    title: 'Kleiner Neustart',
+    text: 'Sammle Spaßaufgaben und starte per Knopfdruck eine zufällige davon. 15 Minuten Fokus, keine Pflicht, die normalen XP gibt es trotzdem.',
+    selector: 'section[aria-label="Kleiner Neustart"]',
+  },
+  {
+    title: 'Noch ein Wort',
+    text: 'Unten weist die App auf die psychologische Studienberatung hin, falls die fehlende Motivation über Wochen anhält. Sie ist meist kostenlos.',
+    selector: 'section[aria-label="Beratungshinweis"]',
+  },
+  {
+    title: 'Das war’s',
+    text: 'Der Rundgang lässt sich über das „?“ oben rechts jederzeit wieder starten.',
+    selector: '.page-help',
+  },
+]
+
+export const COMPASS_LOST_TOUR_STEPS: TourStep[] = [
+  {
+    title: 'Mein Warum',
+    text: 'Deine Antworten, nur zum Lesen. Ändern kannst du sie im Kompass.',
+    selector: 'section[aria-label="Mein Warum"]',
+  },
+  {
+    title: 'Das habe ich schon geschafft',
+    text: 'Fokuszeit, erledigte Quests und längste Serie. Jede Zahl stammt aus deinem Event-Log.',
+    selector: 'section[aria-label="Das habe ich schon geschafft"]',
+  },
+  {
+    title: 'Nächste Wegmarke',
+    text: 'Der nächste Termin auf deiner Route, mit den Tagen bis dahin.',
+    selector: 'section[aria-label="Nächste Wegmarke"]',
+  },
+  {
+    title: 'Kleiner Neustart',
+    text: 'Wenn du magst: 15 Minuten mit einer zufälligen Spaßaufgabe. Keine Pflicht, normale XP gibt es trotzdem.',
+    selector: 'section[aria-label="Kleiner Neustart"]',
   },
 ]

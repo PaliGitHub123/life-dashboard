@@ -90,6 +90,7 @@ describe('TodayView habit list', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Noch keine Habits angelegt')
   })
+})
 
 describe('TodayView guided tour', () => {
   beforeEach(async () => {
@@ -102,7 +103,7 @@ describe('TodayView guided tour', () => {
     await flushPromises()
 
     expect(wrapper.findComponent({ name: 'FeatureTour' }).exists()).toBe(false)
-    await wrapper.find('button.today-help').trigger('click')
+    await wrapper.find('button.page-help').trigger('click')
     const tour = wrapper.findComponent({ name: 'FeatureTour' })
     expect(tour.exists()).toBe(true)
     expect(tour.props('steps')).toHaveLength(5)
@@ -113,5 +114,4 @@ describe('TodayView guided tour', () => {
     }
     expect(wrapper.findComponent({ name: 'FeatureTour' }).exists()).toBe(false)
   })
-})
 })

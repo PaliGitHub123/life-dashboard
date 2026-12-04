@@ -6,9 +6,14 @@ import { useHabitsStore } from '@/stores/habits'
 import { db } from '@/db/database'
 import { compassStats, type CompassStats } from '@/rules/compassStats'
 import { dateKey } from '@/rules/dates'
+import FeatureTour from '@/components/FeatureTour.vue'
+import { COMPASS_TOUR_STEPS } from '@/config/tour'
 
 const compass = useCompassStore()
 const habits = useHabitsStore()
+
+// --- guided tour ("?" button) ---
+const tourOpen = ref(false)
 
 onMounted(() => {
   void init()
@@ -141,7 +146,18 @@ async function removeFunTask(task: FunTask): Promise<void> {
 </script>
 
 <template>
-  <h1>Kompass</h1>
+  <FeatureTour v-if="tourOpen" :steps="COMPASS_TOUR_STEPS" @close="tourOpen = false" />
+  <div class="page-head">
+    <h1>Kompass</h1>
+    <button
+      class="page-help"
+      aria-label="Hilfe: Rundgang starten"
+      title="Rundgang starten"
+      @click="tourOpen = true"
+    >
+      ?
+    </button>
+  </div>
 
   <section class="section" aria-label="Mein Warum">
     <h2>Mein Warum</h2>

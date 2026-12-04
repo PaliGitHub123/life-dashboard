@@ -5,9 +5,14 @@ import { useScheduleStore } from '@/stores/schedule'
 import { useProfileStore } from '@/stores/profile'
 import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
 import PencilIcon from '@/components/PencilIcon.vue'
+import FeatureTour from '@/components/FeatureTour.vue'
+import { WEEK_TOUR_STEPS } from '@/config/tour'
 
 const schedule = useScheduleStore()
 const profile = useProfileStore()
+
+// --- guided tour ("?" button) ---
+const tourOpen = ref(false)
 
 onMounted(async () => {
   await schedule.load()
@@ -267,9 +272,18 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
 </script>
 
 <template>
+  <FeatureTour v-if="tourOpen" :steps="WEEK_TOUR_STEPS" @close="tourOpen = false" />
   <div class="week-head">
     <h1>Woche <span class="week-head__range">{{ weekLabel }}</span></h1>
     <div class="week-head__nav">
+      <button
+        class="page-help"
+        aria-label="Hilfe: Rundgang starten"
+        title="Rundgang starten"
+        @click="tourOpen = true"
+      >
+        ?
+      </button>
       <button class="button button--ghost" aria-label="Vorherige Woche" @click="shiftWeek(-1)">‹</button>
       <button class="button button--ghost" :disabled="weekOffset === 0" @click="weekOffset = 0">Heute</button>
       <button class="button button--ghost" aria-label="Nächste Woche" @click="shiftWeek(1)">›</button>

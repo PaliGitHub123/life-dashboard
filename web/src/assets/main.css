@@ -455,3 +455,37 @@ ul {
     animation-duration: 2s !important;
   }
 }
+
+/* ---------- page head with help button ---------- */
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.page-help {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.page-help:hover {
+  background: rgba(19, 19, 17, 0.06);
+  color: var(--red);
+}
+
+.page-help:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
