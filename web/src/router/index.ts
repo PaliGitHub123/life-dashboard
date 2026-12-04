@@ -26,6 +26,11 @@ const routes = [
     name: 'compass',
     component: () => import('@/views/CompassView.vue'),
   },
+  {
+    path: '/compass/lost',
+    name: 'compass-lost',
+    component: () => import('@/views/CompassLostView.vue'),
+  },
 ]
 
 export default createRouter({

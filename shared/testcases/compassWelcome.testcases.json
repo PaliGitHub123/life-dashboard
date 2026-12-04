@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "name": "empty event log: no welcome back",
+      "today": "2025-12-05",
+      "events": [],
+      "expected": { "showWelcome": false, "daysSinceLastEvent": 0 }
+    },
+    {
+      "name": "event today: no welcome back",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "quest_completed", "questId": "q1", "size": "small", "at": "2025-12-05T10:00:00" }
+      ],
+      "expected": { "showWelcome": false, "daysSinceLastEvent": 0 }
+    },
+    {
+      "name": "event yesterday: no welcome back",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-04T21:30:00" }
+      ],
+      "expected": { "showWelcome": false, "daysSinceLastEvent": 1 }
+    },
+    {
+      "name": "event 2 days ago: no welcome back",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "round15", "at": "2025-12-03T09:00:00" }
+      ],
+      "expected": { "showWelcome": false, "daysSinceLastEvent": 2 }
+    },
+    {
+      "name": "event 3 days ago: welcome back",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "quest_completed", "questId": "q1", "size": "medium", "at": "2025-12-02T18:00:00" }
+      ],
+      "expected": { "showWelcome": true, "daysSinceLastEvent": 3 }
+    },
+    {
+      "name": "event 10 days ago: welcome back",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "focus_session_completed", "sessionId": "s1", "kind": "mini", "at": "2025-11-25T08:00:00" }
+      ],
+      "expected": { "showWelcome": true, "daysSinceLastEvent": 10 }
+    },
+    {
+      "name": "several events: only the most recent one counts",
+      "today": "2025-12-05",
+      "events": [
+        { "type": "quest_completed", "questId": "q1", "size": "small", "at": "2025-12-01T12:00:00" },
+        { "type": "habit_checked", "habitId": "h1", "at": "2025-12-04T20:00:00" }
+      ],
+      "expected": { "showWelcome": false, "daysSinceLastEvent": 1 }
+    }
+  ],
+  "questCases": [
+    {
+      "name": "no quests: nothing to postpone",
+      "today": "2025-12-05",
+      "quests": [],
+      "expected": []
+    },
+    {
+      "name": "only open quests with a due date today or earlier are postponed",
+      "today": "2025-12-05",
+      "quests": [
+        { "id": "q-overdue", "title": "Überfällig", "size": "small", "dueDate": "2025-12-03", "completedAt": null },
+        { "id": "q-today", "title": "Heute fällig", "size": "medium", "dueDate": "2025-12-05", "completedAt": null },
+        { "id": "q-future", "title": "Später fällig", "size": "large", "dueDate": "2025-12-08", "completedAt": null },
+        { "id": "q-undated", "title": "Ohne Datum", "size": "small", "dueDate": null, "completedAt": null },
+        { "id": "q-done", "title": "Erledigt", "size": "small", "dueDate": "2025-12-01", "completedAt": "2025-12-01T10:00:00" }
+      ],
+      "expected": ["q-overdue", "q-today"]
+    },
+    {
+      "name": "all quests undated or done: nothing to postpone",
+      "today": "2025-12-05",
+      "quests": [
+        { "id": "q-undated", "title": "Ohne Datum", "size": "small", "dueDate": null, "completedAt": null },
+        { "id": "q-done", "title": "Erledigt", "size": "medium", "dueDate": "2025-12-02", "completedAt": "2025-12-02T10:00:00" }
+      ],
+      "expected": []
+    }
+  ]
+}
