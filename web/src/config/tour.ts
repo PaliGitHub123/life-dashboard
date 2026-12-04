@@ -95,7 +95,7 @@ export const WEEK_TOUR_STEPS: TourStep[] = [
 export const PROFILE_TOUR_STEPS: TourStep[] = [
   {
     title: 'Kompass',
-    text: 'Der Kompass sammelt dein Warum, deine Wegmarken und Spaßaufgaben. Er ist der Ort, an dem du den Faden wiederfindest, wenn die Motivation fehlt.',
+    text: 'Der Kompass sammelt dein Warum, deine Zwischenziele und Spaßaufgaben. Er ist der Ort, an dem du den Faden wiederfindest, wenn die Motivation fehlt.',
     selector: 'section[aria-label="Kompass"]',
   },
   {
@@ -142,9 +142,9 @@ export const COMPASS_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Das habe ich schon geschafft"]',
   },
   {
-    title: 'Wegmarken',
-    text: 'Etappen mit Datum, zum Beispiel Semester, Prüfungen oder ein Wunschziel. Die nächste Wegmarke wird hervorgehoben und zeigt die Tage bis dahin.',
-    selector: 'section[aria-label="Wegmarken"]',
+    title: 'Zwischenziele',
+    text: 'Etappen mit Datum, zum Beispiel Semester, Prüfungen oder ein Wunschziel. Das nächste Zwischenziel wird hervorgehoben und zeigt die Tage bis dahin. Über den Stift lässt sich ein Zwischenziel ändern, das × löscht es.',
+    selector: 'section[aria-label="Zwischenziele"]',
   },
   {
     title: 'Kleiner Neustart',
@@ -175,9 +175,9 @@ export const COMPASS_LOST_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Das habe ich schon geschafft"]',
   },
   {
-    title: 'Nächste Wegmarke',
+    title: 'Nächstes Zwischenziel',
     text: 'Der nächste Termin auf deiner Route, mit den Tagen bis dahin.',
-    selector: 'section[aria-label="Nächste Wegmarke"]',
+    selector: 'section[aria-label="Nächstes Zwischenziel"]',
   },
   {
     title: 'Kleiner Neustart',

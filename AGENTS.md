@@ -126,11 +126,11 @@ Einen Brief an das spätere Ich gibt es **nicht**.
 **Bestandteile**
 1. **Mein Warum:** drei freie Textfelder: "Warum studiere ich Informatik?", "Was will ich damit erreichen?", "Was hat mich früher daran begeistert?". Jederzeit änderbar. Entität `CompassEntry`, pro Person genau eine.
 2. **Das habe ich schon geschafft:** berechnete Zahlen aus dem Event-Log: Fokusstunden gesamt, erledigte Quests, längste Streak, Tage seit dem ersten Eintrag. Nie gespeichert. Leerzustand: freundlicher Text ("Es geht los, sobald du die erste Runde machst.").
-3. **Wegmarken:** Etappen wie Semester, Prüfung, Job, Wunschziel. Entität `Milestone` mit `title`, `date`, `kind` (`semester`, `exam`, `job`, `goal`) und `doneAt`. Anzeige als schlichte, chronologische Liste, die nächste Wegmarke hervorgehoben, mit Tagen bis zum Termin.
+3. **Zwischenziele (früher "Wegmarken"):** Etappen wie Semester, Prüfung, Job, Wunschziel. Entität `Milestone` mit `title`, `date`, `kind` (`semester`, `exam`, `job`, `goal`) und `doneAt`. Anzeige als schlichte, chronologische Liste, das nächste Zwischenziel hervorgehoben, mit Tagen bis zum Termin. Nach dem Anlegen editierbar (Titel, Datum, Art) über den Stift in der Liste.
 4. **Kleiner Neustart:** Man pflegt eine Liste von Spaßaufgaben (`FunTask`, z. B. "Mit einer kleinen Idee spielen"). Der Button wählt zufällig eine und startet eine 15-Minuten-Fokusrunde, ohne Pflicht. Die Runde gibt die normalen XP. Ist die Liste leer, wird zum Anlegen aufgefordert.
 5. **Willkommen zurück:** Gab es seit mindestens 3 Tagen kein Ereignis, zeigt Heute beim Öffnen einen freundlichen Hinweis mit dem Button "Kleiner Neustart". Keine Rückstandsliste, überfällige Quests werden nicht rot markiert, optional "Alle auf später verschieben". Die Streak-Regeln bleiben unverändert, aber Pausen werden nicht als Verlust formuliert, "Längste Serie" bleibt sichtbar.
 
-**Die Ansicht "Ich habe den Faden verloren"** zeigt nur lesend: Mein Warum, Das habe ich schon geschafft, die nächste Wegmarke und den Button "Kleiner Neustart". Eingaben sind dort nicht nötig.
+**Die Ansicht "Ich habe den Faden verloren"** zeigt nur lesend: Mein Warum, Das habe ich schon geschafft, das nächste Zwischenziel und den Button "Kleiner Neustart". Eingaben sind dort nicht nötig.
 
 **Weitere Hinweise**
 - Beim ersten Öffnen des Profils ein einmaliger, überspringbarer Hinweis: "Schreib dein Warum auf, solange du motiviert bist."
