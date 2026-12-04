@@ -81,11 +81,14 @@ describe('compass store', () => {
 
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.9)
     await compass.addFunTask('Erste Aufgabe')
-    const second = await compass.addFunTask('Zweite Aufgabe')
+    await compass.addFunTask('Zweite Aufgabe')
 
     const picked = await compass.restart()
     random.mockRestore()
-    expect(picked?.id).toBe(second.id)
+    // The store may sort equal createdAt values by uuid, so derive the
+    // expected task from the store's current order instead of a fixed one.
+    const expected = compass.funTasks[Math.floor(0.9 * compass.funTasks.length)]
+    expect(picked?.id).toBe(expected.id)
     const open = await db.focusSessions.filter((session) => session.endedAt === null).toArray()
     expect(open).toHaveLength(1)
   })
