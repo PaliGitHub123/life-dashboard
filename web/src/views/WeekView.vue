@@ -887,4 +887,48 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
     font-size: 12px;
   }
 }
+
+/* Landscape phones: the 7 week columns are very narrow, so stack the
+   event content vertically and shrink the action buttons. */
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .week-head {
+    align-items: center;
+  }
+
+  .week-head__nav .button {
+    min-height: 32px;
+    padding: 2px 8px;
+  }
+
+  .event {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 2px 4px;
+  }
+
+  .event__title {
+    white-space: normal;
+  }
+
+  .event__actions {
+    justify-content: flex-end;
+  }
+
+  .event__action {
+    min-height: 16px;
+    min-width: 16px;
+    padding: 1px;
+  }
+
+  .event__action :deep(svg) {
+    width: 10px;
+    height: 10px;
+  }
+
+  .event__check input {
+    width: 12px;
+    height: 12px;
+  }
+}
 </style>
