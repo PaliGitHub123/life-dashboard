@@ -20,7 +20,7 @@ Diese Datei ist die gemeinsame Absprache für alle Agents, egal welches Tool
 | C | Pinia-Store `web/src/stores/compass.ts` (CompassEntry pro Feld speicherbar, Milestones/FunTasks CRUD, "Kleiner Neustart"-Aktion). Muster: `stores/quests.ts`, `stores/habits.ts`, `db/repo.ts`. | **fertig (0320430, über Merge 44becc5 auf main)** | `web/src/stores/compass.ts`, `web/src/stores/compass.test.ts` |
 | D | Kompass-Ansicht `/compass` (`CompassView.vue`) mit Mein Warum, Statistik, Wegmarken, FunTasks + Neustart-Button, Beratungshinweis; ProfileView-Einstieg + einmaliger Hinweis (Setting `compassHintSeen`). | **in Arbeit (Mistral Vibe, 2026-12-04, Branch `kompass-track-d`)** | `web/src/views/CompassView.vue`, `web/src/router/index.ts`, `web/src/views/ProfileView.vue` |
 | E | Nur-Lesen-Ansicht `/compass/lost` ("Ich habe den Faden verloren"). | offen | `web/src/views/CompassLostView.vue`, `web/src/router/index.ts` |
-| F | "Willkommen zurück" auf Heute (kein Event seit 3 Tagen) mit "Kleiner Neustart" und "Alle auf später verschieben" (ohne XP-Abzug, keine roten Rückstände). | **in Arbeit (Mistral Vibe, 2026-12-04, Branch `kompass-track-f`)** | `web/src/views/TodayView.vue`, `web/src/rules/compassWelcome*` |
+| F | "Willkommen zurück" auf Heute (kein Event seit 3 Tagen) mit "Kleiner Neustart" und "Alle auf später verschieben" (ohne XP-Abzug, keine roten Rückstände). | offen | `web/src/views/TodayView.vue`, `web/src/rules/compassWelcome*` |
 | G | Abschlussverifikation: alle Tests, Build, Export-Import-Rundtrip, mobile Layout (44 px Touch-Ziele, 360 px ohne horizontales Scrollen). | offen | keine eigenen, nur Prüfungen |
 
 ## Reihenfolge
