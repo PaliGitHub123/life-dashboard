@@ -21,6 +21,11 @@ const routes = [
     name: 'profile',
     component: () => import('@/views/ProfileView.vue'),
   },
+  {
+    path: '/compass/lost',
+    name: 'compass-lost',
+    component: () => import('@/views/CompassLostView.vue'),
+  },
 ]
 
 export default createRouter({
