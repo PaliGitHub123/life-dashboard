@@ -90,4 +90,28 @@ describe('TodayView habit list', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('Noch keine Habits angelegt')
   })
+
+describe('TodayView guided tour', () => {
+  beforeEach(async () => {
+    setActivePinia(createPinia())
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('the "?" button opens the tour and closing removes it', async () => {
+    const wrapper = mount(TodayView, { global: { stubs } })
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'FeatureTour' }).exists()).toBe(false)
+    await wrapper.find('button.today-help').trigger('click')
+    const tour = wrapper.findComponent({ name: 'FeatureTour' })
+    expect(tour.exists()).toBe(true)
+    expect(tour.props('steps')).toHaveLength(5)
+
+    // click through all steps
+    for (let i = 0; i < 5; i++) {
+      await tour.find('button.tour__next').trigger('click')
+    }
+    expect(wrapper.findComponent({ name: 'FeatureTour' }).exists()).toBe(false)
+  })
+})
 })
