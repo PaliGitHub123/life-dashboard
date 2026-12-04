@@ -1,9 +1,12 @@
 import Dexie, { type Table } from 'dexie'
 import type {
   AppEvent,
+  CompassEntry,
   DistractionNote,
   FocusSession,
+  FunTask,
   Habit,
+  Milestone,
   Quest,
   QuestCategory,
   QuestStep,
@@ -27,6 +30,9 @@ export class LifeDashboardDb extends Dexie {
   rewards!: Table<Reward, string>
   events!: Table<AppEvent, string>
   settings!: Table<SettingEntry, string>
+  compassEntries!: Table<CompassEntry, string>
+  milestones!: Table<Milestone, string>
+  funTasks!: Table<FunTask, string>
 
   constructor() {
     super('life-dashboard')
@@ -56,6 +62,21 @@ export class LifeDashboardDb extends Dexie {
       await transaction.table('quests').toCollection().modify((quest: Quest) => {
         if (quest.categoryId === undefined) quest.categoryId = null
       })
+    })
+    this.version(3).stores({
+      quests: 'id, dueDate, completedAt, deletedAt, categoryId',
+      questCategories: 'id, deletedAt',
+      questSteps: 'id, questId, done, deletedAt',
+      habits: 'id, deletedAt',
+      focusSessions: 'id, startedAt, deletedAt',
+      distractionNotes: 'id, sessionId, resolved, deletedAt',
+      scheduleBlocks: 'id, date, category, deletedAt',
+      rewards: 'id, deletedAt',
+      events: 'id, at, type',
+      settings: 'key',
+      compassEntries: 'id, deletedAt',
+      milestones: 'id, date, deletedAt',
+      funTasks: 'id, deletedAt',
     })
   }
 }

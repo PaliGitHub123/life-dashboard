@@ -3,7 +3,7 @@
  * Shared between the web app and (later) the Swift port.
  */
 
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 /** Every entity supports soft delete via deletedAt for the later sync. */
 export interface BaseEntity {
@@ -95,6 +95,32 @@ export interface Reward extends BaseEntity {
   redeemedAt: string | null
 }
 
+/**
+ * The compass ("Mein Warum"). Exactly one entry per person; each of the three
+ * fields is editable on its own so a later field-level sync merge can pick
+ * the newer change per field.
+ */
+export interface CompassEntry extends BaseEntity {
+  whyStudy: string
+  wantToReach: string
+  whatExcited: string
+}
+
+export type MilestoneKind = 'semester' | 'exam' | 'job' | 'goal'
+
+export interface Milestone extends BaseEntity {
+  title: string
+  /** YYYY-MM-DD */
+  date: string
+  kind: MilestoneKind
+  /** ISO timestamp once reached, null before */
+  doneAt: string | null
+}
+
+export interface FunTask extends BaseEntity {
+  title: string
+}
+
 /** Events are append-only; XP, coins and streaks are derived from them. */
 export type AppEvent =
   | { id: string; at: string; type: 'focus_session_completed'; sessionId: string; kind: FocusKind }
@@ -159,4 +185,8 @@ export interface ExportFile {
   focusReminders?: string[]
   /** Optional for schema v1 backups created before quest categories existed. */
   questCategories?: QuestCategory[]
+  /** Optional for schema v1/v2 backups created before the compass existed. */
+  compassEntries?: CompassEntry[]
+  milestones?: Milestone[]
+  funTasks?: FunTask[]
 }

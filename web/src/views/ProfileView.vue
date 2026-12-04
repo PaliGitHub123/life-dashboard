@@ -327,7 +327,7 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
   <section class="section" aria-label="Backup">
     <h2>Backup</h2>
     <p class="faint backup-hint">
-      Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 1). Import ersetzt die
+      Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 3). Import ersetzt die
       aktuellen Daten.
     </p>
     <div class="backup-actions">
