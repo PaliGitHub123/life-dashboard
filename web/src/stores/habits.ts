@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { AppEvent, Habit } from '@shared/types'
 import { db } from '@/db/database'
-import { appendEvent, createEntity, newId, notDeleted, softDelete } from '@/db/repo'
+import { appendEvent, createEntity, newId, notDeleted, softDelete, updateEntity } from '@/db/repo'
 import { dateKey, isoWeekId } from '@/rules/dates'
 import { habitStreak } from '@/rules/streaks'
 import { useProfileStore } from './profile'
@@ -59,6 +59,15 @@ export const useHabitsStore = defineStore('habits', () => {
     await load()
   }
 
+  /** Updating name, type, weekdays or target keeps id, streak and events. */
+  async function updateHabit(
+    habit: Habit,
+    input: { name: string; type: Habit['type']; weekdays: number[]; targetPerWeek: number },
+  ): Promise<void> {
+    await updateEntity(db.habits, habit.id, input)
+    await load()
+  }
+
   async function deleteHabit(habit: Habit): Promise<void> {
     await softDelete(db.habits, habit.id)
     await load()
@@ -92,6 +101,7 @@ export const useHabitsStore = defineStore('habits', () => {
     streakFor,
     jokersUsedThisWeek,
     addHabit,
+    updateHabit,
     deleteHabit,
     checkHabit,
     useJoker,    weekdayLabel,

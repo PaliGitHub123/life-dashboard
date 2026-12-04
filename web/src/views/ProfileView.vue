@@ -11,6 +11,8 @@ import { getSetting, setSetting } from '@/db/seed'
 import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
 import { SCHEMA_VERSION } from '@shared/types'
 import FeatureTour from '@/components/FeatureTour.vue'
+import PencilIcon from '@/components/PencilIcon.vue'
+import HabitEditModal from '@/components/HabitEditModal.vue'
 import { PROFILE_TOUR_STEPS } from '@/config/tour'
 import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
 
@@ -93,6 +95,19 @@ const habitType = ref<Habit['type']>('weekdays')
 const habitWeekdays = ref<number[]>([1, 3, 5])
 const habitTarget = ref(4)
 const newReminder = ref('')
+
+const editingHabit = ref<Habit | null>(null)
+
+async function saveHabit(input: {
+  name: string
+  type: Habit['type']
+  weekdays: number[]
+  targetPerWeek: number
+}): Promise<void> {
+  if (editingHabit.value === null) return
+  await habits.updateHabit(editingHabit.value, input)
+  editingHabit.value = null
+}
 
 // Display order Monday first; stored value is 0=Sunday..6=Saturday.
 const weekdayChoices = [
@@ -198,6 +213,12 @@ async function onImportFile(event: Event): Promise<void> {
 </script>
 
 <template>
+  <HabitEditModal
+    v-if="editingHabit"
+    :habit="editingHabit"
+    @save="saveHabit"
+    @close="editingHabit = null"
+  />
   <FeatureTour v-if="tourOpen" :steps="PROFILE_TOUR_STEPS" @close="tourOpen = false" />
   <div class="page-head">
     <h1>Profil</h1>
@@ -219,7 +240,7 @@ async function onImportFile(event: Event): Promise<void> {
     <RouterLink class="button compass-lost-button" to="/compass/lost">Ich habe den Faden verloren</RouterLink>
     <RouterLink class="compass-entry" to="/compass">
       <span>Kompass</span>
-      <span class="faint compass-entry__detail">Mein Warum, Wegmarken, kleiner Neustart</span>
+      <span class="faint compass-entry__detail">Mein Warum, Zwischenziele, kleiner Neustart</span>
     </RouterLink>
   </section>
 
@@ -283,6 +304,14 @@ async function onImportFile(event: Event): Promise<void> {
             · {{ habits.streakFor(habit) }} Tage
           </span>
         </span>
+        <button
+          class="icon-button"
+          :aria-label="`Habit bearbeiten: ${habit.name}`"
+          title="Habit bearbeiten"
+          @click="editingHabit = habit"
+        >
+          <PencilIcon />
+        </button>
         <button class="button button--ghost" :aria-label="`Habit löschen: ${habit.name}`" @click="deleteHabit(habit)">
           ×
         </button>
@@ -538,6 +567,30 @@ async function onImportFile(event: Event): Promise<void> {
 
 .habit__detail {
   font-size: var(--font-size-sm);
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: rgba(19, 19, 17, 0.06);
+  color: var(--red);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
 }
 
 .habit-form__row {
