@@ -7,6 +7,8 @@ import { notDeleted } from '@/db/repo'
 import { dateKey, parseDateKey } from '@/rules/dates'
 import { compassStats, type CompassHabit } from '@/rules/compassStats'
 import { useCompassStore } from '@/stores/compass'
+import FeatureTour from '@/components/FeatureTour.vue'
+import { COMPASS_LOST_TOUR_STEPS } from '@/config/tour'
 
 /**
  * "Ich habe den Faden verloren": strictly read-only. It shows the saved
@@ -16,6 +18,9 @@ import { useCompassStore } from '@/stores/compass'
 
 const router = useRouter()
 const compass = useCompassStore()
+
+// --- guided tour ("?" button) ---
+const tourOpen = ref(false)
 
 const stats = ref({ focusMinutes: 0, questsCompleted: 0, longestStreak: 0, daysSinceFirstEntry: 0 })
 const restartHint = ref('')
@@ -75,7 +80,18 @@ async function restart(): Promise<void> {
 </script>
 
 <template>
-  <h1>Ich habe den Faden verloren</h1>
+  <FeatureTour v-if="tourOpen" :steps="COMPASS_LOST_TOUR_STEPS" @close="tourOpen = false" />
+  <div class="page-head">
+    <h1>Ich habe den Faden verloren</h1>
+    <button
+      class="page-help"
+      aria-label="Hilfe: Rundgang starten"
+      title="Rundgang starten"
+      @click="tourOpen = true"
+    >
+      ?
+    </button>
+  </div>
 
   <section class="section" aria-label="Mein Warum">
     <h2>Mein Warum</h2>

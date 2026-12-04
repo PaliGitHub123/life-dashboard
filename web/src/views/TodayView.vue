@@ -133,10 +133,10 @@ async function saveQuest(input: {
     @close="editingQuest = null"
   />
   <FeatureTour v-if="tourOpen" :steps="TODAY_TOUR_STEPS" @close="tourOpen = false" />
-  <div class="today-head">
+  <div class="page-head">
     <h1>{{ todayLong }}</h1>
     <button
-      class="icon-button today-help"
+      class="page-help"
       aria-label="Hilfe: Rundgang starten"
       title="Rundgang starten"
       @click="tourOpen = true"
@@ -288,20 +288,6 @@ async function saveQuest(input: {
 </template>
 
 <style scoped>
-.today-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.today-help {
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
 .section-head {
   display: flex;
   align-items: center;

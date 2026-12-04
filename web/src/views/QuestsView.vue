@@ -6,9 +6,14 @@ import { useProfileStore } from '@/stores/profile'
 import { dateKey } from '@/rules/dates'
 import PencilIcon from '@/components/PencilIcon.vue'
 import QuestEditModal from '@/components/QuestEditModal.vue'
+import FeatureTour from '@/components/FeatureTour.vue'
+import { QUESTS_TOUR_STEPS } from '@/config/tour'
 
 const quests = useQuestsStore()
 const profile = useProfileStore()
+
+// --- guided tour ("?" button) ---
+const tourOpen = ref(false)
 
 onMounted(() => {
   void quests.load()
@@ -137,7 +142,18 @@ function dueLabel(quest: Quest): string {
     @save="saveQuest"
     @close="editingQuest = null"
   />
-  <h1>Quests</h1>
+  <FeatureTour v-if="tourOpen" :steps="QUESTS_TOUR_STEPS" @close="tourOpen = false" />
+  <div class="page-head">
+    <h1>Quests</h1>
+    <button
+      class="page-help"
+      aria-label="Hilfe: Rundgang starten"
+      title="Rundgang starten"
+      @click="tourOpen = true"
+    >
+      ?
+    </button>
+  </div>
 
   <section class="section" aria-label="Quest-Kategorien verwalten">
     <h2>Kategorien</h2>

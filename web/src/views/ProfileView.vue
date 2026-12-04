@@ -10,10 +10,15 @@ import { exportData, importData, SchemaMismatchError } from '@/services/backup'
 import { getSetting, setSetting } from '@/db/seed'
 import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
 import { SCHEMA_VERSION } from '@shared/types'
+import FeatureTour from '@/components/FeatureTour.vue'
+import { PROFILE_TOUR_STEPS } from '@/config/tour'
 
 const profile = useProfileStore()
 const focus = useFocusStore()
 const habits = useHabitsStore()
+
+// --- guided tour ("?" button) ---
+const tourOpen = ref(false)
 
 onMounted(() => {
   void profile.refresh()
@@ -192,7 +197,18 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
 </script>
 
 <template>
-  <h1>Profil</h1>
+  <FeatureTour v-if="tourOpen" :steps="PROFILE_TOUR_STEPS" @close="tourOpen = false" />
+  <div class="page-head">
+    <h1>Profil</h1>
+    <button
+      class="page-help"
+      aria-label="Hilfe: Rundgang starten"
+      title="Rundgang starten"
+      @click="tourOpen = true"
+    >
+      ?
+    </button>
+  </div>
 
   <section class="section" aria-label="Kompass">
     <div v-if="compassHintVisible" class="compass-hint">
