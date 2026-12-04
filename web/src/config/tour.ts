@@ -72,7 +72,7 @@ export const WEEK_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Wochenziele',
-    text: 'Deine Ziele für diese Woche mit Fortschritt: Fokusrunden, Erholungsblöcke und Zeit zu zweit.',
+    text: 'Deine Ziele für diese Woche mit Fortschritt, gezählt aus deinen Ereignissen: Fokusrunden, Erholung, Zeit zu zweit oder erledigte Quests. Über den Stift passt du ein Ziel an, mit + Ziel legst du ein neues an.',
     selector: 'div[aria-label="Wochenziele"]',
   },
   {

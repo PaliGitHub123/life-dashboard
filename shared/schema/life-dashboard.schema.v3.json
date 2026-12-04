@@ -24,7 +24,8 @@
     },
     "compassEntries": { "type": "array", "items": { "$ref": "#/$defs/compassEntry" } },
     "milestones": { "type": "array", "items": { "$ref": "#/$defs/milestone" } },
-    "funTasks": { "type": "array", "items": { "$ref": "#/$defs/funTask" } }
+    "funTasks": { "type": "array", "items": { "$ref": "#/$defs/funTask" } },
+    "weeklyGoals": { "type": "array", "items": { "$ref": "#/$defs/weeklyGoal" } }
   },
   "$defs": {
     "baseEntity": {
@@ -188,6 +189,16 @@
         "title": { "type": "string" }
       },
       "required": ["title"]
+    },
+    "weeklyGoal": {
+      "allOf": [{ "$ref": "#/$defs/baseEntity" }],
+      "properties": {
+        "title": { "type": "string" },
+        "counter": { "enum": ["focusRounds", "recoveryBlocks", "coupleBlocks", "questsCompleted"] },
+        "target": { "type": "integer", "minimum": 1 },
+        "position": { "type": "integer" }
+      },
+      "required": ["title", "counter", "target", "position"]
     },
     "event": {
       "type": "object",

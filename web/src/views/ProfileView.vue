@@ -12,16 +12,19 @@ import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
 import { SCHEMA_VERSION } from '@shared/types'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { PROFILE_TOUR_STEPS } from '@/config/tour'
+import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
 
 const profile = useProfileStore()
 const focus = useFocusStore()
 const habits = useHabitsStore()
+const weeklyGoalsStore = useWeeklyGoalsStore()
 
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
 
 onMounted(() => {
   void profile.refresh()
+  void weeklyGoalsStore.load()
   void habits.load()
   void loadRewards()
   void loadCompassHint()
@@ -192,8 +195,6 @@ async function onImportFile(event: Event): Promise<void> {
   }
   input.value = ''
 }
-
-const weeklyGoals = computed(() => profile.config.weeklyGoals)
 </script>
 
 <template>
@@ -236,8 +237,7 @@ const weeklyGoals = computed(() => profile.config.weeklyGoals)
       {{ profile.level.level + 1 }}
     </p>
     <p class="faint">
-      Wochenziele: {{ weeklyGoals.focusRounds }} Fokusrunden · {{ weeklyGoals.recoveryBlocks }} Erholung ·
-      {{ weeklyGoals.coupleBlocks }} zu zweit
+      Wochenziele: {{ weeklyGoalsStore.goals.map((goal) => goal.title).join(' · ') }}
     </p>
   </section>
 

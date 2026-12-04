@@ -6,7 +6,7 @@ import { SCHEMA_VERSION } from '@shared/types'
 
 /** Reads the whole database into the versioned export format. */
 export async function exportData(): Promise<ExportFile> {
-  const [quests, questCategories, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events, compassEntries, milestones, funTasks, focusReminderSetting] =
+  const [quests, questCategories, questSteps, habits, focusSessions, distractionNotes, scheduleBlocks, rewards, events, compassEntries, milestones, funTasks, weeklyGoals, focusReminderSetting] =
     await Promise.all([
       db.quests.toArray(),
       db.questCategories.toArray(),
@@ -20,6 +20,7 @@ export async function exportData(): Promise<ExportFile> {
       db.compassEntries.toArray(),
       db.milestones.toArray(),
       db.funTasks.toArray(),
+      db.weeklyGoals.toArray(),
       db.settings.get('focusReminders'),
     ])
   return {
@@ -39,11 +40,12 @@ export async function exportData(): Promise<ExportFile> {
     compassEntries,
     milestones,
     funTasks,
+    weeklyGoals,
   }
 }
 
 export interface ImportResult {
-  counts: { quests: number; questCategories: number; questSteps: number; habits: number; focusSessions: number; distractionNotes: number; scheduleBlocks: number; rewards: number; events: number; compassEntries: number; milestones: number; funTasks: number }
+  counts: { quests: number; questCategories: number; questSteps: number; habits: number; focusSessions: number; distractionNotes: number; scheduleBlocks: number; rewards: number; events: number; compassEntries: number; milestones: number; funTasks: number; weeklyGoals: number }
 }
 
 /** Error thrown when a backup file does not match the expected schema version. */
@@ -65,7 +67,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
   }
   await db.transaction(
     'rw',
-    [db.quests, db.questCategories, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events, db.settings, db.compassEntries, db.milestones, db.funTasks],
+    [db.quests, db.questCategories, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events, db.settings, db.compassEntries, db.milestones, db.funTasks, db.weeklyGoals],
     async () => {
       await Promise.all([
         db.quests.clear(),
@@ -80,6 +82,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
         db.compassEntries.clear(),
         db.milestones.clear(),
         db.funTasks.clear(),
+        db.weeklyGoals.clear(),
       ])
       await Promise.all([
         db.quests.bulkPut(file.quests.map((quest) => ({ ...quest, categoryId: quest.categoryId ?? null }))),
@@ -98,6 +101,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
         db.compassEntries.bulkPut(file.compassEntries ?? []),
         db.milestones.bulkPut(file.milestones ?? []),
         db.funTasks.bulkPut(file.funTasks ?? []),
+        db.weeklyGoals.bulkPut(file.weeklyGoals ?? []),
       ])
     },
   )
@@ -115,6 +119,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
       compassEntries: file.compassEntries?.length ?? 0,
       milestones: file.milestones?.length ?? 0,
       funTasks: file.funTasks?.length ?? 0,
+      weeklyGoals: file.weeklyGoals?.length ?? 0,
     },
   }
 }

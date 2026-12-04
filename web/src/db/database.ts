@@ -12,6 +12,7 @@ import type {
   QuestStep,
   Reward,
   ScheduleBlock,
+  WeeklyGoal,
 } from '@shared/types'
 
 export interface SettingEntry {
@@ -33,6 +34,7 @@ export class LifeDashboardDb extends Dexie {
   compassEntries!: Table<CompassEntry, string>
   milestones!: Table<Milestone, string>
   funTasks!: Table<FunTask, string>
+  weeklyGoals!: Table<WeeklyGoal, string>
 
   constructor() {
     super('life-dashboard')
@@ -77,6 +79,22 @@ export class LifeDashboardDb extends Dexie {
       compassEntries: 'id, deletedAt',
       milestones: 'id, date, deletedAt',
       funTasks: 'id, deletedAt',
+    })
+    this.version(4).stores({
+      quests: 'id, dueDate, completedAt, deletedAt, categoryId',
+      questCategories: 'id, deletedAt',
+      questSteps: 'id, questId, done, deletedAt',
+      habits: 'id, deletedAt',
+      focusSessions: 'id, startedAt, deletedAt',
+      distractionNotes: 'id, sessionId, resolved, deletedAt',
+      scheduleBlocks: 'id, date, category, deletedAt',
+      rewards: 'id, deletedAt',
+      events: 'id, at, type',
+      settings: 'key',
+      compassEntries: 'id, deletedAt',
+      milestones: 'id, date, deletedAt',
+      funTasks: 'id, deletedAt',
+      weeklyGoals: 'id, deletedAt',
     })
   }
 }

@@ -121,6 +121,25 @@ export interface FunTask extends BaseEntity {
   title: string
 }
 
+/**
+ * A weekly goal. The progress is always derived from the event log for the
+ * current ISO week; only the definition (title, counter, target) is stored.
+ */
+export type WeeklyGoalCounter =
+  | 'focusRounds'
+  | 'recoveryBlocks'
+  | 'coupleBlocks'
+  | 'questsCompleted'
+
+export interface WeeklyGoal extends BaseEntity {
+  title: string
+  counter: WeeklyGoalCounter
+  /** how many count per week */
+  target: number
+  /** stable display order, sync merge changes it per field */
+  position: number
+}
+
 /** Events are append-only; XP, coins and streaks are derived from them. */
 export type AppEvent =
   | { id: string; at: string; type: 'focus_session_completed'; sessionId: string; kind: FocusKind }
@@ -189,4 +208,6 @@ export interface ExportFile {
   compassEntries?: CompassEntry[]
   milestones?: Milestone[]
   funTasks?: FunTask[]
+  /** Optional for backups created before weekly goals became editable. */
+  weeklyGoals?: WeeklyGoal[]
 }

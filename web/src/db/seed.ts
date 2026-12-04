@@ -1,6 +1,7 @@
 import type { ScheduleCategory } from '@shared/types'
 import { db, type SettingEntry } from './database'
 import { createEntity } from './repo'
+import { defaultConfig } from '@/rules/config'
 
 /** Editable weekly plan sample data (job shifts are suggestions only). */
 export interface PlanTemplateEntry {
@@ -57,6 +58,20 @@ export async function seedIfEmpty(today: string): Promise<void> {
     })
   }
   await setSetting('seeded', true)
+}
+
+/**
+ * Seeds the three default weekly goals from defaults.json. Called lazily by
+ * the weekly goals store when the table is empty, so existing installs get
+ * the defaults once without duplicating them.
+ */
+export async function seedWeeklyGoalsIfEmpty(): Promise<void> {
+  const existing = (await db.weeklyGoals.toArray()).filter((goal) => goal.deletedAt === null)
+  if (existing.length > 0) return
+  const g = defaultConfig.weeklyGoals
+  await createEntity(db.weeklyGoals, { title: 'Fokusrunden', counter: 'focusRounds', target: g.focusRounds, position: 0 })
+  await createEntity(db.weeklyGoals, { title: 'Erholung', counter: 'recoveryBlocks', target: g.recoveryBlocks, position: 1 })
+  await createEntity(db.weeklyGoals, { title: 'Zu zweit', counter: 'coupleBlocks', target: g.coupleBlocks, position: 2 })
 }
 
 function weekMonday(today: string): string {

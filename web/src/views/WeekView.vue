@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import type { ScheduleBlock, ScheduleCategory } from '@shared/types'
+import type { ScheduleBlock, ScheduleCategory, WeeklyGoal, WeeklyGoalCounter } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
 import { useProfileStore } from '@/stores/profile'
+import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
 import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
 import PencilIcon from '@/components/PencilIcon.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
@@ -10,6 +11,7 @@ import { WEEK_TOUR_STEPS } from '@/config/tour'
 
 const schedule = useScheduleStore()
 const profile = useProfileStore()
+const goalsStore = useWeeklyGoalsStore()
 
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
@@ -17,6 +19,7 @@ const tourOpen = ref(false)
 onMounted(async () => {
   await schedule.load()
   await profile.refresh()
+  await goalsStore.load()
   await schedule.materializeRepeats(monday.value, addDays(monday.value, 6))
 })
 
@@ -164,6 +167,13 @@ function shiftWeek(delta: number): void {
 
 // --- weekly goals ---
 
+const counterLabel: Record<WeeklyGoalCounter, string> = {
+  focusRounds: 'Fokusrunden',
+  recoveryBlocks: 'Erholungsblöcke',
+  coupleBlocks: 'Termine zu zweit',
+  questsCompleted: 'erledigte Quests',
+}
+
 const goals = computed(() => {
   const first = monday.value
   const last = addDays(monday.value, 6)
@@ -171,22 +181,75 @@ const goals = computed(() => {
     const day = dateKey(event.at)
     return day >= first && day <= last
   })
-  const focusRounds = weekEvents.filter(
-    (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
-  ).length
-  const recovery = weekEvents.filter(
-    (event) => event.type === 'schedule_block_completed' && event.category === 'recovery',
-  ).length
-  const couple = weekEvents.filter(
-    (event) => event.type === 'schedule_block_completed' && event.category === 'couple',
-  ).length
-  const g = profile.config.weeklyGoals
-  return [
-    { label: 'Fokusrunden', done: focusRounds, target: g.focusRounds },
-    { label: 'Erholung', done: recovery, target: g.recoveryBlocks },
-    { label: 'Zu zweit', done: couple, target: g.coupleBlocks },
-  ]
+  const counts: Record<WeeklyGoalCounter, number> = {
+    focusRounds: weekEvents.filter(
+      (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
+    ).length,
+    recoveryBlocks: weekEvents.filter(
+      (event) => event.type === 'schedule_block_completed' && event.category === 'recovery',
+    ).length,
+    coupleBlocks: weekEvents.filter(
+      (event) => event.type === 'schedule_block_completed' && event.category === 'couple',
+    ).length,
+    questsCompleted: weekEvents.filter((event) => event.type === 'quest_completed').length,
+  }
+  return goalsStore.goals.map((goal) => ({
+    ...goal,
+    done: counts[goal.counter],
+  }))
 })
+
+// --- goal editing ---
+
+const editingGoalId = ref<string | null>(null)
+const editTitle = ref('')
+const editCounter = ref<WeeklyGoalCounter>('focusRounds')
+const editTarget = ref(1)
+
+const showGoalForm = ref(false)
+const newTitle = ref('')
+const newCounter = ref<WeeklyGoalCounter>('focusRounds')
+const newTarget = ref(1)
+
+function startGoalEdit(goal: WeeklyGoal & { done: number }): void {
+  editingGoalId.value = goal.id
+  editTitle.value = goal.title
+  editCounter.value = goal.counter
+  editTarget.value = goal.target
+}
+
+function cancelGoalEdit(): void {
+  editingGoalId.value = null
+}
+
+async function saveGoalEdit(): Promise<void> {
+  const goal = goalsStore.goals.find((g) => g.id === editingGoalId.value)
+  const title = editTitle.value.trim()
+  if (goal === undefined || title === '' || editTarget.value < 1) return
+  await goalsStore.update(goal, { title, counter: editCounter.value, target: editTarget.value })
+  editingGoalId.value = null
+}
+
+async function removeGoal(): Promise<void> {
+  const goal = goalsStore.goals.find((g) => g.id === editingGoalId.value)
+  if (goal === undefined) return
+  await goalsStore.remove(goal)
+  editingGoalId.value = null
+}
+
+function startGoalForm(): void {
+  showGoalForm.value = true
+  newTitle.value = ''
+  newCounter.value = 'focusRounds'
+  newTarget.value = 1
+}
+
+async function addGoal(): Promise<void> {
+  const title = newTitle.value.trim()
+  if (title === '' || newTarget.value < 1) return
+  await goalsStore.add({ title, counter: newCounter.value, target: newTarget.value })
+  showGoalForm.value = false
+}
 
 // --- block form ---
 
@@ -298,13 +361,57 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
   </div>
 
   <div class="goals" aria-label="Wochenziele">
-    <div v-for="goal in goals" :key="goal.label" class="goal">
-      <span class="goal__label">{{ goal.label }}</span>
-      <div class="goal__bar">
-        <div class="goal__fill" :style="{ width: `${Math.min(100, (goal.done / goal.target) * 100)}%` }" />
+    <template v-for="goal in goals" :key="goal.id">
+      <div v-if="editingGoalId === goal.id" class="goal goal--form">
+        <input v-model="editTitle" maxlength="40" aria-label="Ziel-Name" />
+        <select v-model="editCounter" aria-label="Gezählt wird">
+          <option v-for="(label, value) in counterLabel" :key="value" :value="value">{{ label }}</option>
+        </select>
+        <input
+          v-model.number="editTarget"
+          type="number"
+          min="1"
+          max="50"
+          class="goal-form__target num"
+          aria-label="Ziel pro Woche"
+        />
+        <button class="button button--primary" @click="saveGoalEdit">Speichern</button>
+        <button class="button button--ghost" aria-label="Ziel löschen" @click="removeGoal">Löschen</button>
+        <button class="button button--ghost" aria-label="Bearbeiten abbrechen" @click="cancelGoalEdit">×</button>
       </div>
-      <span class="goal__count num">{{ goal.done }}/{{ goal.target }}</span>
+      <div v-else class="goal">
+        <span class="goal__label">{{ goal.title }}</span>
+        <div class="goal__bar">
+          <div class="goal__fill" :style="{ width: `${Math.min(100, (goal.done / goal.target) * 100)}%` }" />
+        </div>
+        <span class="goal__count num">{{ goal.done }}/{{ goal.target }}</span>
+        <button
+          class="event__action goal__edit"
+          :aria-label="`Ziel bearbeiten: ${goal.title}`"
+          title="Ziel bearbeiten"
+          @click="startGoalEdit(goal)"
+        >
+          <PencilIcon />
+        </button>
+      </div>
+    </template>
+    <div v-if="showGoalForm" class="goal goal--form">
+      <input v-model="newTitle" maxlength="40" placeholder="Neues Ziel" aria-label="Neues Ziel" />
+      <select v-model="newCounter" aria-label="Gezählt wird">
+        <option v-for="(label, value) in counterLabel" :key="value" :value="value">{{ label }}</option>
+      </select>
+      <input
+        v-model.number="newTarget"
+        type="number"
+        min="1"
+        max="50"
+        class="goal-form__target num"
+        aria-label="Ziel pro Woche"
+      />
+      <button class="button button--primary" @click="addGoal">Anlegen</button>
+      <button class="button button--ghost" aria-label="Abbrechen" @click="showGoalForm = false">×</button>
     </div>
+    <button v-else class="button button--ghost goals__add" @click="startGoalForm">+ Ziel</button>
   </div>
 
   <form v-if="showForm" class="block-form" @submit.prevent="saveBlock">
@@ -575,6 +682,30 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
 .goal__count {
   font-size: var(--font-size-sm);
   color: var(--ink-2);
+}
+
+.goal__edit {
+  min-height: 28px;
+  min-width: 28px;
+}
+
+.goal--form {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.goal--form input,
+.goal--form select {
+  min-height: 44px;
+}
+
+.goal-form__target {
+  width: 72px;
+}
+
+.goals__add {
+  min-height: 44px;
 }
 
 /* block form */
