@@ -45,7 +45,7 @@ describe('CompassLostView', () => {
     const wrapper = mountView()
     await settle()
     expect(wrapper.text()).toContain('Es geht los, sobald du die erste Runde machst.')
-    expect(wrapper.text()).toContain('Noch keine Wegmarke angelegt.')
+    expect(wrapper.text()).toContain('Noch kein Zwischenziel angelegt.')
   })
 
   it('shows the saved why, achievements and the next milestone read-only', async () => {

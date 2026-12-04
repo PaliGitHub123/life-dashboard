@@ -6,6 +6,7 @@ import { useHabitsStore } from '@/stores/habits'
 import { db } from '@/db/database'
 import { compassStats, type CompassStats } from '@/rules/compassStats'
 import { dateKey } from '@/rules/dates'
+import PencilIcon from '@/components/PencilIcon.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { COMPASS_TOUR_STEPS } from '@/config/tour'
 
@@ -62,7 +63,7 @@ const focusHours = computed(() =>
   stats.value === null ? '' : (Math.round(stats.value.focusMinutes / 6) / 10).toLocaleString('de-DE'),
 )
 
-// --- Wegmarken ---
+// --- Zwischenziele ---
 
 const kindLabel: Record<MilestoneKind, string> = {
   semester: 'Semester',
@@ -82,6 +83,30 @@ async function addMilestone(): Promise<void> {
   milestoneTitle.value = ''
   milestoneDate.value = ''
   milestoneKind.value = 'semester'
+}
+
+const editingMilestoneId = ref<string | null>(null)
+const editTitle = ref('')
+const editDate = ref('')
+const editKind = ref<MilestoneKind>('semester')
+
+function startMilestoneEdit(milestone: Milestone): void {
+  editingMilestoneId.value = milestone.id
+  editTitle.value = milestone.title
+  editDate.value = milestone.date
+  editKind.value = milestone.kind
+}
+
+function cancelMilestoneEdit(): void {
+  editingMilestoneId.value = null
+}
+
+async function saveMilestoneEdit(): Promise<void> {
+  const milestone = compass.milestones.find((m) => m.id === editingMilestoneId.value)
+  const title = editTitle.value.trim()
+  if (milestone === undefined || title === '' || editDate.value === '') return
+  await compass.updateMilestone(milestone, { title, date: editDate.value, kind: editKind.value })
+  editingMilestoneId.value = null
 }
 
 async function toggleDone(milestone: Milestone, event: Event): Promise<void> {
@@ -217,46 +242,91 @@ async function removeFunTask(task: FunTask): Promise<void> {
     </dl>
   </section>
 
-  <section class="section" aria-label="Wegmarken">
-    <h2>Wegmarken</h2>
+  <section class="section" aria-label="Zwischenziele">
+    <h2>Zwischenziele</h2>
     <ul v-if="compass.milestones.length > 0" class="milestone-list">
       <li
         v-for="milestone in compass.milestones"
         :key="milestone.id"
         class="milestone"
-        :class="{ 'milestone--next': milestone.id === compass.nextMilestone?.id, 'milestone--done': milestone.doneAt !== null }"
+        :class="{ 'milestone--next': milestone.id === compass.nextMilestone?.id, 'milestone--done': milestone.doneAt !== null, 'milestone--edit': editingMilestoneId === milestone.id }"
       >
-        <input
-          type="checkbox"
-          :checked="milestone.doneAt !== null"
-          :aria-label="`Erledigt: ${milestone.title}`"
-          @change="toggleDone(milestone, $event)"
-        />
-        <span class="milestone__title">{{ milestone.title }}</span>
-        <span class="chip">{{ kindLabel[milestone.kind] }}</span>
-        <span class="num milestone__date">
-          {{ formatDate(milestone.date) }}
-          <template v-if="milestone.doneAt === null">· {{ daysLabel(milestone.date) }}</template>
-        </span>
-        <button
-          class="button button--ghost"
-          :aria-label="`Wegmarke löschen: ${milestone.title}`"
-          @click="removeMilestone(milestone)"
-        >
-          ×
-        </button>
+        <template v-if="editingMilestoneId === milestone.id">
+          <form class="milestone-form" @submit.prevent="saveMilestoneEdit">
+            <input
+              v-model="editTitle"
+              type="text"
+              maxlength="80"
+              aria-label="Zwischenziel Titel"
+            />
+            <input v-model="editDate" type="date" aria-label="Zwischenziel Datum" />
+            <select v-model="editKind" aria-label="Zwischenziel Art">
+              <option value="semester">Semester</option>
+              <option value="exam">Prüfung</option>
+              <option value="job">Job</option>
+              <option value="goal">Ziel</option>
+            </select>
+            <button
+              type="submit"
+              class="button button--primary"
+              :disabled="editTitle.trim() === '' || editDate === ''"
+            >
+              Speichern
+            </button>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Bearbeiten abbrechen"
+              title="Bearbeiten abbrechen"
+              @click="cancelMilestoneEdit"
+            >
+              ×
+            </button>
+          </form>
+        </template>
+        <template v-else>
+          <input
+            type="checkbox"
+            :checked="milestone.doneAt !== null"
+            :aria-label="`Erledigt: ${milestone.title}`"
+            @change="toggleDone(milestone, $event)"
+          />
+          <span class="milestone__title">{{ milestone.title }}</span>
+          <span class="chip">{{ kindLabel[milestone.kind] }}</span>
+          <span class="num milestone__date">
+            {{ formatDate(milestone.date) }}
+            <template v-if="milestone.doneAt === null">· {{ daysLabel(milestone.date) }}</template>
+          </span>
+          <button
+            class="icon-button"
+            :aria-label="`Zwischenziel bearbeiten: ${milestone.title}`"
+            title="Zwischenziel bearbeiten"
+            @click="startMilestoneEdit(milestone)"
+          >
+            <PencilIcon />
+          </button>
+          <button
+            class="icon-button"
+            :aria-label="`Zwischenziel löschen: ${milestone.title}`"
+            title="Zwischenziel löschen"
+            @click="removeMilestone(milestone)"
+          >
+            ×
+          </button>
+        </template>
       </li>
     </ul>
-    <p v-else class="muted">Noch keine Wegmarken.</p>
+    <p v-else class="muted">Noch keine Zwischenziele.</p>
     <form class="milestone-form" @submit.prevent="addMilestone">
       <input
         v-model="milestoneTitle"
         type="text"
-        aria-label="Wegmarke Titel"
+        maxlength="80"
+        aria-label="Zwischenziel Titel"
         placeholder="z. B. drittes Semester"
       />
-      <input v-model="milestoneDate" type="date" aria-label="Wegmarke Datum" />
-      <select v-model="milestoneKind" aria-label="Wegmarke Art">
+      <input v-model="milestoneDate" type="date" aria-label="Zwischenziel Datum" />
+      <select v-model="milestoneKind" aria-label="Zwischenziel Art">
         <option value="semester">Semester</option>
         <option value="exam">Prüfung</option>
         <option value="job">Job</option>
@@ -407,6 +477,43 @@ async function removeFunTask(task: FunTask): Promise<void> {
   gap: var(--space-3);
 }
 
+/* The title input always gets the width it needs to show what you type. */
+.milestone-form {
+  flex-wrap: wrap;
+}
+
+.milestone-form input[type='text'] {
+  width: 100%;
+}
+
+.milestone--edit {
+  display: block;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: rgba(19, 19, 17, 0.06);
+  color: var(--red);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
 .milestone-form select {
   width: 100%;
 }
@@ -416,8 +523,13 @@ async function removeFunTask(task: FunTask): Promise<void> {
     flex-direction: row;
   }
 
-  .milestone-form input:first-child {
-    flex: 1;
+  .milestone-form select {
+    width: auto;
+  }
+
+  .milestone-form input[type='text'] {
+    flex: 1 1 240px;
+    width: auto;
   }
 }
 

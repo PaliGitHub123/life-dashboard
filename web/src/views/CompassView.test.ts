@@ -43,8 +43,8 @@ describe('CompassView', () => {
     const wrapper = mount(CompassView, { global: { stubs: globalStubs } })
     await settle(wrapper)
 
-    await wrapper.find('input[aria-label="Wegmarke Titel"]').setValue('Semester 3')
-    await wrapper.find('input[aria-label="Wegmarke Datum"]').setValue('2099-06-01')
+    await wrapper.find('input[aria-label="Zwischenziel Titel"]').setValue('Semester 3')
+    await wrapper.find('input[aria-label="Zwischenziel Datum"]').setValue('2099-06-01')
     await wrapper.find('form.milestone-form').trigger('submit')
     await settle(wrapper)
 
@@ -52,6 +52,31 @@ describe('CompassView', () => {
     expect(milestones).toHaveLength(1)
     expect(milestones[0].classes()).toContain('milestone--next')
     expect(milestones[0].text()).toContain('Semester 3')
+  })
+
+  it('edits a milestone after it was created', async () => {
+    const wrapper = mount(CompassView, { global: { stubs: globalStubs } })
+    await settle(wrapper)
+
+    await wrapper.find('input[aria-label="Zwischenziel Titel"]').setValue('Semester 3')
+    await wrapper.find('input[aria-label="Zwischenziel Datum"]').setValue('2099-06-01')
+    await wrapper.find('form.milestone-form').trigger('submit')
+    await settle(wrapper)
+
+    await wrapper.find('button[aria-label="Zwischenziel bearbeiten: Semester 3"]').trigger('click')
+    await wrapper.find('input[aria-label="Zwischenziel Titel"]').setValue('Prüfung Algo')
+    await wrapper.find('select[aria-label="Zwischenziel Art"]').setValue('exam')
+    await wrapper.find('form.milestone-form').trigger('submit')
+    await settle(wrapper)
+
+    const milestones = wrapper.findAll('.milestone')
+    expect(milestones).toHaveLength(1)
+    expect(milestones[0].text()).toContain('Prüfung Algo')
+    expect(milestones[0].text()).toContain('Prüfung')
+
+    const stored = (await db.milestones.toArray()).find((m) => m.deletedAt === null)
+    expect(stored?.title).toBe('Prüfung Algo')
+    expect(stored?.kind).toBe('exam')
   })
 
   it('asks to create a fun task when restarting with an empty list', async () => {

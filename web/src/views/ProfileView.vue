@@ -219,7 +219,7 @@ async function onImportFile(event: Event): Promise<void> {
     <RouterLink class="button compass-lost-button" to="/compass/lost">Ich habe den Faden verloren</RouterLink>
     <RouterLink class="compass-entry" to="/compass">
       <span>Kompass</span>
-      <span class="faint compass-entry__detail">Mein Warum, Wegmarken, kleiner Neustart</span>
+      <span class="faint compass-entry__detail">Mein Warum, Zwischenziele, kleiner Neustart</span>
     </RouterLink>
   </section>
 

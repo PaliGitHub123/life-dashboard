@@ -118,8 +118,8 @@ async function restart(): Promise<void> {
     <p v-else class="muted">Es geht los, sobald du die erste Runde machst.</p>
   </section>
 
-  <section class="section" aria-label="Nächste Wegmarke">
-    <h2>Nächste Wegmarke</h2>
+  <section class="section" aria-label="Nächstes Zwischenziel">
+    <h2>Nächstes Zwischenziel</h2>
     <p v-if="nextMilestone !== null" class="milestone">
       <span class="milestone__title">{{ nextMilestone.title }}</span>
       <span class="muted">
@@ -128,7 +128,7 @@ async function restart(): Promise<void> {
         {{ daysUntilNextMilestone === 1 ? 'Tag' : 'Tage' }} bis dahin
       </span>
     </p>
-    <p v-else class="muted">Noch keine Wegmarke angelegt.</p>
+    <p v-else class="muted">Noch kein Zwischenziel angelegt.</p>
   </section>
 
   <section class="section" aria-label="Kleiner Neustart">
