@@ -751,6 +751,7 @@ private struct EventView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(EdgeInsets(top: 3, leading: 6, bottom: 3, trailing: 2))
         .background(background)
         .overlay {
