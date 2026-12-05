@@ -26,10 +26,26 @@ struct ProfileView: View {
     ]
     private static let allWeekdays: Set<Int> = [1, 2, 3, 4, 5, 6, 0]
     private static let maxReminders = 5
+    private static let tourSteps = [
+        GuidedTourStep(id: "compass", title: "Finde deinen Faden wieder", section: "Kompass",
+                       text: "Der Kompass sammelt dein Warum, Zwischenziele und Spaßaufgaben."),
+        GuidedTourStep(id: "level", title: "Level und Münzen", section: "Level",
+                       text: "Fokusrunden, Quests und abgehakte Habits bringen XP. Je 10 XP erhältst du eine Münze."),
+        GuidedTourStep(id: "rewards", title: "Eigene Belohnungen", section: "Belohnungen",
+                       text: "Lege Belohnungen fest und löse sie mit deinen Münzen ein."),
+        GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
+                       text: "Lege Habits mit festen Wochentagen oder einem Wochenziel wie 4 von 7 an."),
+        GuidedTourStep(id: "backup", title: "Backup", section: "Backup",
+                       text: "Exportiere deine Daten als JSON-Datei und importiere ein Backup bei Bedarf wieder."),
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScreenTitle(text: "Profil")
+            HStack {
+                ScreenTitle(text: "Profil")
+                Spacer()
+                GuidedTourButton(steps: Self.tourSteps)
+            }
             compassSection
             levelSection
             rewardsSection
@@ -37,6 +53,7 @@ struct ProfileView: View {
             remindersSection
             backupSection
         }
+
         .onAppear {
             compassHintVisible = !UserDefaults.standard.bool(forKey: "compassHintSeen")
         }

@@ -23,15 +23,29 @@ struct QuestsView: View {
 
     private let sizeLabels: [QuestSize: String] = [.small: "klein", .medium: "mittel", .large: "groß"]
 
+    private static let tourSteps = [
+        GuidedTourStep(id: "categories", title: "Kategorien", section: "Kategorien",
+                       text: "Kategorien sortieren deine Quests, zum Beispiel Uni oder Job. Hier kannst du eigene anlegen und löschen."),
+        GuidedTourStep(id: "new-quest", title: "Neue Quest", section: "Neue Quest",
+                       text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen. Die Größe bestimmt die XP."),
+        GuidedTourStep(id: "quest-list", title: "Deine Quests", section: "Quests",
+                       text: "Hier findest du deine Aufgaben. Tippe eine Quest an, um sie abzuschließen, zu bearbeiten oder zu löschen."),
+    ]
+
     var body: some View {
         ZStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ScreenTitle(text: "Quests")
+                    HStack {
+                        ScreenTitle(text: "Quests")
+                        Spacer()
+                        GuidedTourButton(steps: Self.tourSteps)
+                    }
                     categoriesSection
                     newQuestSection
                     questsSection
                 }
+
             }
             if let quest = editingQuest {
                 QuestEditModal(

@@ -132,8 +132,21 @@ struct CompassLostView: View {
             .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
             .frame(minWidth: Theme.touchTarget)
             ScreenTitle(text: "Ich habe den Faden verloren")
+            Spacer()
+            GuidedTourButton(steps: Self.tourSteps)
         }
     }
+
+    private static let tourSteps = [
+        GuidedTourStep(id: "why", title: "Mein Warum", section: "Mein Warum",
+                       text: "Hier findest du deine Antworten wieder. Ändern kannst du sie im Kompass."),
+        GuidedTourStep(id: "stats", title: "Das hast du schon geschafft", section: "Deine Erfolge",
+                       text: "Fokuszeit, erledigte Quests und längste Serie stammen aus deinem Event-Log."),
+        GuidedTourStep(id: "milestone", title: "Nächstes Zwischenziel", section: "Nächste Wegmarke",
+                       text: "Hier siehst du dein nächstes Zwischenziel und die verbleibenden Tage."),
+        GuidedTourStep(id: "restart", title: "Kleiner Neustart", section: "Kleiner Neustart",
+                       text: "Starte auf Wunsch 15 Minuten Fokus mit einer Spaßaufgabe. Es gibt normale XP."),
+    ]
 
     private func statRow(_ text: String) -> some View {
         Text(text)

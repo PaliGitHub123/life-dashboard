@@ -76,8 +76,21 @@ struct CompassView: View {
             .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
             .frame(minWidth: Theme.touchTarget)
             ScreenTitle(text: "Kompass")
+            Spacer()
+            GuidedTourButton(steps: Self.tourSteps)
         }
     }
+
+    private static let tourSteps = [
+        GuidedTourStep(id: "why", title: "Mein Warum", section: "Mein Warum",
+                       text: "Beantworte die drei Fragen, solange du motiviert bist. Deine Antworten lassen sich jederzeit ändern."),
+        GuidedTourStep(id: "stats", title: "Das hast du schon geschafft", section: "Deine Erfolge",
+                       text: "Fokuszeit, erledigte Quests und längste Serie werden aus deinen Ereignissen berechnet."),
+        GuidedTourStep(id: "milestones", title: "Zwischenziele", section: "Wegmarken",
+                       text: "Halte Etappen wie Semester, Prüfungen oder ein Wunschziel fest. Einträge kannst du später bearbeiten."),
+        GuidedTourStep(id: "restart", title: "Kleiner Neustart", section: "Kleiner Neustart",
+                       text: "Lege Spaßaufgaben an und starte eine zufällige Aufgabe für 15 Minuten Fokus."),
+    ]
 
     // MARK: - Mein Warum
 

@@ -215,3 +215,102 @@ struct MutedNote: View {
             .muted()
     }
 }
+
+struct GuidedTourStep: Identifiable {
+    let id: String
+    let title: String
+    let section: String
+    let text: String
+}
+
+struct GuidedTourButton: View {
+    let steps: [GuidedTourStep]
+    @State private var isPresented = false
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            Text("?")
+                .font(Theme.display(18, weight: .semibold))
+                .foregroundStyle(Theme.ColorToken.ink2)
+                .frame(width: Theme.touchTarget, height: Theme.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Rundgang starten")
+        .sheet(isPresented: $isPresented) {
+            GuidedTourSheet(steps: steps)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+}
+
+private struct GuidedTourSheet: View {
+    let steps: [GuidedTourStep]
+    @Environment(\.dismiss) private var dismiss
+    @State private var currentStep = 0
+
+    private var step: GuidedTourStep? {
+        guard !steps.isEmpty else { return nil }
+        return steps[min(currentStep, steps.count - 1)]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
+            HStack {
+                Text("Rundgang")
+                    .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
+                    .foregroundStyle(Theme.ColorToken.ink)
+                Spacer()
+                if !steps.isEmpty {
+                    Text("\(currentStep + 1) von \(steps.count)")
+                        .font(Theme.body(Theme.FontSize.sm))
+                        .foregroundStyle(Theme.ColorToken.ink3)
+                }
+            }
+
+            if let step {
+                VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+                    Text(step.section.uppercased())
+                        .font(Theme.body(Theme.FontSize.sm, weight: .semibold))
+                        .foregroundStyle(Theme.ColorToken.redInk)
+                    Text(step.title)
+                        .font(Theme.display(Theme.FontSize.xl, weight: .semibold))
+                        .foregroundStyle(Theme.ColorToken.ink)
+                    Text(step.text)
+                        .font(Theme.body())
+                        .foregroundStyle(Theme.ColorToken.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Theme.Spacing.s4)
+                .background(Theme.ColorToken.bg)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.Radius.control)
+                        .strokeBorder(Theme.ColorToken.line, lineWidth: 1)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: Theme.Spacing.s2) {
+                Button("Überspringen") { dismiss() }
+                    .buttonStyle(LDButtonStyle(variant: .ghost))
+                Spacer()
+                Button(currentStep == steps.count - 1 ? "Fertig" : "Weiter") {
+                    if currentStep < steps.count - 1 {
+                        currentStep += 1
+                    } else {
+                        dismiss()
+                    }
+                }
+                .buttonStyle(LDButtonStyle(variant: .primary))
+                .disabled(steps.isEmpty)
+            }
+        }
+        .padding(Theme.Spacing.s5)
+        .background(Theme.ColorToken.bgRaised)
+    }
+}

@@ -8,7 +8,7 @@ struct WeekView: View {
     @Environment(AppModel.self) private var model
 
     @State private var weekOffset = 0
-    @State private var mobileDay = 0
+    @State private var mobileDay = Dates.weekdayMondayOffset(Dates.dateKey(Date()))
 
     // Block form (web: showForm, editingBlockId, form*)
     @State private var showForm = false
@@ -23,6 +23,14 @@ struct WeekView: View {
 
     private static let hourHeight: CGFloat = 46
     private static let gutterWidth: CGFloat = 48
+    private static let tourSteps = [
+        GuidedTourStep(id: "week-navigation", title: "Woche blättern", section: "Woche",
+                       text: "Mit den Pfeilen wechselst du die Woche. Heute bringt dich zurück zur aktuellen Woche, + legt einen Termin an."),
+        GuidedTourStep(id: "weekly-goals", title: "Wochenziele", section: "Wochenziele",
+                       text: "Hier siehst du den Fortschritt aus deinen Ereignissen. Ziele kannst du bearbeiten, neue hinzufügen oder löschen."),
+        GuidedTourStep(id: "calendar", title: "Dein Kalender", section: "Kalender",
+                       text: "Hier stehen deine Termine der Woche. Erholung und Zeit zu zweit kannst du abhaken."),
+    ]
 
     // MARK: - Derived week data
 
@@ -224,7 +232,10 @@ struct WeekView: View {
                 Text(weekLabel)
                     .font(Theme.body())
                     .foregroundStyle(Theme.ColorToken.ink2)
+                Spacer()
+                GuidedTourButton(steps: Self.tourSteps)
             }
+
             HStack(spacing: Theme.Spacing.s2) {
                 Button("‹") { shiftWeek(-1) }
                     .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
