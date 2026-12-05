@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import UserNotifications
+@preconcurrency import UserNotifications
 import LifeCore
 
 /// Central app state, mirroring the web Pinia stores. All derived values
@@ -38,6 +38,7 @@ final class AppModel {
     var breakEndsAt: Date?
     var breakEnded = false
     var backupMessage = ""
+    var habitNotificationStatus = ""
 
     private var tickTimer: Timer?
     private var tick = 0
@@ -62,6 +63,7 @@ final class AppModel {
         seedIfEmpty()
         seedWeeklyGoalsIfEmpty()
         reloadAll()
+        refreshHabitNotifications()
         if let open = try? database.openSession() {
             session = open
             startTicking()
@@ -280,11 +282,13 @@ final class AppModel {
         )
         _ = try? database.write { try Repo.create(habit, in: $0) }
         reloadAll()
+        refreshHabitNotifications()
     }
 
     func deleteHabit(_ habit: Habit) {
         _ = try? database.write { try Repo.softDelete(habit, in: $0) }
         reloadAll()
+        refreshHabitNotifications()
     }
 
     /// Checking is idempotent per day; the XP event goes out only once.
@@ -297,6 +301,7 @@ final class AppModel {
             )
         }
         reloadAll()
+        refreshHabitNotifications()
     }
 
     func useJoker(_ habit: Habit) {
@@ -435,6 +440,134 @@ final class AppModel {
     // MARK: - Focus (web: focus store)
 
     var tickCounter: Int { tick }
+
+    static let habitReminderMessages = [
+        "Ein kurzer Moment für deine Habits? Hak ab, was du heute schon geschafft hast.",
+        "Deine Routinen warten auf dich. Schau kurz bei deinen Habits vorbei.",
+        "Wie läuft dein Tag? Denk daran, deine Habits abzuhaken.",
+        "Kleine Schritte zählen. Welche Habits hast du heute schon erledigt?",
+        "Nimm dir kurz Zeit für deine Routinen und hake deine Habits ab.",
+    ]
+
+    func configureHabitReminder(enabled: Bool, hour: Int, minute: Int) async -> Bool {
+        guard enabled else {
+            SettingsStore.habitReminderEnabled = false
+            refreshHabitNotifications()
+            habitNotificationStatus = ""
+            return true
+        }
+
+        do {
+            let granted = try await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound])
+            guard granted else {
+                SettingsStore.habitReminderEnabled = false
+                refreshHabitNotifications()
+                habitNotificationStatus = "Erlaube Mitteilungen in den iOS-Einstellungen, um Erinnerungen zu erhalten."
+                return false
+            }
+        } catch {
+            SettingsStore.habitReminderEnabled = false
+            refreshHabitNotifications()
+            habitNotificationStatus = "Mitteilungen konnten nicht eingerichtet werden."
+            return false
+        }
+
+        SettingsStore.habitReminderEnabled = true
+        SettingsStore.habitReminderHour = min(23, max(0, hour))
+        SettingsStore.habitReminderMinute = min(59, max(0, minute))
+        refreshHabitNotifications()
+        habitNotificationStatus = habits.isEmpty
+            ? "Erinnerung aktiv. Lege Habits an, damit passende Tage erinnert werden."
+            : "Erinnerung aktiv. Sie erscheint an Tagen mit offenen Habits."
+        return true
+    }
+
+    private func refreshHabitNotifications() {
+        let center = UNUserNotificationCenter.current()
+        let prefix = "habit-check-reminder-"
+        guard SettingsStore.habitReminderEnabled else {
+            center.getPendingNotificationRequests { requests in
+                center.removePendingNotificationRequests(
+                    withIdentifiers: requests.map(\.identifier).filter { $0.hasPrefix(prefix) }
+                )
+            }
+            SettingsStore.habitReminderBodies = [:]
+            return
+        }
+
+        let today = Dates.dateKey(Date())
+        let calendar = Calendar.current
+        let hour = SettingsStore.habitReminderHour
+        let minute = SettingsStore.habitReminderMinute
+        let eligibleDates = (0..<30).compactMap { offset -> (key: String, date: Date)? in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: Date())) else {
+                return nil
+            }
+            let key = Dates.dateKey(date)
+            let dueHabits = habits.filter { habit in
+                guard isHabitScheduled(habit, on: key) else { return false }
+                return offset != 0 || !checkedToday(habit.id)
+            }
+            guard !dueHabits.isEmpty else { return nil }
+            var components = calendar.dateComponents([.year, .month, .day], from: date)
+            components.hour = hour
+            components.minute = minute
+            guard let fireDate = calendar.date(from: components), fireDate > Date() else { return nil }
+            return (key, fireDate)
+        }
+
+        var bodies = SettingsStore.habitReminderBodies.filter { $0.key >= today }
+        let previousBody = SettingsStore.habitReminderBodies
+            .filter { $0.key < today }
+            .max(by: { $0.key < $1.key })?.value
+        var lastBody = previousBody
+        for item in eligibleDates {
+            if let body = bodies[item.key] {
+                lastBody = body
+            } else {
+                let choices = Self.habitReminderMessages.filter { $0 != lastBody }
+                let body = (choices.isEmpty ? Self.habitReminderMessages : choices).randomElement()
+                    ?? Self.habitReminderMessages[0]
+                bodies[item.key] = body
+                lastBody = body
+            }
+        }
+        SettingsStore.habitReminderBodies = bodies
+        let scheduledBodies = bodies
+
+        center.getPendingNotificationRequests { requests in
+            center.removePendingNotificationRequests(
+                withIdentifiers: requests.map(\.identifier).filter { $0.hasPrefix(prefix) }
+            )
+            for item in eligibleDates {
+                guard let body = scheduledBodies[item.key] else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = "Deine Habits"
+                content.body = body
+                content.sound = .default
+                var components = calendar.dateComponents([.year, .month, .day], from: item.date)
+                components.hour = hour
+                components.minute = minute
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                let request = UNNotificationRequest(
+                    identifier: prefix + item.key,
+                    content: content,
+                    trigger: trigger
+                )
+                center.add(request)
+            }
+        }
+    }
+
+    private func isHabitScheduled(_ habit: Habit, on date: String) -> Bool {
+        if habit.type == .weekdays {
+            return habit.weekdays.contains(Dates.weekday(date))
+        }
+        let week = Dates.isoWeekId(date)
+        let checks = checksFor(habit.id).filter { Dates.isoWeekId(Dates.dateKey(iso: $0.at)) == week }.count
+        return checks < habit.targetPerWeek
+    }
 
     var elapsedSeconds: Int {
         guard let session else { return 0 }
@@ -860,6 +993,7 @@ final class AppModel {
                 saveReminders(joined.components(separatedBy: "\n"))
             }
             reloadAll()
+            refreshHabitNotifications()
             backupMessage = "Import erfolgreich."
             return true
         } catch Backup.BackupError.schemaMismatch {
@@ -891,6 +1025,30 @@ enum SettingsStore {
             return FocusReminders.normalize(stored)
         }
         set { UserDefaults.standard.set(newValue, forKey: "focusReminders") }
+    }
+
+    static var habitReminderEnabled: Bool {
+        get { UserDefaults.standard.bool(forKey: "habitReminderEnabled") }
+        set { UserDefaults.standard.set(newValue, forKey: "habitReminderEnabled") }
+    }
+
+    static var habitReminderHour: Int {
+        get {
+            UserDefaults.standard.object(forKey: "habitReminderHour") == nil
+                ? 8
+                : UserDefaults.standard.integer(forKey: "habitReminderHour")
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "habitReminderHour") }
+    }
+
+    static var habitReminderMinute: Int {
+        get { UserDefaults.standard.integer(forKey: "habitReminderMinute") }
+        set { UserDefaults.standard.set(newValue, forKey: "habitReminderMinute") }
+    }
+
+    static var habitReminderBodies: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "habitReminderBodies") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "habitReminderBodies") }
     }
 }
 

@@ -17,6 +17,8 @@ struct ProfileView: View {
     @State private var habitTarget = 4
     // Reminders form
     @State private var newReminder = ""
+    @State private var habitReminderEnabled = false
+    @State private var habitReminderTime = Date()
     // Backup
     @State private var showImporter = false
 
@@ -35,6 +37,8 @@ struct ProfileView: View {
                        text: "Lege Belohnungen fest und löse sie mit deinen Münzen ein."),
         GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
                        text: "Lege Habits mit festen Wochentagen oder einem Wochenziel wie 4 von 7 an."),
+        GuidedTourStep(id: "habit-reminder", title: "Morgendliche Erinnerung", section: "Habits",
+                       text: "Aktiviere eine tägliche Mitteilung für Tage mit offenen Habits. Die fünf kurzen Texte wechseln zufällig."),
         GuidedTourStep(id: "backup", title: "Backup", section: "Backup",
                        text: "Exportiere deine Daten als JSON-Datei und importiere ein Backup bei Bedarf wieder."),
     ]
@@ -50,12 +54,18 @@ struct ProfileView: View {
             levelSection
             rewardsSection
             habitsSection
+            habitNotificationSection
             remindersSection
             backupSection
         }
 
         .onAppear {
             compassHintVisible = !UserDefaults.standard.bool(forKey: "compassHintSeen")
+            habitReminderEnabled = SettingsStore.habitReminderEnabled
+            var components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+            components.hour = SettingsStore.habitReminderHour
+            components.minute = SettingsStore.habitReminderMinute
+            habitReminderTime = Calendar.current.date(from: components) ?? Date()
         }
     }
 
@@ -375,6 +385,54 @@ struct ProfileView: View {
             targetPerWeek: habitType == .weeklyTarget ? target : 0
         )
         habitName = ""
+    }
+
+    private var habitNotificationSection: some View {
+        LDSection(title: "Habit-Erinnerung") {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+                Toggle("Morgens an Habits erinnern", isOn: $habitReminderEnabled)
+                    .font(Theme.body())
+                    .tint(Theme.ColorToken.red)
+                    .onChange(of: habitReminderEnabled) { _, enabled in
+                        guard enabled != SettingsStore.habitReminderEnabled else { return }
+                        updateHabitReminder()
+                    }
+
+                if habitReminderEnabled {
+                    DatePicker("Uhrzeit", selection: $habitReminderTime, displayedComponents: .hourAndMinute)
+                        .font(Theme.body())
+                        .environment(\.locale, Locale(identifier: "de_DE"))
+                        .onChange(of: habitReminderTime) { _, _ in updateHabitReminder() }
+                    Text("Du erhältst an Tagen mit offenen Habits eine Mitteilung. Die fünf Texte wechseln zufällig.")
+                        .font(Theme.body(Theme.FontSize.sm))
+                        .faint()
+                } else {
+                    Text("Lege eine Uhrzeit fest und lass dich morgens an offene Habits erinnern.")
+                        .font(Theme.body(Theme.FontSize.sm))
+                        .faint()
+                }
+
+                if !model.habitNotificationStatus.isEmpty {
+                    Text(model.habitNotificationStatus)
+                        .font(Theme.body(Theme.FontSize.sm))
+                        .muted()
+                }
+            }
+        }
+    }
+
+    private func updateHabitReminder() {
+        let time = Calendar.current.dateComponents([.hour, .minute], from: habitReminderTime)
+        Task {
+            let configured = await model.configureHabitReminder(
+                enabled: habitReminderEnabled,
+                hour: time.hour ?? 8,
+                minute: time.minute ?? 0
+            )
+            if habitReminderEnabled && !configured {
+                habitReminderEnabled = false
+            }
+        }
     }
 
     // MARK: - Focus routine

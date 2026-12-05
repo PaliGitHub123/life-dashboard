@@ -23,6 +23,9 @@ struct WeekView: View {
 
     private static let hourHeight: CGFloat = 46
     private static let gutterWidth: CGFloat = 48
+    private static let quarterHourTimes = (0..<96).map { index in
+        String(format: "%02d:%02d", index / 4, (index % 4) * 15)
+    }
     private static let tourSteps = [
         GuidedTourStep(id: "week-navigation", title: "Woche blättern", section: "Woche",
                        text: "Mit den Pfeilen wechselst du die Woche. Heute bringt dich zurück zur aktuellen Woche, + legt einen Termin an."),
@@ -451,21 +454,15 @@ struct WeekView: View {
 
     private var blockForm: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+            FieldBox {
+                DatePicker("", selection: $formDate, displayedComponents: .date)
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .font(Theme.body(Theme.FontSize.sm))
+            }
             HStack(spacing: Theme.Spacing.s2) {
-                FieldBox {
-                    DatePicker("", selection: $formDate, displayedComponents: .date)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .font(Theme.body(Theme.FontSize.sm))
-                }
-                FieldBox {
-                    TextField("HH:MM", text: $formStart)
-                        .keyboardType(.numbersAndPunctuation)
-                }
-                FieldBox {
-                    TextField("HH:MM", text: $formEnd)
-                        .keyboardType(.numbersAndPunctuation)
-                }
+                timePicker(label: "Von", selection: $formStart)
+                timePicker(label: "Bis", selection: $formEnd)
             }
             HStack(spacing: Theme.Spacing.s2) {
                 FieldBox {
@@ -517,6 +514,33 @@ struct WeekView: View {
                 .stroke(Theme.ColorToken.line, style: StrokeStyle(lineWidth: 1, dash: [0.1, 2.6]))
         }
         .padding(.bottom, Theme.Spacing.s4)
+    }
+
+    private func timePicker(label: String, selection: Binding<String>) -> some View {
+        let options = Self.quarterHourTimes.contains(selection.wrappedValue)
+            ? Self.quarterHourTimes
+            : (Self.quarterHourTimes + [selection.wrappedValue]).sorted()
+        return FieldBox {
+            Menu {
+                ForEach(options, id: \.self) { time in
+                    Button(time) { selection.wrappedValue = time }
+                }
+            } label: {
+                HStack(spacing: Theme.Spacing.s2) {
+                    Text("\(label)  \(selection.wrappedValue)")
+                        .font(Theme.body(Theme.FontSize.sm))
+                        .foregroundStyle(Theme.ColorToken.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.ColorToken.ink3)
+                }
+                .frame(maxWidth: .infinity, minHeight: Theme.touchTarget)
+            }
+            .accessibilityLabel(label)
+        }
     }
 
     // web: resetBlockForm / cancelBlockForm
