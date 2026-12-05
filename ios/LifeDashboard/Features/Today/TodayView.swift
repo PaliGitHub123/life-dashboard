@@ -3,11 +3,10 @@ import LifeCore
 
 /// Web reference: `web/src/views/TodayView.vue` (incl. `FocusCard.vue`).
 ///
-/// Navigation: the "Quest öffnen" / "Quest anlegen" buttons post the
-/// `NotificationCenter` notification with name `"openQuests"`; RootView
-/// listens for it and switches to the Quests tab. The "Habit anlegen"
-/// button posts `"openProfile"` accordingly (RootView can wire this up
-/// later, same pattern).
+/// Navigation: tapping the "Quests" section title posts the `NotificationCenter`
+/// notification with name `"openQuests"`; RootView listens for it and switches
+/// to the Quests tab. The "Habit anlegen" button posts `"openProfile"`
+/// accordingly (RootView can wire this up later, same pattern).
 struct TodayView: View {
     @Environment(AppModel.self) private var model
 
@@ -36,7 +35,7 @@ struct TodayView: View {
                 forecastContent
             }
 
-            LDSection(title: "Quests") {
+            LDSection(title: "Quests", titleAction: postOpenQuests) {
                 questsContent
             }
 
@@ -247,51 +246,18 @@ struct TodayView: View {
 
     // MARK: - Quests
 
+    private static let maxVisibleQuests = 3
+
     @ViewBuilder
     private var questsContent: some View {
-        if let quest = model.nextQuest {
-            HStack(spacing: Theme.Spacing.s3) {
-                Text(quest.title)
-                    .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
-                    .foregroundStyle(Theme.ColorToken.ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-
-                Spacer(minLength: 0)
-
-                NumText(
-                    text: "+\(xp(for: quest.size))",
-                    weight: .semibold,
-                    color: Theme.ColorToken.red
-                )
-
-                Button {
-                    editingQuest = quest
-                } label: {
-                    PencilIcon(size: 18)
-                        .foregroundStyle(Theme.ColorToken.ink2)
-                        .frame(width: Theme.touchTarget, height: Theme.touchTarget)
-                        .contentShape(Rectangle())
+        let visible = Array(model.openQuests.prefix(Self.maxVisibleQuests))
+        if !visible.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, quest in
+                    if index > 0 { DottedRule() }
+                    questRow(quest)
                 }
-                .buttonStyle(.plain)
             }
-
-            if let step = model.stepsFor(quest.id).first(where: { !$0.done }) {
-                Text("Nächster Schritt: \(step.title)")
-                    .font(Theme.body(Theme.FontSize.sm))
-                    .muted()
-                    .padding(.top, Theme.Spacing.s1)
-            }
-
-            Button {
-                postOpenQuests()
-            } label: {
-                Text(model.openQuests.count > 1
-                     ? "\(model.openQuests.count) offene Quests"
-                     : "Quest öffnen")
-            }
-            .buttonStyle(LDButtonStyle(variant: .primary))
-            .padding(.top, Theme.Spacing.s3)
         } else {
             MutedNote(text: "Keine offenen Quests.")
             Button {
@@ -302,6 +268,35 @@ struct TodayView: View {
             .buttonStyle(LDButtonStyle())
             .padding(.top, Theme.Spacing.s3)
         }
+    }
+
+    private func questRow(_ quest: Quest) -> some View {
+        HStack(spacing: Theme.Spacing.s3) {
+            Text(quest.title)
+                .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
+                .foregroundStyle(Theme.ColorToken.ink)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            NumText(
+                text: "+\(xp(for: quest.size))",
+                weight: .semibold,
+                color: Theme.ColorToken.red
+            )
+
+            Button {
+                editingQuest = quest
+            } label: {
+                PencilIcon(size: 18)
+                    .foregroundStyle(Theme.ColorToken.ink2)
+                    .frame(width: Theme.touchTarget, height: Theme.touchTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.vertical, Theme.Spacing.s2)
+        .frame(minHeight: Theme.touchTarget, alignment: .center)
     }
 
     private func xp(for size: QuestSize) -> Int {

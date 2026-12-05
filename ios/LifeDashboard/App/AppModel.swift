@@ -16,7 +16,6 @@ final class AppModel {
     // web: quests store
     var quests: [Quest] = []
     var categories: [QuestCategory] = []
-    var steps: [QuestStep] = []
     // web: habits store
     var habits: [Habit] = []
     // web: schedule store
@@ -83,7 +82,6 @@ final class AppModel {
         events = (try? database.allEvents()) ?? []
         quests = (try? database.allQuests()) ?? []
         categories = (try? database.allCategories()) ?? []
-        steps = (try? database.allSteps()) ?? []
         habits = (try? database.allHabits()) ?? []
         blocks = (try? database.allBlocks()) ?? []
         rewards = (try? database.allRewards()) ?? []
@@ -150,15 +148,9 @@ final class AppModel {
             }
     }
 
-    var nextQuest: Quest? { openQuests.first }
-
     var completedQuests: [Quest] {
         quests.filter { $0.completedAt != nil }
             .sorted { $0.completedAt ?? "" > $1.completedAt ?? "" }
-    }
-
-    func stepsFor(_ questId: String) -> [QuestStep] {
-        steps.filter { $0.questId == questId }.sorted { $0.position < $1.position }
     }
 
     @discardableResult
@@ -207,28 +199,11 @@ final class AppModel {
         reloadAll()
     }
 
-    func addStep(_ questId: String, _ title: String) {
-        let trimmed = title.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        let step = QuestStep(
-            id: Identities.newId(), createdAt: "", updatedAt: "",
-            questId: questId, title: trimmed, done: false, position: stepsFor(questId).count
-        )
-        _ = try? database.write { try Repo.create(step, in: $0) }
-        reloadAll()
-    }
-
-    func toggleStep(_ step: QuestStep) {
-        var updated = step
-        updated.done.toggle()
-        _ = try? database.write { try Repo.update(updated, in: $0) }
-        reloadAll()
-    }
-
     func deleteQuest(_ quest: Quest) {
+        let steps = (try? database.openSteps(questId: quest.id)) ?? []
         _ = try? database.write { database in
             try Repo.softDelete(quest, in: database)
-            for step in stepsFor(quest.id) { try Repo.softDelete(step, in: database) }
+            for step in steps { try Repo.softDelete(step, in: database) }
         }
         reloadAll()
     }

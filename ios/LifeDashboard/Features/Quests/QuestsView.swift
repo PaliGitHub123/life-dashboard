@@ -19,7 +19,6 @@ struct QuestsView: View {
 
     // Quest list
     @State private var expanded: Set<String> = []
-    @State private var stepDrafts: [String: String] = [:]
     @State private var editingQuest: Quest?
 
     private let sizeLabels: [QuestSize: String] = [.small: "klein", .medium: "mittel", .large: "groß"]
@@ -316,9 +315,10 @@ struct QuestsView: View {
                         Text(titleHeadline(quest))
                             .font(Theme.body())
                             .foregroundStyle(isDone ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
-                            .lineLimit(1)
+                            // Collapsed the title truncates; expanded it shows in full.
+                            .lineLimit(isExpanded ? nil : 1)
                             .truncationMode(.tail)
-                        Spacer(minLength: 0)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         NumText(
                             text: "+\(xpForSize(quest.size))",
                             color: isDone ? Theme.ColorToken.ink3 : Theme.ColorToken.ink2
@@ -364,46 +364,6 @@ struct QuestsView: View {
     private func questBody(_ quest: Quest) -> some View {
         let isDone = quest.completedAt != nil
         return VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s1) {
-                ForEach(model.stepsFor(quest.id), id: \.id) { step in
-                    Button {
-                        model.toggleStep(step)
-                    } label: {
-                        HStack(spacing: Theme.Spacing.s2) {
-                            Checkbox(checked: step.done, size: 20)
-                            Text(step.title)
-                                .font(Theme.body())
-                                .foregroundStyle(step.done ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
-                                .strikethrough(step.done)
-                            Spacer(minLength: 0)
-                        }
-                        .frame(minHeight: Theme.touchTarget)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Schritt erledigt: \(step.title)")
-                }
-            }
-
-            if !isDone {
-                HStack(spacing: Theme.Spacing.s2) {
-                    TextField(
-                        "Kleiner Schritt …",
-                        text: Binding(
-                            get: { stepDrafts[quest.id] ?? "" },
-                            set: { stepDrafts[quest.id] = $0 }
-                        )
-                    )
-                    .ldField()
-                    .onSubmit { addStep(quest.id) }
-
-                    Button { addStep(quest.id) } label: {
-                        Text("Schritt")
-                    }
-                    .buttonStyle(LDButtonStyle())
-                }
-            }
-
             HStack(spacing: Theme.Spacing.s2) {
                 if isDone {
                     Button { model.reopenQuest(quest) } label: {
@@ -423,13 +383,6 @@ struct QuestsView: View {
             }
         }
         .padding(.bottom, Theme.Spacing.s3)
-    }
-
-    private func addStep(_ questId: String) {
-        let draft = (stepDrafts[questId] ?? "").trimmingCharacters(in: .whitespaces)
-        guard !draft.isEmpty else { return }
-        model.addStep(questId, draft)
-        stepDrafts[questId] = ""
     }
 }
 

@@ -20,7 +20,6 @@ export const useQuestsStore = defineStore('quests', () => {
       .filter((quest) => quest.completedAt === null)
       .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.createdAt.localeCompare(b.createdAt)),
   )
-  const nextQuest = computed(() => openQuests.value[0] ?? null)
   const completedQuests = computed(() =>
     quests.value.filter((quest) => quest.completedAt !== null).sort((a, b) => b.completedAt!.localeCompare(a.completedAt!)),
   )
@@ -115,7 +114,6 @@ export const useQuestsStore = defineStore('quests', () => {
     loaded,
     load,
     openQuests,
-    nextQuest,
     completedQuests,
     addQuest,
     updateQuest,

@@ -67,15 +67,49 @@ struct LDButtonStyle: ButtonStyle {
 // MARK: - Sections
 
 /// Web `.section`: separated by a 1pt dotted rule on top, no boxes.
+/// With `titleAction` the title itself is tappable (used on Heute to open Quests).
 struct LDSection<Content: View>: View {
     let title: String
+    var titleAction: (() -> Void)? = nil
     var isFirst = false
     private let content: () -> Content
 
     init(title: String, isFirst: Bool = false, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
+        self.titleAction = nil
         self.isFirst = isFirst
         self.content = content
+    }
+
+    init(title: String, titleAction: @escaping () -> Void, isFirst: Bool = false,
+         @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.titleAction = titleAction
+        self.isFirst = isFirst
+        self.content = content
+    }
+
+    @ViewBuilder
+    private var titleView: some View {
+        if let titleAction {
+            Button {
+                titleAction()
+            } label: {
+                Text(title)
+                    .font(Theme.display(16, weight: .semibold))
+                    .tracking(-0.25)
+                    .foregroundStyle(Theme.ColorToken.ink)
+                    .frame(minHeight: Theme.touchTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(title) öffnen")
+        } else {
+            Text(title)
+                .font(Theme.display(16, weight: .semibold))
+                .tracking(-0.25)
+                .foregroundStyle(Theme.ColorToken.ink)
+        }
     }
 
     var body: some View {
@@ -83,10 +117,7 @@ struct LDSection<Content: View>: View {
             if !isFirst {
                 DottedRule()
             }
-            Text(title)
-                .font(Theme.display(16, weight: .semibold))
-                .tracking(-0.25)
-                .foregroundStyle(Theme.ColorToken.ink)
+            titleView
                 .padding(.bottom, Theme.Spacing.s3)
             content()
         }

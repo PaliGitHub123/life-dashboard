@@ -229,6 +229,16 @@ public extension LifeDatabase {
         try dbQueue.read { try QuestStep.filter(Column("deletedAt") == nil).fetchAll($0) }
     }
 
+    /// Open steps of one quest, ordered by position (used when deleting a quest).
+    func openSteps(questId: String) throws -> [QuestStep] {
+        try dbQueue.read {
+            try QuestStep
+                .filter(Column("questId") == questId && Column("deletedAt") == nil)
+                .order(Column("position"))
+                .fetchAll($0)
+        }
+    }
+
     func allHabits() throws -> [Habit] {
         try dbQueue.read { try Habit.filter(Column("deletedAt") == nil).order(Column("createdAt")).fetchAll($0) }
     }
