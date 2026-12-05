@@ -473,6 +473,7 @@ private struct HabitCheckButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(Theme.ColorToken.ink)
             .frame(minHeight: Theme.touchTarget)
             .padding(.horizontal, Theme.Spacing.s4)

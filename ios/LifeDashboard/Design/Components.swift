@@ -47,6 +47,7 @@ struct LDButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.body(weight: (variant == .primary || variant == .action) ? .semibold : .regular))
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(foreground)
             .frame(minHeight: minHeight)
             .padding(.horizontal, Theme.Spacing.s4)
