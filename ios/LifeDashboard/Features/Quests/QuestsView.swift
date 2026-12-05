@@ -338,6 +338,9 @@ struct QuestsView: View {
                             // Collapsed the title truncates; expanded it shows in full.
                             .lineLimit(isExpanded ? nil : 1)
                             .truncationMode(.tail)
+                            // New identity per state: the title switches instantly,
+                            // no crossfade of the line break.
+                            .id(isExpanded)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         NumText(
                             text: "+\(xpForSize(quest.size))",
