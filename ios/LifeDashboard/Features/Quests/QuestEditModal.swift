@@ -19,12 +19,19 @@ struct QuestEditModal: View {
     private let sizeLabels: [QuestSize: String] = [.small: "klein", .medium: "mittel", .large: "groß"]
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.45)
-                .ignoresSafeArea()
-                .onTapGesture { onClose() }
-            panel
-                .padding(.horizontal, Theme.Spacing.s5)
+        GeometryReader { proxy in
+            ZStack {
+                Color.black.opacity(0.45)
+                    .ignoresSafeArea()
+                    .onTapGesture { onClose() }
+                ScrollView {
+                    panel
+                        .padding(.horizontal, Theme.Spacing.s5)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: proxy.size.height, alignment: .center)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
         }
         .onAppear(perform: fill)
     }

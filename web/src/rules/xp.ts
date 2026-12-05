@@ -12,6 +12,7 @@ export function xpForEvent(event: AppEvent, config: AppConfig = defaultConfig): 
     case 'habit_checked':
       return xp.habitChecked
     case 'schedule_block_completed':
+    case 'schedule_block_uncompleted':
       return 0
     case 'joker_used':
       return 0

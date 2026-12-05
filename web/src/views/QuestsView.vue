@@ -41,15 +41,19 @@ const categoryGroups = computed(() => [
   {
     id: null,
     name: 'Ohne Kategorie',
-    quests: quests.quests.filter(
-      (quest) =>
-        !quest.categoryId || !quests.categories.some((category) => category.id === quest.categoryId),
-    ),
+    quests: quests.quests
+      .filter(
+        (quest) =>
+          !quest.categoryId || !quests.categories.some((category) => category.id === quest.categoryId),
+      )
+      .sort((a, b) => Number(a.completedAt !== null) - Number(b.completedAt !== null)),
   },
   ...quests.categories.map((category) => ({
     id: category.id,
     name: category.name,
-    quests: quests.quests.filter((quest) => quest.categoryId === category.id),
+    quests: quests.quests
+      .filter((quest) => quest.categoryId === category.id)
+      .sort((a, b) => Number(a.completedAt !== null) - Number(b.completedAt !== null)),
   })),
 ])
 

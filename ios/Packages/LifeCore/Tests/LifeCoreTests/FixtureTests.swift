@@ -38,6 +38,13 @@ final class FixtureTests: XCTestCase {
         }
     }
 
+    private func eventRecords(from raw: [[String: Any]]) throws -> [EventRecord] {
+        try raw.map { rawEvent in
+            let data = try JSONSerialization.data(withJSONObject: rawEvent)
+            return try JSONDecoder().decode(EventRecord.self, from: data)
+        }
+    }
+
     func testXpFixtures() throws {
         for rawCase in try cases(named: "xp.testcases.json") {
             guard let name = rawCase["name"] as? String else { continue }
@@ -70,6 +77,22 @@ final class FixtureTests: XCTestCase {
             if let expectedForNext = rawCase["expectedXpForNextLevel"] as? Int {
                 XCTAssertEqual(info.xpForNextLevel, expectedForNext, name)
             }
+        }
+    }
+
+    func testScheduleProgressFixtures() throws {
+        for rawCase in try cases(named: "scheduleProgress.testcases.json") {
+            guard let name = rawCase["name"] as? String,
+                  let from = rawCase["from"] as? String,
+                  let to = rawCase["to"] as? String,
+                  let category = rawCase["category"] as? String,
+                  let expected = rawCase["expected"] as? Int else { continue }
+            let events = try eventRecords(from: rawCase["events"] as? [[String: Any]] ?? [])
+            XCTAssertEqual(
+                ScheduleProgress.count(events: events, category: category, from: from, to: to),
+                expected,
+                name
+            )
         }
     }
 }

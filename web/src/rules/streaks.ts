@@ -1,5 +1,6 @@
 import type { AppEvent, Habit } from '@shared/types'
 import { addDays, dateKey, isoWeekId, weekday, weekStart } from './dates'
+import { eventsWithActiveScheduleCompletions } from './scheduleProgress'
 
 /**
  * Streak rules. Pure functions: free days never break a streak, a joker
@@ -19,7 +20,9 @@ export function dayStreak(
   match: (event: AppEvent) => boolean,
   today: string,
 ): number {
-  const activeDays = new Set(events.filter(match).map((event) => dateKey(event.at)))
+  const activeDays = new Set(
+    eventsWithActiveScheduleCompletions(events).filter(match).map((event) => dateKey(event.at)),
+  )
   let streak = 0
   let day = activeDays.has(today) ? today : addDays(today, -1)
   while (activeDays.has(day)) {

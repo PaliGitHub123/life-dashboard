@@ -152,6 +152,13 @@ export type AppEvent =
       blockId: string
       category: ScheduleCategory
     }
+  | {
+      id: string
+      at: string
+      type: 'schedule_block_uncompleted'
+      blockId: string
+      category: ScheduleCategory
+    }
   /** saves a broken streak; at most one per habit per ISO week */
   | { id: string; at: string; type: 'joker_used'; habitId: string }
   | { id: string; at: string; type: 'reward_redeemed'; rewardId: string; cost: number }

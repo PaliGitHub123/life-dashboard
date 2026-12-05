@@ -211,6 +211,7 @@
             "quest_completed",
             "habit_checked",
             "schedule_block_completed",
+            "schedule_block_uncompleted",
             "joker_used",
             "reward_redeemed"
           ]

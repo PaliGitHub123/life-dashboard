@@ -80,22 +80,15 @@ export const useScheduleStore = defineStore('schedule', () => {
     if (created) await load()
   }
 
-  /**
-   * Toggles the done state. Recovery and couple blocks earn a streak event
-   * the first time they are completed; un-ticking never removes the event
-   * (the log is append-only) and never repeats it.
-   */
+  /** Toggles state with an append-only event so undoing completion is reflected in derived progress. */
   async function toggleDone(block: ScheduleBlock): Promise<void> {
     const now = new Date().toISOString()
     const done = !block.done
     await updateEntity(db.scheduleBlocks, block.id, { done })
     if (done && (block.category === 'recovery' || block.category === 'couple')) {
-      const alreadyCounted = await db.events
-        .filter((event) => event.type === 'schedule_block_completed' && event.blockId === block.id)
-        .first()
-      if (alreadyCounted === undefined) {
-        await appendEvent({ id: newId(), at: now, type: 'schedule_block_completed', blockId: block.id, category: block.category })
-      }
+      await appendEvent({ id: newId(), at: now, type: 'schedule_block_completed', blockId: block.id, category: block.category })
+    } else if (block.category === 'recovery' || block.category === 'couple') {
+      await appendEvent({ id: newId(), at: now, type: 'schedule_block_uncompleted', blockId: block.id, category: block.category })
     }
     await load()
   }

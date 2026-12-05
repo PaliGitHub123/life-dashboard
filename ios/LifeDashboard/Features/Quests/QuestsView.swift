@@ -33,30 +33,28 @@ struct QuestsView: View {
     ]
 
     var body: some View {
-        ZStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        ScreenTitle(text: "Quests")
-                        Spacer()
-                        GuidedTourButton(steps: Self.tourSteps)
-                    }
-                    categoriesSection
-                    newQuestSection
-                    questsSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    ScreenTitle(text: "Quests")
+                    Spacer()
+                    GuidedTourButton(steps: Self.tourSteps)
                 }
-
+                categoriesSection
+                newQuestSection
+                questsSection
             }
-            if let quest = editingQuest {
-                QuestEditModal(
-                    quest: quest,
-                    onSave: { title, size, dueDate, categoryId in
-                        model.updateQuest(quest, title: title, size: size, dueDate: dueDate, categoryId: categoryId)
-                        editingQuest = nil
-                    },
-                    onClose: { editingQuest = nil }
-                )
-            }
+        }
+        .fullScreenCover(item: $editingQuest) { quest in
+            QuestEditModal(
+                quest: quest,
+                onSave: { title, size, dueDate, categoryId in
+                    model.updateQuest(quest, title: title, size: size, dueDate: dueDate, categoryId: categoryId)
+                    editingQuest = nil
+                },
+                onClose: { editingQuest = nil }
+            )
+            .presentationBackground(.clear)
         }
     }
 
@@ -262,19 +260,27 @@ struct QuestsView: View {
             } else {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                     lane(id: nil, name: "Ohne Kategorie",
-                         quests: model.quests.filter { quest in
+                         quests: orderedQuests(model.quests.filter { quest in
                              guard let categoryId = quest.categoryId else { return true }
                              return !model.categories.contains { $0.id == categoryId }
-                         })
+                         }))
                     ForEach(model.categories, id: \.id) { category in
                         lane(id: category.id, name: category.name,
-                             quests: model.quests.filter { $0.categoryId == category.id })
+                             quests: orderedQuests(model.quests.filter { $0.categoryId == category.id }))
                     }
                 }
                 .padding(.top, Theme.Spacing.s3)
             }
         }
         .padding(.bottom, Theme.Spacing.s5)
+    }
+
+    private func orderedQuests(_ quests: [Quest]) -> [Quest] {
+        quests.enumerated().sorted { left, right in
+            let leftIsDone = left.element.completedAt != nil
+            let rightIsDone = right.element.completedAt != nil
+            return leftIsDone == rightIsDone ? left.offset < right.offset : !leftIsDone
+        }.map(\.element)
     }
 
     private func lane(id: String?, name: String, quests: [Quest]) -> some View {
@@ -361,6 +367,7 @@ struct QuestsView: View {
 
             DottedRule()
         }
+        .transaction { $0.animation = nil }
     }
 
     /// Web `dueLabel` + done suffix, verbatim texts.

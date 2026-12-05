@@ -64,18 +64,17 @@ struct TodayView: View {
                 FocusCard()
             }
         }
-        .overlay {
-            if let quest = editingQuest {
-                QuestEditModal(
-                    quest: quest,
-                    onSave: { title, size, dueDate, categoryId in
-                        model.updateQuest(quest, title: title, size: size,
-                                          dueDate: dueDate, categoryId: categoryId)
-                        editingQuest = nil
-                    },
-                    onClose: { editingQuest = nil }
-                )
-            }
+        .fullScreenCover(item: $editingQuest) { quest in
+            QuestEditModal(
+                quest: quest,
+                onSave: { title, size, dueDate, categoryId in
+                    model.updateQuest(quest, title: title, size: size,
+                                      dueDate: dueDate, categoryId: categoryId)
+                    editingQuest = nil
+                },
+                onClose: { editingQuest = nil }
+            )
+            .presentationBackground(.clear)
         }
     }
 

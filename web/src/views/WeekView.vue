@@ -8,6 +8,7 @@ import { addDays, dateKey, parseDateKey, weekStart } from '@/rules/dates'
 import PencilIcon from '@/components/PencilIcon.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { WEEK_TOUR_STEPS } from '@/config/tour'
+import { countScheduleCompletions } from '@/rules/scheduleProgress'
 
 const schedule = useScheduleStore()
 const profile = useProfileStore()
@@ -185,12 +186,8 @@ const goals = computed(() => {
     focusRounds: weekEvents.filter(
       (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
     ).length,
-    recoveryBlocks: weekEvents.filter(
-      (event) => event.type === 'schedule_block_completed' && event.category === 'recovery',
-    ).length,
-    coupleBlocks: weekEvents.filter(
-      (event) => event.type === 'schedule_block_completed' && event.category === 'couple',
-    ).length,
+    recoveryBlocks: countScheduleCompletions(profile.events, 'recovery', first, last),
+    coupleBlocks: countScheduleCompletions(profile.events, 'couple', first, last),
     questsCompleted: weekEvents.filter((event) => event.type === 'quest_completed').length,
   }
   return goalsStore.goals.map((goal) => ({
@@ -318,6 +315,11 @@ async function saveBlock(): Promise<void> {
 
 async function confirmBlock(blockId: string): Promise<void> {
   await schedule.updateBlock(blockId, { tentative: false })
+}
+
+async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
+  await schedule.toggleDone(block)
+  await profile.refresh()
 }
 
 // Materialize recurring occurrences for the visible week (and catch up on
@@ -497,7 +499,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
                 type="checkbox"
                 :checked="pos.block.done"
                 :aria-label="`Erledigt: ${pos.block.start} ${pos.block.category}`"
-                @change="schedule.toggleDone(pos.block)"
+                @change="toggleBlockDone(pos.block)"
               />
             </label>
             <button
@@ -571,7 +573,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
                 type="checkbox"
                 :checked="pos.block.done"
                 :aria-label="`Erledigt: ${pos.block.start} ${pos.block.category}`"
-                @change="schedule.toggleDone(pos.block)"
+                @change="toggleBlockDone(pos.block)"
               />
             </label>
             <button

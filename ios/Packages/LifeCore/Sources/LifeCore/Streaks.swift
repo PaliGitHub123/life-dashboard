@@ -11,7 +11,11 @@ public enum Streaks {
         match: (EventRecord) -> Bool,
         today: String
     ) -> Int {
-        let activeDays = Set(events.filter(match).map { Dates.dateKey(iso: $0.at) })
+        let activeDays = Set(
+            ScheduleProgress.eventsWithActiveCompletions(events)
+                .filter(match)
+                .map { Dates.dateKey(iso: $0.at) }
+        )
         var streak = 0
         var day = activeDays.contains(today) ? today : Dates.addDays(today, -1)
         while activeDays.contains(day) {

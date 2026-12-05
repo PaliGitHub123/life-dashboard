@@ -372,21 +372,23 @@ final class AppModel {
         if created { reloadAll() }
     }
 
-    /// Toggles done. Recovery/couple blocks emit their streak event only once.
+    /// Toggles done and records the new state in the append-only event log.
     func toggleDone(_ block: ScheduleBlock) {
         var updated = block
         updated.done.toggle()
-        let alreadyCounted = (try? database.eventExists(type: "schedule_block_completed", field: "blockId", value: block.id)) ?? false
         _ = try? database.write { database in
             try Repo.update(updated, in: database)
-            if updated.done && (updated.category == .recovery || updated.category == .couple) {
-                if !alreadyCounted {
-                    try Repo.appendEvent(
-                        EventRecord(id: Identities.newId(), at: Dates.nowIso(), type: "schedule_block_completed",
-                                    blockId: block.id, category: block.category.rawValue),
-                        in: database
-                    )
-                }
+            if block.category == .recovery || block.category == .couple {
+                try Repo.appendEvent(
+                    EventRecord(
+                        id: Identities.newId(),
+                        at: Dates.nowIso(),
+                        type: updated.done ? "schedule_block_completed" : "schedule_block_uncompleted",
+                        blockId: block.id,
+                        category: block.category.rawValue
+                    ),
+                    in: database
+                )
             }
         }
         reloadAll()
@@ -677,13 +679,9 @@ final class AppModel {
                 $0.type == "focus_session_completed" && ($0.kind == "round15" || $0.kind == "round25")
             }.count
         case .recoveryBlocks:
-            return weekEvents.filter {
-                $0.type == "schedule_block_completed" && $0.category == "recovery"
-            }.count
+            return ScheduleProgress.count(events: events, category: "recovery", from: first, to: last)
         case .coupleBlocks:
-            return weekEvents.filter {
-                $0.type == "schedule_block_completed" && $0.category == "couple"
-            }.count
+            return ScheduleProgress.count(events: events, category: "couple", from: first, to: last)
         case .questsCompleted:
             return weekEvents.filter { $0.type == "quest_completed" }.count
         }

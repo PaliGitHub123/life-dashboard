@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { Quest, QuestSize } from '@shared/types'
+import type { Quest, QuestSize, ScheduleBlock } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
 import { useQuestsStore } from '@/stores/quests'
 import { useHabitsStore } from '@/stores/habits'
@@ -9,6 +9,7 @@ import { useCompassStore } from '@/stores/compass'
 import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
 import { addDays, dateKey, weekStart } from '@/rules/dates'
 import { goalForecast, type ForecastItem } from '@/rules/goalForecast'
+import { countScheduleCompletions } from '@/rules/scheduleProgress'
 import { welcomeBack, questsDueUntil } from '@/rules/compassWelcome'
 import FocusCard from '@/components/FocusCard.vue'
 import PencilIcon from '@/components/PencilIcon.vue'
@@ -91,12 +92,8 @@ const forecast = computed(() => {
     focusRounds: weekEvents.filter(
       (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
     ).length,
-    recoveryBlocks: weekEvents.filter(
-      (event) => event.type === 'schedule_block_completed' && event.category === 'recovery',
-    ).length,
-    coupleBlocks: weekEvents.filter(
-      (event) => event.type === 'schedule_block_completed' && event.category === 'couple',
-    ).length,
+    recoveryBlocks: countScheduleCompletions(profile.events, 'recovery', first, last),
+    coupleBlocks: countScheduleCompletions(profile.events, 'couple', first, last),
     questsCompleted: weekEvents.filter((event) => event.type === 'quest_completed').length,
   }
   return goalForecast(
@@ -164,6 +161,11 @@ async function saveQuest(input: {
   await quests.updateQuest(editingQuest.value, input)
   editingQuest.value = null
 }
+
+async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
+  await schedule.toggleDone(block)
+  await profile.refresh()
+}
 </script>
 
 <template>
@@ -219,7 +221,7 @@ async function saveQuest(input: {
             type="checkbox"
             :checked="block.done"
             :aria-label="`Erledigt: ${block.start} ${categoryLabel[block.category]}`"
-            @change="schedule.toggleDone(block)"
+            @change="toggleBlockDone(block)"
           />
         </label>
         <span class="row__time num">{{ block.start }}</span>
