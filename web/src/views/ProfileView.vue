@@ -4,6 +4,9 @@ import type { Habit, Reward } from '@shared/types'
 import { useProfileStore } from '@/stores/profile'
 import { useFocusStore } from '@/stores/focus'
 import { useHabitsStore } from '@/stores/habits'
+import { useQuestsStore } from '@/stores/quests'
+import { useScheduleStore } from '@/stores/schedule'
+import { useCompassStore } from '@/stores/compass'
 import { db } from '@/db/database'
 import { createEntity, newId, softDelete, appendEvent } from '@/db/repo'
 import { exportData, importData, SchemaMismatchError } from '@/services/backup'
@@ -20,6 +23,9 @@ const profile = useProfileStore()
 const focus = useFocusStore()
 const habits = useHabitsStore()
 const weeklyGoalsStore = useWeeklyGoalsStore()
+const questsStore = useQuestsStore()
+const scheduleStore = useScheduleStore()
+const compassStore = useCompassStore()
 
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
@@ -198,6 +204,10 @@ async function onImportFile(event: Event): Promise<void> {
     const result = await importData(parsed as Parameters<typeof importData>[0])
     await profile.refresh()
     await habits.load()
+    await questsStore.load()
+    await scheduleStore.load()
+    await compassStore.load()
+    await weeklyGoalsStore.load()
     await focus.refreshReminders()
     await loadRewards()
     backupMessage.value = `Import OK: ${result.counts.events} Ereignisse, ${result.counts.quests} Quests.`

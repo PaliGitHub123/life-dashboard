@@ -59,7 +59,7 @@ export const QUESTS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Deine Quests',
-    text: 'Alle Quests nach Kategorie sortiert. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Abschließen gibt dir die XP der Quest.',
+    text: 'Alle Quests nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Abschließen gibt dir die XP der Quest.',
     selector: 'section[aria-label="Quests nach Kategorie"]',
   },
   {

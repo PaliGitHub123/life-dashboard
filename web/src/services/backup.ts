@@ -57,6 +57,51 @@ export class SchemaMismatchError extends Error {
   }
 }
 
+function normalizeBaseEntity<T extends { deletedAt: string | null }>(entity: T): T {
+  return { ...entity, deletedAt: entity.deletedAt ?? null }
+}
+
+function normalizeImportedData(file: ExportFile): ExportFile {
+  return {
+    ...file,
+    quests: file.quests.map((quest) =>
+      normalizeBaseEntity({
+        ...quest,
+        notes: quest.notes ?? null,
+        categoryId: quest.categoryId ?? null,
+        dueDate: quest.dueDate ?? null,
+        completedAt: quest.completedAt ?? null,
+      }),
+    ),
+    questCategories: (file.questCategories ?? []).map(normalizeBaseEntity),
+    questSteps: file.questSteps.map(normalizeBaseEntity),
+    habits: file.habits.map(normalizeBaseEntity),
+    focusSessions: file.focusSessions.map((session) =>
+      normalizeBaseEntity({ ...session, endedAt: session.endedAt ?? null }),
+    ),
+    distractionNotes: file.distractionNotes.map((note) =>
+      normalizeBaseEntity({ ...note, sessionId: note.sessionId ?? null }),
+    ),
+    scheduleBlocks: file.scheduleBlocks.map((block) =>
+      normalizeBaseEntity({
+        ...block,
+        title: block.title ?? null,
+        repeatOf: block.repeatOf ?? null,
+        color: block.color ?? null,
+      }),
+    ),
+    rewards: file.rewards.map((reward) =>
+      normalizeBaseEntity({ ...reward, redeemedAt: reward.redeemedAt ?? null }),
+    ),
+    compassEntries: (file.compassEntries ?? []).map(normalizeBaseEntity),
+    milestones: (file.milestones ?? []).map((milestone) =>
+      normalizeBaseEntity({ ...milestone, doneAt: milestone.doneAt ?? null }),
+    ),
+    funTasks: (file.funTasks ?? []).map(normalizeBaseEntity),
+    weeklyGoals: (file.weeklyGoals ?? []).map(normalizeBaseEntity),
+  }
+}
+
 /**
  * Replaces the whole database with an imported backup.
  * The caller must confirm the destructive replacement.
@@ -65,6 +110,7 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
   if (file.schemaVersion !== 1 && file.schemaVersion !== SCHEMA_VERSION) {
     throw new SchemaMismatchError(file.schemaVersion)
   }
+  const imported = normalizeImportedData(file)
   await db.transaction(
     'rw',
     [db.quests, db.questCategories, db.questSteps, db.habits, db.focusSessions, db.distractionNotes, db.scheduleBlocks, db.rewards, db.events, db.settings, db.compassEntries, db.milestones, db.funTasks, db.weeklyGoals],
@@ -85,23 +131,23 @@ export async function importData(file: ExportFile): Promise<ImportResult> {
         db.weeklyGoals.clear(),
       ])
       await Promise.all([
-        db.quests.bulkPut(file.quests.map((quest) => ({ ...quest, categoryId: quest.categoryId ?? null }))),
-        db.questCategories.bulkPut(file.questCategories ?? []),
-        db.questSteps.bulkPut(file.questSteps),
-        db.habits.bulkPut(file.habits),
-        db.focusSessions.bulkPut(file.focusSessions),
-        db.distractionNotes.bulkPut(file.distractionNotes),
-        db.scheduleBlocks.bulkPut(file.scheduleBlocks),
-        db.rewards.bulkPut(file.rewards),
-        db.events.bulkPut(file.events),
+        db.quests.bulkPut(imported.quests),
+        db.questCategories.bulkPut(imported.questCategories ?? []),
+        db.questSteps.bulkPut(imported.questSteps),
+        db.habits.bulkPut(imported.habits),
+        db.focusSessions.bulkPut(imported.focusSessions),
+        db.distractionNotes.bulkPut(imported.distractionNotes),
+        db.scheduleBlocks.bulkPut(imported.scheduleBlocks),
+        db.rewards.bulkPut(imported.rewards),
+        db.events.bulkPut(imported.events),
         db.settings.put({
           key: 'focusReminders',
           value: normalizeFocusReminders(file.focusReminders),
         }),
-        db.compassEntries.bulkPut(file.compassEntries ?? []),
-        db.milestones.bulkPut(file.milestones ?? []),
-        db.funTasks.bulkPut(file.funTasks ?? []),
-        db.weeklyGoals.bulkPut(file.weeklyGoals ?? []),
+        db.compassEntries.bulkPut(imported.compassEntries ?? []),
+        db.milestones.bulkPut(imported.milestones ?? []),
+        db.funTasks.bulkPut(imported.funTasks ?? []),
+        db.weeklyGoals.bulkPut(imported.weeklyGoals ?? []),
       ])
     },
   )

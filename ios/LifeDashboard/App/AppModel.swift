@@ -176,6 +176,14 @@ final class AppModel {
         reloadAll()
     }
 
+    func moveQuest(_ questId: String, to categoryId: String?) {
+        guard var quest = quests.first(where: { $0.id == questId }) else { return }
+        if let categoryId, !categories.contains(where: { $0.id == categoryId }) { return }
+        quest.categoryId = categoryId
+        _ = try? database.write { try Repo.update(quest, in: $0) }
+        reloadAll()
+    }
+
     @discardableResult
     func addCategory(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)

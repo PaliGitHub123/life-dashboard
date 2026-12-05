@@ -20,6 +20,7 @@ struct QuestsView: View {
     // Quest list
     @State private var expanded: Set<String> = []
     @State private var editingQuest: Quest?
+    @State private var dropTarget: String?
 
     private let sizeLabels: [QuestSize: String] = [.small: "klein", .medium: "mittel", .large: "groß"]
 
@@ -29,7 +30,7 @@ struct QuestsView: View {
         GuidedTourStep(id: "new-quest", title: "Neue Quest", section: "Neue Quest",
                        text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen. Die Größe bestimmt die XP."),
         GuidedTourStep(id: "quest-list", title: "Deine Quests", section: "Quests",
-                       text: "Hier findest du deine Aufgaben. Tippe eine Quest an, um sie abzuschließen, zu bearbeiten oder zu löschen."),
+                       text: "Hier findest du deine Aufgaben. Ziehe eine Quest in eine andere Kategorie oder tippe sie an, um sie abzuschließen, zu bearbeiten oder zu löschen."),
     ]
 
     var body: some View {
@@ -316,7 +317,21 @@ struct QuestsView: View {
                 .strokeBorder(Theme.ColorToken.line, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
-        .accessibilityLabel("Kategorie \(name)")
+        .accessibilityLabel("Kategorie \(name). Quest hier ablegen.")
+        .dropDestination(for: String.self) { questIds, _ in
+            guard let questId = questIds.first else { return false }
+            model.moveQuest(questId, to: id)
+            return true
+        } isTargeted: { isTargeted in
+            dropTarget = isTargeted ? (id ?? "") : nil
+        }
+        .overlay {
+            if dropTarget == (id ?? "") {
+                RoundedRectangle(cornerRadius: Theme.Radius.control)
+                    .strokeBorder(Theme.ColorToken.red, lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     private func questRow(_ quest: Quest) -> some View {
@@ -371,6 +386,7 @@ struct QuestsView: View {
             DottedRule()
         }
         .transaction { $0.animation = nil }
+        .draggable(quest.id)
     }
 
     /// Web `dueLabel` + done suffix, verbatim texts.
