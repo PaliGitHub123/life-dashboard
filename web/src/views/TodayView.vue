@@ -142,20 +142,16 @@ const categoryLabel: Record<string, string> = {
   couple: 'Zeit zu zweit',
 }
 
+const visibleQuests = computed(() => quests.openQuests.slice(0, 3))
+
 const xpForSize: Record<string, number> = {
   small: profile.config.xp.questSmall,
   medium: profile.config.xp.questMedium,
   large: profile.config.xp.questLarge,
 }
 
-const nextQuest = computed(() => quests.nextQuest)
-const openCount = computed(() => quests.openQuests.length)
-
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
-
-const questSteps = computed(() => (nextQuest.value ? quests.stepsFor(nextQuest.value.id) : []))
-const nextOpenStep = computed(() => questSteps.value.find((step) => !step.done))
 const editingQuest = ref<Quest | null>(null)
 
 async function saveQuest(input: {
@@ -248,7 +244,9 @@ async function saveQuest(input: {
 
   <section class="section" aria-label="Quests">
     <div class="section-head">
-      <h2>Quests</h2>
+      <h2>
+        <RouterLink class="section-title" :to="{ name: 'quests' }">Quests</RouterLink>
+      </h2>
       <RouterLink
         class="button section-head__add"
         :to="{ name: 'quests' }"
@@ -257,28 +255,20 @@ async function saveQuest(input: {
         >+</RouterLink
       >
     </div>
-    <template v-if="nextQuest">
-      <p class="quest-next">
-        <span class="quest-next__title">{{ nextQuest.title }}</span>
-        <span class="num quest-next__xp">+{{ xpForSize[nextQuest.size] }}</span>
+    <ul v-if="visibleQuests.length > 0" class="quest-list">
+      <li v-for="quest in visibleQuests" :key="quest.id" class="quest-next">
+        <span class="quest-next__title">{{ quest.title }}</span>
+        <span class="num quest-next__xp">+{{ xpForSize[quest.size] }}</span>
         <button
           class="icon-button"
-          :aria-label="`Quest bearbeiten: ${nextQuest.title}`"
+          :aria-label="`Quest bearbeiten: ${quest.title}`"
           title="Quest bearbeiten"
-          @click="editingQuest = nextQuest"
+          @click="editingQuest = quest"
         >
           <PencilIcon />
         </button>
-      </p>
-      <p v-if="nextOpenStep" class="muted quest-next__step">
-        Nächster Schritt: {{ nextOpenStep.title }}
-      </p>
-      <div class="quest-next__row">
-        <RouterLink class="button button--primary" :to="{ name: 'quests' }">
-          {{ openCount > 1 ? `${openCount} offene Quests` : 'Quest öffnen' }}
-        </RouterLink>
-      </div>
-    </template>
+      </li>
+    </ul>
     <template v-else>
       <p class="muted">Keine offenen Quests.</p>
       <RouterLink class="button" :to="{ name: 'quests' }">Quest anlegen</RouterLink>
@@ -457,17 +447,39 @@ async function saveQuest(input: {
 
 /* ---------- quests ---------- */
 
+.section-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.section-title:hover {
+  color: var(--red);
+}
+
+.quest-list {
+  display: flex;
+  flex-direction: column;
+}
+
 .quest-next {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px dotted var(--line);
+  min-height: 44px;
+}
+
+.quest-list .quest-next:last-child {
+  border-bottom: none;
 }
 
 .quest-next__title {
   font-family: var(--font-display);
   font-size: var(--font-size-lg);
   font-weight: 600;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -502,15 +514,6 @@ async function saveQuest(input: {
 .icon-button:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
-}
-
-.quest-next__step {
-  margin: var(--space-1) 0 var(--space-3);
-  font-size: var(--font-size-sm);
-}
-
-.quest-next__row {
-  margin-top: var(--space-3);
 }
 
 /* ---------- habits ---------- */

@@ -27,7 +27,6 @@ const categoryId = ref<string | null>(null)
 const categoryName = ref('')
 const categoryError = ref('')
 const expanded = ref<Set<string>>(new Set())
-const stepDrafts = ref<Record<string, string>>({})
 const editingQuest = ref<Quest | null>(null)
 const draggedQuestId = ref<string | null>(null)
 
@@ -83,13 +82,6 @@ function toggleExpanded(id: string): void {
   if (next.has(id)) next.delete(id)
   else next.add(id)
   expanded.value = next
-}
-
-async function addStep(questId: string): Promise<void> {
-  const draft = (stepDrafts.value[questId] ?? '').trim()
-  if (draft === '') return
-  await quests.addStep(questId, draft)
-  stepDrafts.value = { ...stepDrafts.value, [questId]: '' }
 }
 
 async function complete(quest: Quest): Promise<void> {
@@ -254,7 +246,7 @@ function dueLabel(quest: Quest): string {
                 :aria-expanded="expanded.has(quest.id)"
                 @click="toggleExpanded(quest.id)"
               >
-                <span class="quest__title">
+                <span class="quest__title" :class="{ 'quest__title--full': expanded.has(quest.id) }">
                   {{ quest.title }}
                   <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
                   <span v-if="quest.completedAt !== null" class="quest__done-label">· erledigt</span>
@@ -272,29 +264,6 @@ function dueLabel(quest: Quest): string {
             </div>
 
             <div v-if="expanded.has(quest.id)" class="quest__body">
-              <ul class="step-list">
-                <li v-for="step in quests.stepsFor(quest.id)" :key="step.id" class="step">
-                  <label class="step__label">
-                    <input
-                      type="checkbox"
-                      :checked="step.done"
-                      :aria-label="`Schritt erledigt: ${step.title}`"
-                      @change="quests.toggleStep(step)"
-                    />
-                    <span :class="{ 'step__done': step.done }">{{ step.title }}</span>
-                  </label>
-                </li>
-              </ul>
-              <div v-if="quest.completedAt === null" class="step-add">
-                <input
-                  v-model="stepDrafts[quest.id]"
-                  type="text"
-                  placeholder="Kleiner Schritt …"
-                  :aria-label="`Schritt hinzufügen zu ${quest.title}`"
-                  @keyup.enter="addStep(quest.id)"
-                />
-                <button class="button" @click="addStep(quest.id)">Schritt</button>
-              </div>
               <div class="quest__actions">
                 <button
                   v-if="quest.completedAt === null"
@@ -460,7 +429,7 @@ function dueLabel(quest: Quest): string {
 .quest__head {
   width: 100%;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   background: transparent;
@@ -490,10 +459,17 @@ function dueLabel(quest: Quest): string {
 }
 
 .quest__title {
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+}
+
+/* When expanded the full title wraps instead of being cut off. */
+.quest__title--full {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .quest__xp {
@@ -531,40 +507,6 @@ function dueLabel(quest: Quest): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.step-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.step__label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.step__label input {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.step__done {
-  color: var(--ink-3);
-  text-decoration: line-through;
-}
-
-.step-add {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.step-add input {
-  flex: 1;
 }
 
 .quest__actions {

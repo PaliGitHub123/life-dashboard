@@ -38,7 +38,7 @@ struct ProfileView: View {
             backupSection
         }
         .onAppear {
-            compassHintVisible = UserDefaults.standard.object(forKey: "compassHintSeen") != true
+            compassHintVisible = !UserDefaults.standard.bool(forKey: "compassHintSeen")
         }
     }
 

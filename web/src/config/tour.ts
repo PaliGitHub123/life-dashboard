@@ -26,7 +26,7 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Quests',
-    text: 'Deine nächste Aufgabe steht hier. Teile große Aufgaben in kleine Schritte, dann siehst du immer den nächsten offenen.',
+    text: 'Hier stehen bis zu drei offene Quests. Über den Titel „Quests“ kommst du zu allen, eine neue legst du mit dem Plus an.',
     selector: 'section[aria-label="Quests"]',
   },
   {
@@ -59,7 +59,7 @@ export const QUESTS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Deine Quests',
-    text: 'Alle Quests nach Kategorie sortiert. Klappe eine auf, um Schritte zu ergänzen und einzeln abzuhaken. Abschließen gibt dir die XP der Quest.',
+    text: 'Alle Quests nach Kategorie sortiert. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Abschließen gibt dir die XP der Quest.',
     selector: 'section[aria-label="Quests nach Kategorie"]',
   },
   {

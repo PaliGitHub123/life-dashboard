@@ -1,19 +1,17 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Quest, QuestCategory, QuestSize, QuestStep } from '@shared/types'
+import type { Quest, QuestCategory, QuestSize } from '@shared/types'
 import { db } from '@/db/database'
 import { appendEvent, createEntity, newId, notDeleted, softDelete, updateEntity } from '@/db/repo'
 
 export const useQuestsStore = defineStore('quests', () => {
   const quests = ref<Quest[]>([])
   const categories = ref<QuestCategory[]>([])
-  const steps = ref<QuestStep[]>([])
   const loaded = ref(false)
 
   async function load(): Promise<void> {
     quests.value = (await db.quests.toArray()).filter(notDeleted)
     categories.value = (await db.questCategories.toArray()).filter(notDeleted)
-    steps.value = (await db.questSteps.toArray()).filter(notDeleted)
     loaded.value = true
   }
 
@@ -26,10 +24,6 @@ export const useQuestsStore = defineStore('quests', () => {
   const completedQuests = computed(() =>
     quests.value.filter((quest) => quest.completedAt !== null).sort((a, b) => b.completedAt!.localeCompare(a.completedAt!)),
   )
-
-  function stepsFor(questId: string): QuestStep[] {
-    return steps.value.filter((step) => step.questId === questId).sort((a, b) => a.position - b.position)
-  }
 
   async function addQuest(input: {
     title: string
@@ -91,19 +85,10 @@ export const useQuestsStore = defineStore('quests', () => {
     await load()
   }
 
-  async function addStep(questId: string, title: string): Promise<void> {
-    await createEntity(db.questSteps, { questId, title, done: false, position: stepsFor(questId).length })
-    await load()
-  }
-
-  async function toggleStep(step: QuestStep): Promise<void> {
-    await updateEntity(db.questSteps, step.id, { done: !step.done })
-    await load()
-  }
-
   async function deleteQuest(quest: Quest): Promise<void> {
     await softDelete(db.quests, quest.id)
-    for (const step of stepsFor(quest.id)) await softDelete(db.questSteps, step.id)
+    const stepIds = await db.questSteps.where('questId').equals(quest.id).primaryKeys()
+    for (const id of stepIds) await softDelete(db.questSteps, String(id))
     await load()
   }
 
@@ -127,20 +112,16 @@ export const useQuestsStore = defineStore('quests', () => {
   return {
     quests,
     categories,
-    steps,
     loaded,
     load,
     openQuests,
     nextQuest,
     completedQuests,
-    stepsFor,
     addQuest,
     updateQuest,
     addCategory,
     deleteCategory,
     moveQuest,
-    addStep,
-    toggleStep,
     deleteQuest,
     completeQuest,
     reopenQuest,
