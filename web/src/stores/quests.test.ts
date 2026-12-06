@@ -43,6 +43,52 @@ describe('quests store', () => {
     expect(await db.events.where('type').equals('quest_completed').count()).toBe(1)
   })
 
+  it('deletes completed quests on the next day at 4 AM and keeps recent ones', async () => {
+    const quests = useQuestsStore()
+    const old = await quests.addQuest({ title: 'Gestern abgehakt', size: 'small', dueDate: null })
+    const recent = await quests.addQuest({ title: 'Heute abgehakt', size: 'small', dueDate: null })
+    const open = await quests.addQuest({ title: 'Noch offen', size: 'small', dueDate: null })
+
+    const now = new Date()
+    const twoDaysAgo = new Date(now)
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2)
+    await quests.completeQuest(old)
+    await db.quests.update(old.id, { completedAt: twoDaysAgo.toISOString() })
+    await quests.completeQuest(recent)
+    await quests.load()
+
+    expect(quests.quests.some((quest) => quest.id === old.id)).toBe(false)
+    expect(quests.quests.some((quest) => quest.id === recent.id)).toBe(true)
+    expect(quests.quests.some((quest) => quest.id === open.id)).toBe(true)
+    expect((await db.quests.get(old.id))?.deletedAt).not.toBeNull()
+    // The XP event of the old quest stays in the log.
+    expect(await db.events.where('type').equals('quest_completed').count()).toBe(2)
+  })
+
+  it('deletes the steps of an expired completed quest', async () => {
+    const quests = useQuestsStore()
+    const quest = await quests.addQuest({ title: 'Mit Schritten', size: 'medium', dueDate: null })
+    await db.questSteps.add({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deletedAt: null,
+      questId: quest.id,
+      title: 'Erster Schritt',
+      done: false,
+      position: 0,
+    })
+
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    await db.quests.update(quest.id, { completedAt: yesterday.toISOString() })
+    await quests.load()
+
+    expect(quests.quests.some((item) => item.id === quest.id)).toBe(false)
+    const step = await db.questSteps.where('questId').equals(quest.id).first()
+    expect(step?.deletedAt).not.toBeNull()
+  })
+
   it('creates categories, moves quests between them, and keeps quests when deleting a category', async () => {
     const quests = useQuestsStore()
     const first = await quests.addCategory('Uni')

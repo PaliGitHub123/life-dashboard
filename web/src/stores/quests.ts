@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { Quest, QuestCategory, QuestSize } from '@shared/types'
 import { db } from '@/db/database'
+import { isCompletedQuestExpired } from '@/rules/questCleanup'
 import { appendEvent, createEntity, newId, notDeleted, softDelete, updateEntity } from '@/db/repo'
 
 export const useQuestsStore = defineStore('quests', () => {
@@ -9,7 +10,27 @@ export const useQuestsStore = defineStore('quests', () => {
   const categories = ref<QuestCategory[]>([])
   const loaded = ref(false)
 
+  /**
+   * Soft-deletes completed quests whose next-day 4 AM deadline has passed.
+   * The quest_completed events stay in the log, so XP and stats are unaffected.
+   */
+  async function deleteExpiredCompleted(): Promise<void> {
+    const now = new Date()
+    const stale = (await db.quests.toArray()).filter(
+      (quest) => notDeleted(quest) && quest.completedAt !== null && isCompletedQuestExpired(quest.completedAt, now),
+    )
+    if (stale.length === 0) return
+    await db.transaction('rw', [db.quests, db.questSteps], async () => {
+      for (const quest of stale) {
+        await softDelete(db.quests, quest.id)
+        const stepIds = await db.questSteps.where('questId').equals(quest.id).primaryKeys()
+        for (const id of stepIds) await softDelete(db.questSteps, String(id))
+      }
+    })
+  }
+
   async function load(): Promise<void> {
+    await deleteExpiredCompleted()
     quests.value = (await db.quests.toArray()).filter(notDeleted)
     categories.value = (await db.questCategories.toArray()).filter(notDeleted)
     loaded.value = true
