@@ -883,10 +883,12 @@ final class AppModel {
 
     enum CompassField: String {
         case whyStudy, wantToReach, whatExcited
+        case whyStudyQuestion, wantToReachQuestion, whatExcitedQuestion
     }
 
-    /// Saves a single field of the compass entry so a later sync can merge
-    /// field by field (newer change per field wins). Creates the entry lazily.
+    /// Saves a single field of the compass entry (answer or custom question)
+    /// so a later sync can merge field by field (newer change per field wins).
+    /// Creates the entry lazily.
     func saveCompassField(_ field: CompassField, text: String) {
         _ = try? database.write { database in
             if let entry = compassEntry {
@@ -895,6 +897,9 @@ final class AppModel {
                 case .whyStudy: updated.whyStudy = text
                 case .wantToReach: updated.wantToReach = text
                 case .whatExcited: updated.whatExcited = text
+                case .whyStudyQuestion: updated.whyStudyQuestion = text
+                case .wantToReachQuestion: updated.wantToReachQuestion = text
+                case .whatExcitedQuestion: updated.whatExcitedQuestion = text
                 }
                 try Repo.update(updated, in: database)
             } else {
@@ -903,6 +908,9 @@ final class AppModel {
                 case .whyStudy: newEntry.whyStudy = text
                 case .wantToReach: newEntry.wantToReach = text
                 case .whatExcited: newEntry.whatExcited = text
+                case .whyStudyQuestion: newEntry.whyStudyQuestion = text
+                case .wantToReachQuestion: newEntry.wantToReachQuestion = text
+                case .whatExcitedQuestion: newEntry.whatExcitedQuestion = text
                 }
                 compassEntry = try Repo.create(newEntry, in: database)
             }

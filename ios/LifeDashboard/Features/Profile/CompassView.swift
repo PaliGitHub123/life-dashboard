@@ -14,6 +14,32 @@ struct CompassView: View {
     @State private var wantToReach = ""
     @State private var whatExcited = ""
 
+    // Editable questions (web: editingQuestion, questionDraft). An empty
+    // saved question means the default wording applies.
+    @State private var editingQuestion: CompassField?
+    @State private var questionDraft = ""
+
+    private static let defaultQuestions: [CompassField: String] = [
+        .whyStudy: "Warum mache ich xyz?",
+        .wantToReach: "Was will ich damit erreichen?",
+        .whatExcited: "Was hat mich früher daran begeistert?",
+    ]
+
+    /// The saved custom question, or the default when none is saved.
+    private func questionLabel(_ field: CompassField) -> String {
+        let saved: String?
+        switch field {
+        case .whyStudy: saved = model.compassEntry?.whyStudyQuestion
+        case .wantToReach: saved = model.compassEntry?.wantToReachQuestion
+        case .whatExcited: saved = model.compassEntry?.whatExcitedQuestion
+        default: saved = nil
+        }
+        let trimmed = saved?.trimmingCharacters(in: .whitespaces) ?? ""
+        return trimmed.isEmpty ? (Self.defaultQuestions[field] ?? "") : trimmed
+    }
+
+    private static let whyFields: [CompassField] = [.whyStudy, .wantToReach, .whatExcited]
+
     // Wegmarken form (web: milestoneTitle, milestoneDate, milestoneKind)
     @State private var milestoneTitle = ""
     @State private var milestoneDate = Date()
@@ -34,13 +60,15 @@ struct CompassView: View {
             backHeader
 
             LDSection(title: "Mein Warum", isFirst: true) {
-                whyField(label: "Warum studiere ich Informatik?", text: $whyStudy,
-                         onCommit: { model.saveCompassField(.whyStudy, text: $0) })
-                whyField(label: "Was will ich damit erreichen?", text: $wantToReach,
-                         onCommit: { model.saveCompassField(.wantToReach, text: $0) })
-                whyField(label: "Was hat mich früher daran begeistert?", text: $whatExcited,
-                         onCommit: { model.saveCompassField(.whatExcited, text: $0) })
-                Text("Änderungen werden sofort gespeichert.")
+                ForEach(Self.whyFields, id: \.rawValue) { field in
+                    if editingQuestion == field {
+                        questionEditForm(field)
+                    } else {
+                        whyField(field: field,
+                                 onCommit: { model.saveCompassField(field, text: $0) })
+                    }
+                }
+                Text("Änderungen werden sofort gespeichert. Über den Stift passt du die Fragen an.")
                     .font(Theme.body(Theme.FontSize.sm))
                     .faint()
             }
@@ -83,7 +111,7 @@ struct CompassView: View {
 
     private static let tourSteps = [
         GuidedTourStep(id: "why", title: "Mein Warum", section: "Mein Warum",
-                       text: "Beantworte die drei Fragen, solange du motiviert bist. Deine Antworten lassen sich jederzeit ändern."),
+                       text: "Beantworte die drei Fragen, solange du motiviert bist. Über den Stift neben jeder Frage passt du die Frage an. Alles jederzeit änderbar."),
         GuidedTourStep(id: "stats", title: "Das hast du schon geschafft", section: "Deine Erfolge",
                        text: "Fokuszeit, erledigte Quests und längste Serie werden aus deinen Ereignissen berechnet."),
         GuidedTourStep(id: "milestones", title: "Zwischenziele", section: "Wegmarken",
@@ -94,17 +122,102 @@ struct CompassView: View {
 
     // MARK: - Mein Warum
 
-    private func whyField(label: String, text: Binding<String>, onCommit: @escaping (String) -> Void) -> some View {
+    private func whyField(field: CompassField, onCommit: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
-            Text(label)
-                .font(Theme.body(Theme.FontSize.sm))
-                .muted()
-            TextField("", text: text, axis: .vertical)
+            HStack(spacing: Theme.Spacing.s1) {
+                Text(questionLabel(field))
+                    .font(Theme.body(Theme.FontSize.sm))
+                    .muted()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    questionDraft = savedQuestion(for: field)
+                    editingQuestion = field
+                } label: {
+                    PencilIcon()
+                        .foregroundStyle(Theme.ColorToken.ink2)
+                        .frame(width: Theme.touchTarget, height: Theme.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Frage bearbeiten: \(questionLabel(field))")
+            }
+            TextField("", text: answerBinding(field), axis: .vertical)
                 .lineLimit(3...6)
-                .onSubmit { onCommit(text.wrappedValue) }
+                .onSubmit { onCommit(answerText(field)) }
                 .ldField()
         }
         .padding(.bottom, Theme.Spacing.s3)
+    }
+
+    /// The edit form for one question: text field, save and cancel.
+    private func questionEditForm(_ field: CompassField) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+            TextField("Frage anpassen", text: $questionDraft, axis: .vertical)
+                .lineLimit(1...3)
+                .onSubmit { saveQuestion(field) }
+                .ldField()
+            HStack(spacing: Theme.Spacing.s2) {
+                Button {
+                    saveQuestion(field)
+                } label: {
+                    Text("Speichern").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(LDButtonStyle(variant: .primary))
+                Button {
+                    editingQuestion = nil
+                } label: {
+                    Text("×")
+                }
+                .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
+                .frame(minWidth: Theme.touchTarget)
+                .accessibilityLabel("Frage bearbeiten abbrechen")
+            }
+        }
+        .padding(.bottom, Theme.Spacing.s3)
+    }
+
+    private func saveQuestion(_ field: CompassField) {
+        model.saveCompassField(questionField(for: field),
+                               text: questionDraft.trimmingCharacters(in: .whitespaces))
+        editingQuestion = nil
+    }
+
+    /// The question field belonging to a why field.
+    private func questionField(for field: CompassField) -> CompassField {
+        switch field {
+        case .whyStudy: return .whyStudyQuestion
+        case .wantToReach: return .wantToReachQuestion
+        case .whatExcited: return .whatExcitedQuestion
+        default: return field
+        }
+    }
+
+    private func savedQuestion(for field: CompassField) -> String {
+        switch field {
+        case .whyStudy: return model.compassEntry?.whyStudyQuestion ?? ""
+        case .wantToReach: return model.compassEntry?.wantToReachQuestion ?? ""
+        case .whatExcited: return model.compassEntry?.whatExcitedQuestion ?? ""
+        default: return ""
+        }
+    }
+
+    /// Binding between the draft state and one why field.
+    private func answerBinding(_ field: CompassField) -> Binding<String> {
+        switch field {
+        case .whyStudy: return $whyStudy
+        case .wantToReach: return $wantToReach
+        case .whatExcited: return $whatExcited
+        default: return .constant("")
+        }
+    }
+
+    private func answerText(_ field: CompassField) -> String {
+        switch field {
+        case .whyStudy: return whyStudy
+        case .wantToReach: return wantToReach
+        case .whatExcited: return whatExcited
+        default: return ""
+        }
     }
 
     private func fillFromEntry() {

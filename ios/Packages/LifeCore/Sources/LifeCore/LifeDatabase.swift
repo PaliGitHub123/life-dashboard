@@ -162,6 +162,15 @@ public final class LifeDatabase: Sendable {
             }
         }
 
+        migrator.registerMigration("v3") { database in
+            // Editable compass questions (schema v4); empty means default.
+            try database.alter(table: "compassEntries") { table in
+                table.add(column: "whyStudyQuestion", .text).notNull().defaults(to: "")
+                table.add(column: "wantToReachQuestion", .text).notNull().defaults(to: "")
+                table.add(column: "whatExcitedQuestion", .text).notNull().defaults(to: "")
+            }
+        }
+
         try migrator.migrate(dbQueue)
     }
 }

@@ -12,12 +12,22 @@ struct CompassLostView: View {
 
     private var stats: CompassStatsRule.Stats { model.compassStats() }
 
+    /// The saved custom question, or the default when none is saved
+    /// (web: whyQuestion in the compass store).
+    private static func question(_ saved: String?, default fallback: String) -> String {
+        let trimmed = saved?.trimmingCharacters(in: .whitespaces) ?? ""
+        return trimmed.isEmpty ? fallback : trimmed
+    }
+
     private var fields: [(label: String, text: String)] {
         let entry = model.compassEntry
         return [
-            ("Warum studiere ich Informatik?", entry?.whyStudy ?? ""),
-            ("Was will ich damit erreichen?", entry?.wantToReach ?? ""),
-            ("Was hat mich früher daran begeistert?", entry?.whatExcited ?? ""),
+            (Self.question(entry?.whyStudyQuestion, default: "Warum mache ich xyz?"),
+             entry?.whyStudy ?? ""),
+            (Self.question(entry?.wantToReachQuestion, default: "Was will ich damit erreichen?"),
+             entry?.wantToReach ?? ""),
+            (Self.question(entry?.whatExcitedQuestion, default: "Was hat mich früher daran begeistert?"),
+             entry?.whatExcited ?? ""),
         ]
     }
 

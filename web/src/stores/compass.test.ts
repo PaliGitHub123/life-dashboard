@@ -34,6 +34,26 @@ describe('compass store', () => {
     expect(compass.entry?.whyStudy).toBe('Ich will bauen, nicht nur auswendig lernen.')
   })
 
+  it('saves a custom question as its own field and resolves it back to the default when empty', async () => {
+    const compass = useCompassStore()
+    await compass.load()
+
+    await compass.saveEntryField('whyStudyQuestion', 'Warum lerne ich Japanisch?')
+    expect(compass.entry?.whyStudyQuestion).toBe('Warum lerne ich Japanisch?')
+    expect(compass.entry?.whyStudy).toBe('')
+
+    const stored = await db.compassEntries.toArray()
+    expect(stored).toHaveLength(1)
+    expect(stored[0]).toMatchObject({
+      whyStudyQuestion: 'Warum lerne ich Japanisch?',
+      whyStudy: '',
+      wantToReachQuestion: '',
+    })
+
+    await compass.saveEntryField('whyStudyQuestion', '')
+    expect(compass.entry?.whyStudyQuestion).toBe('')
+  })
+
   it('manages milestones as a chronological list and keeps the next open one highlighted', async () => {
     const compass = useCompassStore()
     await compass.load()

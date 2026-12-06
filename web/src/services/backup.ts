@@ -93,7 +93,14 @@ function normalizeImportedData(file: ExportFile): ExportFile {
     rewards: file.rewards.map((reward) =>
       normalizeBaseEntity({ ...reward, redeemedAt: reward.redeemedAt ?? null }),
     ),
-    compassEntries: (file.compassEntries ?? []).map(normalizeBaseEntity),
+    compassEntries: (file.compassEntries ?? []).map((entry) =>
+      normalizeBaseEntity({
+        ...entry,
+        whyStudyQuestion: entry.whyStudyQuestion ?? '',
+        wantToReachQuestion: entry.wantToReachQuestion ?? '',
+        whatExcitedQuestion: entry.whatExcitedQuestion ?? '',
+      }),
+    ),
     milestones: (file.milestones ?? []).map((milestone) =>
       normalizeBaseEntity({ ...milestone, doneAt: milestone.doneAt ?? null }),
     ),
@@ -107,7 +114,9 @@ function normalizeImportedData(file: ExportFile): ExportFile {
  * The caller must confirm the destructive replacement.
  */
 export async function importData(file: ExportFile): Promise<ImportResult> {
-  if (file.schemaVersion !== 1 && file.schemaVersion !== SCHEMA_VERSION) {
+  // Older versions stay importable: v1 predates the compass, v3 predates the
+  // editable compass questions (the iOS app exported v3).
+  if (file.schemaVersion !== 1 && file.schemaVersion !== 2 && file.schemaVersion !== 3 && file.schemaVersion !== SCHEMA_VERSION) {
     throw new SchemaMismatchError(file.schemaVersion)
   }
   const imported = normalizeImportedData(file)

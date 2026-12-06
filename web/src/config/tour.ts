@@ -133,7 +133,7 @@ export const PROFILE_TOUR_STEPS: TourStep[] = [
 export const COMPASS_TOUR_STEPS: TourStep[] = [
   {
     title: 'Mein Warum',
-    text: 'Drei Fragen, die du beantwortest, solange du motiviert bist: Warum du studierst, was du erreichen willst und was dich früher daran begeistert hat. Alles jederzeit änderbar.',
+    text: 'Drei Fragen, die du beantwortest, solange du motiviert bist. Über den Stift neben jeder Frage passt du die Frage an, zum Beispiel auf dein eigenes Studium oder deinen Job. Alles jederzeit änderbar.',
     selector: 'section[aria-label="Mein Warum"]',
   },
   {

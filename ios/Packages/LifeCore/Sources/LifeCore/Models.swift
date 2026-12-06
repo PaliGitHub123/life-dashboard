@@ -333,11 +333,15 @@ public struct WeeklyGoal: SoftDeletable, Equatable {
     }
 }
 
-// MARK: - Compass (schema v3)
+// MARK: - Compass (schema v4)
 
 /// The compass ("Mein Warum"). Exactly one entry per person; each of the
 /// three fields is editable on its own so a later sync can merge field by
 /// field (newer change per field wins).
+///
+/// The question fields hold the custom wording of the questions above each
+/// answer. An empty (or missing, for older exports) question means the
+/// default question applies; defaults live in the app's UI layer.
 public struct CompassEntry: SoftDeletable, Equatable {
     public var id: String
     public var createdAt: String
@@ -346,9 +350,14 @@ public struct CompassEntry: SoftDeletable, Equatable {
     public var whyStudy: String
     public var wantToReach: String
     public var whatExcited: String
+    public var whyStudyQuestion: String
+    public var wantToReachQuestion: String
+    public var whatExcitedQuestion: String
 
     public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
-                whyStudy: String = "", wantToReach: String = "", whatExcited: String = "") {
+                whyStudy: String = "", wantToReach: String = "", whatExcited: String = "",
+                whyStudyQuestion: String = "", wantToReachQuestion: String = "",
+                whatExcitedQuestion: String = "") {
         self.id = id
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -356,6 +365,74 @@ public struct CompassEntry: SoftDeletable, Equatable {
         self.whyStudy = whyStudy
         self.wantToReach = wantToReach
         self.whatExcited = whatExcited
+        self.whyStudyQuestion = whyStudyQuestion
+        self.wantToReachQuestion = wantToReachQuestion
+        self.whatExcitedQuestion = whatExcitedQuestion
+    }
+
+    // MARK: GRDB persistence
+
+    public init(row: Row) throws {
+        id = row["id"] as String? ?? ""
+        createdAt = row["createdAt"] as String? ?? ""
+        updatedAt = row["updatedAt"] as String? ?? ""
+        deletedAt = row["deletedAt"] as String?
+        whyStudy = row["whyStudy"] as String? ?? ""
+        wantToReach = row["wantToReach"] as String? ?? ""
+        whatExcited = row["whatExcited"] as String? ?? ""
+        whyStudyQuestion = row["whyStudyQuestion"] as String? ?? ""
+        wantToReachQuestion = row["wantToReachQuestion"] as String? ?? ""
+        whatExcitedQuestion = row["whatExcitedQuestion"] as String? ?? ""
+    }
+
+    public func encode(to container: inout PersistenceContainer) {
+        container["id"] = id
+        container["createdAt"] = createdAt
+        container["updatedAt"] = updatedAt
+        container["deletedAt"] = deletedAt
+        container["whyStudy"] = whyStudy
+        container["wantToReach"] = wantToReach
+        container["whatExcited"] = whatExcited
+        container["whyStudyQuestion"] = whyStudyQuestion
+        container["wantToReachQuestion"] = wantToReachQuestion
+        container["whatExcitedQuestion"] = whatExcitedQuestion
+    }
+
+    // MARK: JSON (export format, field names from shared/types.ts)
+
+    private enum JSONKeys: String, CodingKey {
+        case id, createdAt, updatedAt, deletedAt
+        case whyStudy, wantToReach, whatExcited
+        case whyStudyQuestion, wantToReachQuestion, whatExcitedQuestion
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: JSONKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
+        updatedAt = try container.decode(String.self, forKey: .updatedAt)
+        deletedAt = try container.decodeIfPresent(String.self, forKey: .deletedAt)
+        whyStudy = try container.decodeIfPresent(String.self, forKey: .whyStudy) ?? ""
+        wantToReach = try container.decodeIfPresent(String.self, forKey: .wantToReach) ?? ""
+        whatExcited = try container.decodeIfPresent(String.self, forKey: .whatExcited) ?? ""
+        // Older exports (schema v3 and earlier) have no question fields.
+        whyStudyQuestion = try container.decodeIfPresent(String.self, forKey: .whyStudyQuestion) ?? ""
+        wantToReachQuestion = try container.decodeIfPresent(String.self, forKey: .wantToReachQuestion) ?? ""
+        whatExcitedQuestion = try container.decodeIfPresent(String.self, forKey: .whatExcitedQuestion) ?? ""
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: JSONKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(updatedAt, forKey: .updatedAt)
+        try container.encodeIfPresent(deletedAt, forKey: .deletedAt)
+        try container.encode(whyStudy, forKey: .whyStudy)
+        try container.encode(wantToReach, forKey: .wantToReach)
+        try container.encode(whatExcited, forKey: .whatExcited)
+        try container.encode(whyStudyQuestion, forKey: .whyStudyQuestion)
+        try container.encode(wantToReachQuestion, forKey: .wantToReachQuestion)
+        try container.encode(whatExcitedQuestion, forKey: .whatExcitedQuestion)
     }
 }
 

@@ -72,6 +72,22 @@ describe('CompassLostView', () => {
     expect(wrapper.findAll('textarea')).toHaveLength(0)
   })
 
+  it('shows custom questions instead of the default wording', async () => {
+    const compass = useCompassStore()
+    await compass.load()
+    await compass.saveEntryField('whyStudy', 'Weil ich Dinge bauen will, die laufen.')
+    await compass.saveEntryField('whyStudyQuestion', 'Warum lerne ich Japanisch?')
+
+    const wrapper = mountView()
+    await settle()
+
+    expect(wrapper.text()).toContain('Warum lerne ich Japanisch?')
+    expect(wrapper.text()).toContain('Weil ich Dinge bauen will, die laufen.')
+    // The untouched fields keep their default questions.
+    expect(wrapper.text()).toContain('Was will ich damit erreichen?')
+    expect(wrapper.text()).not.toContain('Warum mache ich xyz?')
+  })
+
   it('formats fractional focus minutes as whole minutes and hours', async () => {
     // A 25-minute round ends with fractional minutes (seconds / 60).
     await db.focusSessions.add({

@@ -124,7 +124,7 @@ Einstieg: im Profil, ganz oben ein Button "Ich habe den Faden verloren" und ein 
 Einen Brief an das spätere Ich gibt es **nicht**.
 
 **Bestandteile**
-1. **Mein Warum:** drei freie Textfelder: "Warum studiere ich Informatik?", "Was will ich damit erreichen?", "Was hat mich früher daran begeistert?". Jederzeit änderbar. Entität `CompassEntry`, pro Person genau eine.
+1. **Mein Warum:** drei freie Textfelder mit editierbaren Fragen (Stift neben der Frage). Standardfragen: "Warum mache ich xyz?", "Was will ich damit erreichen?", "Was hat mich früher daran begeistert?". Eine geleerte oder fehlende Frage zeigt wieder den Standardtext. Fragen und Antworten sind je eigene Felder von `CompassEntry`, damit der Sync sie einzeln mischt. Jederzeit änderbar. Entität `CompassEntry`, pro Person genau eine.
 2. **Das habe ich schon geschafft:** berechnete Zahlen aus dem Event-Log: Fokusstunden gesamt, erledigte Quests, längste Streak, Tage seit dem ersten Eintrag. Nie gespeichert. Leerzustand: freundlicher Text ("Es geht los, sobald du die erste Runde machst.").
 3. **Zwischenziele (früher "Wegmarken"):** Etappen wie Semester, Prüfung, Job, Wunschziel. Entität `Milestone` mit `title`, `date`, `kind` (`semester`, `exam`, `job`, `goal`) und `doneAt`. Anzeige als schlichte, chronologische Liste, das nächste Zwischenziel hervorgehoben, mit Tagen bis zum Termin. Nach dem Anlegen editierbar (Titel, Datum, Art) über den Stift in der Liste.
 4. **Kleiner Neustart:** Man pflegt eine Liste von Spaßaufgaben (`FunTask`, z. B. "Mit einer kleinen Idee spielen"). Der Button wählt zufällig eine und startet eine 15-Minuten-Fokusrunde, ohne Pflicht. Die Runde gibt die normalen XP. Ist die Liste leer, wird zum Anlegen aufgefordert.

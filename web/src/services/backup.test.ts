@@ -46,12 +46,54 @@ describe('backup schema migration', () => {
     expect(importedQuest?.categoryId).toBeNull()
 
     const migrated = await exportData()
-    expect(migrated.schemaVersion).toBe(3)
+    expect(migrated.schemaVersion).toBe(4)
     expect(migrated.questCategories).toEqual([])
     expect(migrated.compassEntries).toEqual([])
     expect(migrated.milestones).toEqual([])
     expect(migrated.funTasks).toEqual([])
     expect(migrated.quests[0].categoryId).toBeNull()
+  })
+
+  it('imports schema v3 compass entries without question fields and exports them in schema v4', async () => {
+    const legacy = {
+      schemaVersion: 3,
+      exportedAt: '2026-12-04T10:00:00.000Z',
+      config: defaultConfig,
+      quests: [],
+      questSteps: [],
+      habits: [],
+      focusSessions: [],
+      distractionNotes: [],
+      scheduleBlocks: [],
+      rewards: [],
+      events: [],
+      compassEntries: [
+        {
+          id: 'legacy-entry',
+          createdAt: '2026-12-04T10:00:00.000Z',
+          updatedAt: '2026-12-04T10:00:00.000Z',
+          deletedAt: null,
+          whyStudy: 'Weil ich Dinge bauen will.',
+          wantToReach: '',
+          whatExcited: '',
+        },
+      ],
+      milestones: [],
+      funTasks: [],
+    } as unknown as ExportFile
+
+    await importData(legacy)
+    const stored = await db.compassEntries.get('legacy-entry')
+    expect(stored?.whyStudy).toBe('Weil ich Dinge bauen will.')
+    expect(stored?.whyStudyQuestion).toBe('')
+
+    const migrated = await exportData()
+    expect(migrated.schemaVersion).toBe(4)
+    expect(migrated.compassEntries?.[0]).toMatchObject({
+      whyStudyQuestion: '',
+      wantToReachQuestion: '',
+      whatExcitedQuestion: '',
+    })
   })
 
   it('imports iOS exports that omit null deletedAt fields as active records', async () => {

@@ -1,0 +1,762 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://life-dashboard.local/schema/v4.json",
+  "title": "Life Dashboard export (schemaVersion 4)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "exportedAt",
+    "config",
+    "quests",
+    "questCategories",
+    "questSteps",
+    "habits",
+    "focusSessions",
+    "distractionNotes",
+    "scheduleBlocks",
+    "rewards",
+    "events",
+    "compassEntries",
+    "milestones",
+    "funTasks"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 4
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "config": {
+      "$ref": "#/$defs/appConfig"
+    },
+    "quests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/quest"
+      }
+    },
+    "questCategories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/questCategory"
+      }
+    },
+    "questSteps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/questStep"
+      }
+    },
+    "habits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/habit"
+      }
+    },
+    "focusSessions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/focusSession"
+      }
+    },
+    "distractionNotes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/distractionNote"
+      }
+    },
+    "scheduleBlocks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scheduleBlock"
+      }
+    },
+    "rewards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reward"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "focusReminders": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "compassEntries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/compassEntry"
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/milestone"
+      }
+    },
+    "funTasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/funTask"
+      }
+    },
+    "weeklyGoals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/weeklyGoal"
+      }
+    }
+  },
+  "$defs": {
+    "baseEntity": {
+      "type": "object",
+      "required": [
+        "id",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deletedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "appConfig": {
+      "type": "object",
+      "required": [
+        "xp",
+        "xpPerCoin",
+        "levelBase",
+        "weeklyGoals",
+        "focus"
+      ],
+      "properties": {
+        "xp": {
+          "type": "object",
+          "required": [
+            "miniStart",
+            "focusRound15",
+            "focusRound25",
+            "questSmall",
+            "questMedium",
+            "questLarge",
+            "habitChecked"
+          ],
+          "properties": {
+            "miniStart": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "focusRound15": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "focusRound25": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "questSmall": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "questMedium": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "questLarge": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "habitChecked": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "xpPerCoin": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "levelBase": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "weeklyGoals": {
+          "type": "object",
+          "required": [
+            "focusRounds",
+            "recoveryBlocks"
+          ],
+          "properties": {
+            "focusRounds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "recoveryBlocks": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "focus": {
+          "type": "object",
+          "required": [
+            "defaultMode",
+            "modes",
+            "miniStartMinutes"
+          ],
+          "properties": {
+            "defaultMode": {
+              "enum": [
+                "15/5",
+                "25/5"
+              ]
+            },
+            "modes": {
+              "type": "object",
+              "patternProperties": {
+                "^[0-9]+/[0-9]+$": {
+                  "type": "object",
+                  "required": [
+                    "focus",
+                    "break"
+                  ],
+                  "properties": {
+                    "focus": {
+                      "type": "integer"
+                    },
+                    "break": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            },
+            "miniStartMinutes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "quest": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        "categoryId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dueDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "completedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "notes",
+        "size",
+        "categoryId",
+        "dueDate",
+        "completedAt"
+      ]
+    },
+    "questCategory": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "questStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "questId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "position": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "questId",
+        "title",
+        "done",
+        "position"
+      ]
+    },
+    "habit": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "weekdays",
+            "weeklyTarget"
+          ]
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          }
+        },
+        "targetPerWeek": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "weekdays",
+        "targetPerWeek"
+      ]
+    },
+    "focusSession": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "kind": {
+          "enum": [
+            "mini",
+            "round15",
+            "round25"
+          ]
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "counted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "startedAt",
+        "endedAt",
+        "kind",
+        "minutes",
+        "counted"
+      ]
+    },
+    "distractionNote": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "resolved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sessionId",
+        "text",
+        "resolved"
+      ]
+    },
+    "scheduleBlock": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "category": {
+          "enum": [
+            "uni",
+            "job",
+            "study",
+            "recovery",
+            "couple"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tentative": {
+          "type": "boolean"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "repeat": {
+          "enum": [
+            "none",
+            "weekly",
+            "biweekly"
+          ]
+        },
+        "repeatOf": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      },
+      "required": [
+        "date",
+        "start",
+        "end",
+        "category",
+        "title",
+        "tentative",
+        "done",
+        "repeat",
+        "repeatOf",
+        "color"
+      ]
+    },
+    "reward": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redeemedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "cost",
+        "redeemedAt"
+      ]
+    },
+    "compassEntry": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "whyStudy": {
+          "type": "string"
+        },
+        "wantToReach": {
+          "type": "string"
+        },
+        "whatExcited": {
+          "type": "string"
+        },
+        "whyStudyQuestion": {
+          "type": "string"
+        },
+        "wantToReachQuestion": {
+          "type": "string"
+        },
+        "whatExcitedQuestion": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "whyStudy",
+        "wantToReach",
+        "whatExcited"
+      ]
+    },
+    "milestone": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "kind": {
+          "enum": [
+            "semester",
+            "exam",
+            "job",
+            "goal"
+          ]
+        },
+        "doneAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "date",
+        "kind",
+        "doneAt"
+      ]
+    },
+    "funTask": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "weeklyGoal": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        }
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "counter": {
+          "enum": [
+            "focusRounds",
+            "recoveryBlocks",
+            "coupleBlocks",
+            "questsCompleted"
+          ]
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "position": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "counter",
+        "target",
+        "position"
+      ]
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "id",
+        "at",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "enum": [
+            "focus_session_completed",
+            "quest_completed",
+            "habit_checked",
+            "schedule_block_completed",
+            "schedule_block_uncompleted",
+            "joker_used",
+            "reward_redeemed"
+          ]
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "mini",
+            "round15",
+            "round25"
+          ]
+        },
+        "questId": {
+          "type": "string"
+        },
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        "habitId": {
+          "type": "string"
+        },
+        "blockId": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "uni",
+            "job",
+            "study",
+            "recovery",
+            "couple"
+          ]
+        },
+        "rewardId": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

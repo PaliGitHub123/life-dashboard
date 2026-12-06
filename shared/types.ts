@@ -3,7 +3,7 @@
  * Shared between the web app and (later) the Swift port.
  */
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 /** Every entity supports soft delete via deletedAt for the later sync. */
 export interface BaseEntity {
@@ -99,11 +99,18 @@ export interface Reward extends BaseEntity {
  * The compass ("Mein Warum"). Exactly one entry per person; each of the three
  * fields is editable on its own so a later field-level sync merge can pick
  * the newer change per field.
+ *
+ * The three question fields hold the custom wording of the questions above
+ * each answer. An empty (or missing, for older exports) question means the
+ * default question applies; defaults live in each app's UI layer.
  */
 export interface CompassEntry extends BaseEntity {
   whyStudy: string
   wantToReach: string
   whatExcited: string
+  whyStudyQuestion?: string
+  wantToReachQuestion?: string
+  whatExcitedQuestion?: string
 }
 
 export type MilestoneKind = 'semester' | 'exam' | 'job' | 'goal'

@@ -50,6 +50,46 @@ final class CompassDbTests: XCTestCase {
         XCTAssertGreaterThan(reloaded[0].updatedAt, reloaded[0].createdAt)
     }
 
+    func testCompassEntryQuestionFieldsRoundTrip() throws {
+        let db = try makeDatabase()
+        let entry = CompassEntry(id: Identities.newId(), createdAt: "", updatedAt: "")
+        _ = try db.write { try Repo.create(entry, in: $0) }
+
+        // Defaults: empty questions.
+        var loaded = try db.allCompassEntries()[0]
+        XCTAssertEqual(loaded.whyStudyQuestion, "")
+
+        loaded.whyStudyQuestion = "Warum lerne ich Japanisch?"
+        loaded.whyStudy = "Weil ich nach Tokyo will."
+        _ = try db.write { try Repo.update(loaded, in: $0) }
+
+        let reloaded = try db.allCompassEntries()
+        XCTAssertEqual(reloaded[0].whyStudyQuestion, "Warum lerne ich Japanisch?")
+        XCTAssertEqual(reloaded[0].wantToReachQuestion, "")
+        XCTAssertEqual(reloaded[0].whyStudy, "Weil ich nach Tokyo will.")
+    }
+
+    /// Older exports (schema v3) have no question fields; decoding must
+    /// fall back to empty strings instead of failing.
+    func testCompassEntryDecodesLegacyBackupWithoutQuestionFields() throws {
+        let json = """
+        {
+          "id": "entry-1", "createdAt": "2026-12-01T10:00:00.000Z",
+          "updatedAt": "2026-12-01T10:00:00.000Z", "deletedAt": null,
+          "whyStudy": "Weil ich Dinge bauen will.", "wantToReach": "", "whatExcited": ""
+        }
+        """
+        let entry = try JSONDecoder().decode(CompassEntry.self, from: Data(json.utf8))
+        XCTAssertEqual(entry.whyStudy, "Weil ich Dinge bauen will.")
+        XCTAssertEqual(entry.whyStudyQuestion, "")
+        XCTAssertEqual(entry.wantToReachQuestion, "")
+        XCTAssertEqual(entry.whatExcitedQuestion, "")
+
+        let encoded = try JSONEncoder().encode(entry)
+        let roundTripped = try JSONDecoder().decode(CompassEntry.self, from: encoded)
+        XCTAssertEqual(roundTripped, entry)
+    }
+
     func testMilestoneAndFunTaskQueries() throws {
         let db = try makeDatabase()
         let milestone = Milestone(

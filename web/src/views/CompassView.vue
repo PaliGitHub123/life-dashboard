@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import type { FunTask, Milestone, MilestoneKind } from '@shared/types'
-import { useCompassStore, type CompassField } from '@/stores/compass'
+import { useCompassStore, whyQuestion, type CompassField, type CompassQuestionField } from '@/stores/compass'
 import { useHabitsStore } from '@/stores/habits'
 import { db } from '@/db/database'
 import { compassStats, type CompassStats } from '@/rules/compassStats'
@@ -23,15 +23,17 @@ onMounted(() => {
 // --- Mein Warum ---
 // Local drafts so typing survives re-renders while the entry loads;
 // each field is saved on its own for the later field-level sync.
-const whyStudy = ref('')
-const wantToReach = ref('')
-const whatExcited = ref('')
+const drafts = reactive<Record<CompassField, string>>({
+  whyStudy: '',
+  wantToReach: '',
+  whatExcited: '',
+})
 
 async function init(): Promise<void> {
   await compass.load()
-  whyStudy.value = compass.entry?.whyStudy ?? ''
-  wantToReach.value = compass.entry?.wantToReach ?? ''
-  whatExcited.value = compass.entry?.whatExcited ?? ''
+  drafts.whyStudy = compass.entry?.whyStudy ?? ''
+  drafts.wantToReach = compass.entry?.wantToReach ?? ''
+  drafts.whatExcited = compass.entry?.whatExcited ?? ''
   await habits.load()
   await loadStats()
 }
@@ -40,6 +42,33 @@ async function saveWhy(field: CompassField, event: Event): Promise<void> {
   const target = event.target
   if (!(target instanceof HTMLTextAreaElement)) return
   await compass.saveEntryField(field, target.value)
+}
+
+// --- Editable questions ---
+// Each question can be reworded; an empty question falls back to the default
+// (see whyQuestion in the store). Questions are saved as their own fields so
+// the later sync merges them separately.
+
+const WHY_FIELDS: CompassField[] = ['whyStudy', 'wantToReach', 'whatExcited']
+
+const editingQuestion = ref<CompassQuestionField | null>(null)
+const questionDraft = ref('')
+
+function startQuestionEdit(field: CompassField): void {
+  editingQuestion.value = `${field}Question` as CompassQuestionField
+  const saved = compass.entry?.[`${field}Question` as CompassQuestionField]?.trim() ?? ''
+  questionDraft.value = saved
+}
+
+function cancelQuestionEdit(): void {
+  editingQuestion.value = null
+}
+
+async function saveQuestionEdit(): Promise<void> {
+  const field = editingQuestion.value
+  if (field === null) return
+  await compass.saveEntryField(field, questionDraft.value.trim())
+  editingQuestion.value = null
 }
 
 // --- Das habe ich schon geschafft ---
@@ -186,37 +215,51 @@ async function removeFunTask(task: FunTask): Promise<void> {
 
   <section class="section" aria-label="Mein Warum">
     <h2>Mein Warum</h2>
-    <div class="why-field">
-      <label for="why-study">Warum studiere ich Informatik?</label>
-      <textarea
-        id="why-study"
-        rows="3"
-        v-model="whyStudy"
-        aria-label="Warum studiere ich Informatik?"
-        @change="saveWhy('whyStudy', $event)"
-      />
+    <div v-for="(field, index) in WHY_FIELDS" :key="field" class="why-field">
+      <template v-if="editingQuestion === `${field}Question`">
+        <form class="why-question-edit" @submit.prevent="saveQuestionEdit">
+          <input
+            v-model="questionDraft"
+            type="text"
+            maxlength="120"
+            :aria-label="`Frage ${index + 1} anpassen`"
+          />
+          <button type="submit" class="button button--primary" aria-label="Frage speichern">
+            Speichern
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Frage bearbeiten abbrechen"
+            title="Frage bearbeiten abbrechen"
+            @click="cancelQuestionEdit"
+          >
+            ×
+          </button>
+        </form>
+      </template>
+      <template v-else>
+        <div class="why-field__head">
+          <label :for="`why-${field}`">{{ whyQuestion(field, compass.entry) }}</label>
+          <button
+            class="icon-button"
+            :aria-label="`Frage ${index + 1} bearbeiten`"
+            title="Frage bearbeiten"
+            @click="startQuestionEdit(field)"
+          >
+            <PencilIcon />
+          </button>
+        </div>
+        <textarea
+          :id="`why-${field}`"
+          rows="3"
+          v-model="drafts[field]"
+          :aria-label="whyQuestion(field, compass.entry)"
+          @change="saveWhy(field, $event)"
+        />
+      </template>
     </div>
-    <div class="why-field">
-      <label for="why-reach">Was will ich damit erreichen?</label>
-      <textarea
-        id="why-reach"
-        rows="3"
-        v-model="wantToReach"
-        aria-label="Was will ich damit erreichen?"
-        @change="saveWhy('wantToReach', $event)"
-      />
-    </div>
-    <div class="why-field">
-      <label for="why-excited">Was hat mich früher daran begeistert?</label>
-      <textarea
-        id="why-excited"
-        rows="3"
-        v-model="whatExcited"
-        aria-label="Was hat mich früher daran begeistert?"
-        @change="saveWhy('whatExcited', $event)"
-      />
-    </div>
-    <p class="faint why-hint">Änderungen werden sofort gespeichert.</p>
+    <p class="faint why-hint">Änderungen werden sofort gespeichert. Über den Stift passt du die Fragen an.</p>
   </section>
 
   <section class="section" aria-label="Das habe ich schon geschafft">
@@ -389,9 +432,37 @@ async function removeFunTask(task: FunTask): Promise<void> {
   margin-bottom: var(--space-3);
 }
 
-.why-field label {
+.why-field__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.why-field__head label {
+  flex: 1;
   font-size: var(--font-size-sm);
   color: var(--ink-2);
+}
+
+.why-question-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.why-question-edit input {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .why-question-edit {
+    flex-direction: row;
+  }
+
+  .why-question-edit input {
+    flex: 1;
+    width: auto;
+  }
 }
 
 .why-hint {

@@ -52,7 +52,7 @@ public struct ExportFile: Codable, Sendable {
 }
 
 public enum Backup {
-    public static let schemaVersion = 3
+    public static let schemaVersion = 4
 
     public struct ImportResult: Equatable, Sendable {
         public var quests: Int
@@ -113,7 +113,8 @@ public enum Backup {
         into database: LifeDatabase,
         focusReminders: (String) -> Void
     ) throws -> ImportResult {
-        guard file.schemaVersion == 1 || file.schemaVersion == 2 || file.schemaVersion == schemaVersion else {
+        // v3 predates the editable compass questions and stays importable.
+        guard file.schemaVersion == 1 || file.schemaVersion == 2 || file.schemaVersion == 3 || file.schemaVersion == schemaVersion else {
             throw BackupError.schemaMismatch(found: file.schemaVersion)
         }
         try database.dbQueue.write { database in

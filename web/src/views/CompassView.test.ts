@@ -29,7 +29,7 @@ describe('CompassView', () => {
     await settle(wrapper)
 
     // setValue already fires a change event; the field is saved on its own.
-    await wrapper.find('textarea[aria-label="Warum studiere ich Informatik?"]').setValue('Weil ich Dinge bauen will.')
+    await wrapper.find('textarea[aria-label="Warum mache ich xyz?"]').setValue('Weil ich Dinge bauen will.')
     await settle(wrapper)
 
     const entries = (await db.compassEntries.toArray()).filter((candidate) => candidate.deletedAt === null)
@@ -37,6 +37,32 @@ describe('CompassView', () => {
     expect(entries[0].whyStudy).toBe('Weil ich Dinge bauen will.')
     expect(entries[0].wantToReach).toBe('')
     expect(entries[0].whatExcited).toBe('')
+  })
+
+  it('edits a question and falls back to the default when it is cleared', async () => {
+    const wrapper = mount(CompassView, { global: { stubs: globalStubs } })
+    await settle(wrapper)
+
+    await wrapper.find('button[aria-label="Frage 1 bearbeiten"]').trigger('click')
+    await wrapper.find('input[aria-label="Frage 1 anpassen"]').setValue('Warum lerne ich Japanisch?')
+    await wrapper.find('form.why-question-edit').trigger('submit')
+    await settle(wrapper)
+
+    const entries = (await db.compassEntries.toArray()).filter((candidate) => candidate.deletedAt === null)
+    expect(entries[0].whyStudyQuestion).toBe('Warum lerne ich Japanisch?')
+    // The custom question shows as label and textarea label.
+    expect(wrapper.text()).toContain('Warum lerne ich Japanisch?')
+    expect(wrapper.find('textarea[aria-label="Warum lerne ich Japanisch?"]').exists()).toBe(true)
+
+    // Clearing the question restores the default wording.
+    await wrapper.find('button[aria-label="Frage 1 bearbeiten"]').trigger('click')
+    await wrapper.find('input[aria-label="Frage 1 anpassen"]').setValue('')
+    await wrapper.find('form.why-question-edit').trigger('submit')
+    await settle(wrapper)
+
+    expect(wrapper.text()).toContain('Warum mache ich xyz?')
+    const cleared = (await db.compassEntries.toArray()).filter((candidate) => candidate.deletedAt === null)
+    expect(cleared[0].whyStudyQuestion).toBe('')
   })
 
   it('adds a milestone and highlights the next open one', async () => {

@@ -8,6 +8,25 @@ import { useFocusStore } from './focus'
 /** The three editable fields of the compass entry ("Mein Warum"). */
 export type CompassField = 'whyStudy' | 'wantToReach' | 'whatExcited'
 
+/** The question field that holds the custom wording for a why field. */
+export type CompassQuestionField = `${CompassField}Question`
+
+/** Default questions shown when no custom question is saved. */
+export const DEFAULT_WHY_QUESTIONS: Record<CompassField, string> = {
+  whyStudy: 'Warum mache ich xyz?',
+  wantToReach: 'Was will ich damit erreichen?',
+  whatExcited: 'Was hat mich früher daran begeistert?',
+}
+
+/**
+ * The question shown for a why field: the saved custom question, or the
+ * default when none (or only whitespace) is saved.
+ */
+export function whyQuestion(field: CompassField, entry: CompassEntry | null): string {
+  const saved = entry?.[`${field}Question` as CompassQuestionField]?.trim() ?? ''
+  return saved === '' ? DEFAULT_WHY_QUESTIONS[field] : saved
+}
+
 /**
  * The compass ("Mein Warum"): exactly one entry per person, milestones and
  * fun tasks as soft-deletable entities. The "Kleiner Neustart" action picks
@@ -37,15 +56,18 @@ export const useCompassStore = defineStore('compass', () => {
       whyStudy: '',
       wantToReach: '',
       whatExcited: '',
+      whyStudyQuestion: '',
+      wantToReachQuestion: '',
+      whatExcitedQuestion: '',
     })
     return entry.value
   }
 
   /**
-   * Saves a single field of the compass entry so a later sync can merge
-   * field by field (newer change per field wins).
+   * Saves a single field of the compass entry (answer or custom question) so
+   * a later sync can merge field by field (newer change per field wins).
    */
-  async function saveEntryField(field: CompassField, text: string): Promise<void> {
+  async function saveEntryField(field: CompassField | CompassQuestionField, text: string): Promise<void> {
     const current = await ensureEntry()
     await updateEntity(db.compassEntries, current.id, { [field]: text } as Partial<CompassEntry>)
     await load()

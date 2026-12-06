@@ -6,7 +6,7 @@ import { db } from '@/db/database'
 import { notDeleted } from '@/db/repo'
 import { dateKey, parseDateKey } from '@/rules/dates'
 import { compassStats, type CompassHabit } from '@/rules/compassStats'
-import { useCompassStore } from '@/stores/compass'
+import { useCompassStore, whyQuestion, type CompassField } from '@/stores/compass'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { COMPASS_LOST_TOUR_STEPS } from '@/config/tour'
 
@@ -42,11 +42,17 @@ onMounted(async () => {
 
 const why = computed(() => compass.entry)
 
-const fields = computed(() => [
-  { label: 'Warum studiere ich Informatik?', text: why.value?.whyStudy ?? '' },
-  { label: 'Was will ich damit erreichen?', text: why.value?.wantToReach ?? '' },
-  { label: 'Was hat mich früher daran begeistert?', text: why.value?.whatExcited ?? '' },
-])
+// The questions shown are the saved custom questions (see CompassView);
+// fields without one use the default question.
+const WHY_FIELDS: CompassField[] = ['whyStudy', 'wantToReach', 'whatExcited']
+
+const fields = computed(() =>
+  WHY_FIELDS.map((field) => ({
+    field,
+    label: whyQuestion(field, why.value),
+    text: why.value?.[field] ?? '',
+  })),
+)
 
 const hasAnyWhy = computed(() => fields.value.some((field) => field.text.trim() !== ''))
 
@@ -96,7 +102,7 @@ async function restart(): Promise<void> {
   <section class="section" aria-label="Mein Warum">
     <h2>Mein Warum</h2>
     <template v-if="hasAnyWhy">
-      <div v-for="field in fields" :key="field.label" class="why">
+      <div v-for="field in fields" :key="field.field" class="why">
         <p class="faint why__label">{{ field.label }}</p>
         <p v-if="field.text.trim() !== ''" class="why__text">{{ field.text }}</p>
       </div>
