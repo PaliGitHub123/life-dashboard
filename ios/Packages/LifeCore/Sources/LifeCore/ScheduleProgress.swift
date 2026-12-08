@@ -53,34 +53,32 @@ public enum ScheduleProgress {
         }
     }
 
-    /// Settings key for a checkable goal's ticks: "<goalId>|<weekStart>".
-    public static func checksKey(goalId: String, weekStart: String) -> String {
-        "\(goalId)|\(weekStart)"
-    }
-
     /// Weekly goal progress (web: rules/weeklyGoalProgress.ts).
     ///
-    /// - Checkable goals count manual ticks per week, nothing else.
+    /// - Checkable goals (and "linkedBlocks" goals) count completed blocks
+    ///   linked to the goal, whatever their category — the check happens on
+    ///   the event itself, like recovery events.
     /// - focusRounds counts focus sessions, questsCompleted completed to-dos.
-    /// - All other goals count completed blocks: blocks linked to the goal
-    ///   (any category) plus, for recovery/couple goals, unlinked blocks of
-    ///   the matching category. Blocks linked to another goal never count.
+    /// - recovery/couple goals additionally count unlinked completed blocks
+    ///   of their category. Blocks linked to another goal never count.
     public static func weeklyGoalDone(
         goal: WeeklyGoal,
         events: [EventRecord],
         blocks: [ScheduleBlock],
-        checks: [String: Int],
         from: String,
         to: String
     ) -> Int {
-        if goal.checkable == true {
-            let monday = Dates.weekStart(from)
-            return checks[checksKey(goalId: goal.id, weekStart: monday)] ?? 0
-        }
-
         func inWeek(_ event: EventRecord) -> Bool {
             let day = Dates.dateKey(iso: event.at)
             return day >= from && day <= to
+        }
+
+        let goalIdByBlock = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.goalId) })
+
+        if goal.checkable == true || goal.counter == .linkedBlocks {
+            return activeCompletions(events).filter { completion in
+                inWeek(completion) && (completion.blockId.flatMap { goalIdByBlock[$0] } ?? nil) == goal.id
+            }.count
         }
 
         switch goal.counter {
@@ -91,8 +89,7 @@ public enum ScheduleProgress {
             }.count
         case .questsCompleted:
             return events.filter { inWeek($0) && $0.type == "quest_completed" }.count
-        case .recoveryBlocks, .coupleBlocks, .linkedBlocks:
-            let goalIdByBlock = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.goalId) })
+        case .recoveryBlocks, .coupleBlocks:
             let category = counterCategory(goal.counter)
             var done = 0
             for completion in activeCompletions(events) where inWeek(completion) {
@@ -104,6 +101,8 @@ public enum ScheduleProgress {
                 }
             }
             return done
+        case .linkedBlocks:
+            return 0
         }
     }
 }

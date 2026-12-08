@@ -918,28 +918,14 @@ final class AppModel {
         reloadAll()
     }
 
-    /// Sets how many units of a checkable goal are ticked off in a week
-    /// (web: weeklyGoals store `setChecks`; lives in UserDefaults, not in backups).
-    /// The revision counter makes the change observable for the views.
-    private(set) var weeklyGoalChecksRevision = 0
-
-    func setWeeklyGoalChecks(goalId: String, weekStart: String, count: Int) {
-        var checks = SettingsStore.weeklyGoalChecks
-        checks[ScheduleProgress.checksKey(goalId: goalId, weekStart: weekStart)] = max(0, count)
-        SettingsStore.weeklyGoalChecks = checks
-        weeklyGoalChecksRevision += 1
-    }
-
     /// Weekly goal progress (web: rules/weeklyGoalProgress.ts).
     private func weeklyGoalDone(goal: WeeklyGoal, today: String) -> Int {
-        _ = weeklyGoalChecksRevision
         let first = Dates.weekStart(today)
         let last = Dates.addDays(first, 6)
         return ScheduleProgress.weeklyGoalDone(
             goal: goal,
             events: events,
             blocks: blocks,
-            checks: SettingsStore.weeklyGoalChecks,
             from: first,
             to: last
         )
@@ -1150,18 +1136,6 @@ enum SettingsStore {
             return FocusReminders.normalize(stored)
         }
         set { UserDefaults.standard.set(newValue, forKey: "focusReminders") }
-    }
-
-    /// Ticks of checkable weekly goals, keyed "<goalId>|<weekStart>"
-    /// (web: settings entry "weeklyGoalChecks"; not part of backups).
-    static var weeklyGoalChecks: [String: Int] {
-        get {
-            guard let data = UserDefaults.standard.data(forKey: "weeklyGoalChecks") else { return [:] }
-            return (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
-        }
-        set {
-            UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "weeklyGoalChecks")
-        }
     }
 
     static var habitReminderEnabled: Bool {
