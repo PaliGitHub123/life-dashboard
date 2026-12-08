@@ -240,16 +240,21 @@ async function onImportFile(event: Event): Promise<void> {
     </button>
   </div>
 
-  <section class="section" aria-label="Kompass">
-    <div v-if="compassHintVisible" class="compass-hint">
-      <p>Schreib dein Warum auf, solange du motiviert bist.</p>
-      <button class="button button--ghost" @click="dismissCompassHint">Verstanden</button>
-    </div>
-    <RouterLink class="button compass-lost-button" to="/compass/lost">Ich habe den Faden verloren</RouterLink>
-    <RouterLink class="compass-entry" to="/compass">
-      <span>Kompass</span>
-      <span class="faint compass-entry__detail">Mein Warum, Zwischenziele, kleiner Neustart</span>
-    </RouterLink>
+  <section class="section" aria-label="Mein Kompass">
+    <details class="profile-fold">
+      <summary>
+        <h2>Mein Kompass</h2>
+      </summary>
+      <div v-if="compassHintVisible" class="compass-hint">
+        <p>Schreib dein Warum auf, solange du motiviert bist.</p>
+        <button class="button button--ghost" @click="dismissCompassHint">Verstanden</button>
+      </div>
+      <RouterLink class="compass-entry" to="/compass">
+        <span>Kompass</span>
+        <span class="faint compass-entry__detail">Mein Warum, Zwischenziele, kleiner Neustart</span>
+      </RouterLink>
+      <RouterLink class="button compass-lost-button" to="/compass/lost">Ich habe den Faden verloren</RouterLink>
+    </details>
   </section>
 
   <section class="section" aria-label="Kleiner machen anpassen">
@@ -459,7 +464,7 @@ async function onImportFile(event: Event): Promise<void> {
 .compass-lost-button {
   align-self: flex-start;
   color: var(--ink-2);
-  margin-bottom: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .compass-entry {

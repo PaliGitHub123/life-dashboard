@@ -94,9 +94,9 @@ export const WEEK_TOUR_STEPS: TourStep[] = [
 
 export const PROFILE_TOUR_STEPS: TourStep[] = [
   {
-    title: 'Kompass',
+    title: 'Mein Kompass',
     text: 'Der Kompass sammelt dein Warum, deine Zwischenziele und Spaßaufgaben. Er ist der Ort, an dem du den Faden wiederfindest, wenn die Motivation fehlt.',
-    selector: 'section[aria-label="Kompass"]',
+    selector: 'section[aria-label="Mein Kompass"]',
   },
   {
     title: 'Kleiner machen',
