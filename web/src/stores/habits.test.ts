@@ -62,7 +62,7 @@ describe('habits store (fake-indexeddb)', () => {
     for (const name of ['Erste', 'Zweite', 'Dritte']) {
       await habits.addHabit({ name, type: 'weeklyTarget', weekdays: [], targetPerWeek: 3 })
     }
-    const [first, , third] = habits.habits
+    const [first] = habits.habits
 
     await habits.moveHabit(first.id, 2)
 

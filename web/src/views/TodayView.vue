@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { Quest, QuestSize, ScheduleBlock } from '@shared/types'
+import type { ScheduleBlock } from '@shared/types'
 import { useScheduleStore } from '@/stores/schedule'
 import { useQuestsStore } from '@/stores/quests'
 import { useHabitsStore } from '@/stores/habits'

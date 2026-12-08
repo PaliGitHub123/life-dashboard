@@ -30,7 +30,7 @@ const questionText = computed(() =>
     : splitPrompts.value.question1.text,
 )
 
-const canAddFollowUp = computed(() => followUps.value.length < splitPrompts.question3.maxFollowUps)
+const canAddFollowUp = computed(() => followUps.value.length < splitPrompts.value.question3.maxFollowUps)
 const followUpInputDisabled = computed(() => phase.value === 'after' && !canAddFollowUp.value)
 
 async function submitFirstStep(): Promise<void> {
