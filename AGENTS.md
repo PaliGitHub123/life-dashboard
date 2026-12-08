@@ -13,7 +13,7 @@ werden später per P2P (WebRTC, QR-Kopplung) in beide Richtungen synchronisiert.
 nicht umsetzen. Das Datenmodell und die Regeln müssen aber schon jetzt so gebaut werden, dass iOS
 und Sync später ohne Umbau möglich sind (siehe Abschnitte "iOS-App", "Sync" und "Datenmodell").
 
-## Tech-Stackwie bei der 
+## Tech-Stack
 - Vue 3 (Composition API, `<script setup>`), Vite, TypeScript (strict)
 - Pinia für den Zustand, Vue Router für die Navigation
 - Dexie (IndexedDB) für lokale Speicherung, kein Backend, kein Konto
@@ -62,11 +62,11 @@ Die Web-App muss auf dem Handy genauso gut nutzbar sein wie am Desktop. Mobile f
 Heute · Quests · Woche · Profil
 
 ## Funktionen in dieser Version
-1. **Heute:** Termine des Tages, nächste Quest, eine große Hauptaktion "Fokus starten", Habits des Tages.
-2. **Quests:** Todos mit XP und Münzen. Große Aufgaben lassen sich in kleine Schritte teilen (Button "Kleiner machen", siehe Abschnitt "Kleiner machen"). Konkrete Formulierungen fördern (Platzhaltertext: "Übungsblatt 3, Aufgabe 1").
+1. **Heute:** Termine des Tages, bis zu drei offene Quests (der Titel "Quests" führt zur Quests-Seite), eine große Hauptaktion "Fokus starten", Habits des Tages. Dazu die Wochenziel-Prognose: aus dem Event-Log der Woche wird pro Ziel gerechnet, was heute übrig ist, um das Wochenziel bis Sonntag zu erreichen (Rechteckverteilung auf die Resttage, aufgerundet, reine Funktion `web/src/rules/goalForecast.ts`).
+2. **Quests:** Todos mit XP und Münzen. Tippt man eine Quest an, erscheint der volle Titel und die Aktionen. Große Aufgaben lassen sich in kleine Schritte teilen (Button "Kleiner machen", siehe Abschnitt "Kleiner machen"). Konkrete Formulierungen fördern (Platzhaltertext: "Übungsblatt 3, Aufgabe 1").
 3. **Fokus-Timer:** 15/5 (Standard) oder 25/5. Schon 5 Minuten zählen ("Mini-Start"). Ablenkungszettel zum schnellen Notieren. Abschweifen gibt keinen Punktabzug. Am Vorabend lässt sich eine erste Aufgabe für morgen festlegen.
 4. **Habit-Tracker mit Streaks:** siehe Regeln.
-5. **Woche:** Übersicht über Uni, Job, Lernen, Erholung, Zeit zu zweit, mit Wochenzielen und Fortschritt.
+5. **Woche:** Übersicht über Uni, Job, Lernen, Erholung, Zeit zu zweit, mit Wochenzielen und Fortschritt. Die Wochenziele sind editierbar: Titel und Zielwert lassen sich ändern, neue Ziele anlegen (Gezählt wird: Fokusrunden, Erholungsblöcke, Termine zu zweit oder erledigte Quests) und Ziele löschen.
 6. **Profil:** Level, Münzen, selbst festgelegte Belohnungen (mit Münzen einlösbar), Wochenziele, Kompass (siehe unten), JSON-Export und -Import als Backup.
 7. **Kleiner machen:** Fenster mit Leitfragen, das eine Aufgabe in einen winzigen ersten Schritt teilt (siehe Abschnitt "Kleiner machen").
 8. **Hilfe bei Blockaden:** kurzer Ablauf, wenn man nicht in Gang kommt (siehe Abschnitt "Hilfe bei Blockaden").
@@ -134,6 +134,18 @@ Satzanfänge notieren, erst nur die Nummer heraussuchen, prüfen ob eine Nachric
 - Später im Wochenrückblick: häufigster Grund anzeigen, damit man kleinere Schritte plant.
 - Meldet man denselben Grund in 14 Tagen mindestens 5-mal, erscheint ein dezenter Hinweis: "Wenn dich das öfter ausbremst, kann die psychologische Studienberatung deiner Hochschule helfen. Sie ist meist kostenlos."
 
+## Geführter Rundgang ("?"-Button)
+Jede Seite hat oben rechts einen "?"-Button. Er startet eine Schritt-für-Schritt-Erklärung der Seite:
+ein Popup erklärt immer eine Sache, das zugehörige Element wird per Spotlight hervorgehoben, mit
+"Weiter" geht es zum nächsten Schritt, "Überspringen" bricht ab, der letzte Schritt heißt "Fertig".
+
+**Technik**
+- Komponente: `web/src/components/FeatureTour.vue` (fertig gebaut, auf allen Seiten unverändert so eingebunden).
+- Schritte je Seite: `web/src/config/tour.ts` (`TODAY_TOUR_STEPS`, `QUESTS_TOUR_STEPS`, `WEEK_TOUR_STEPS`, `PROFILE_TOUR_STEPS`, `COMPASS_TOUR_STEPS`, `COMPASS_LOST_TOUR_STEPS`).
+- **Regel für neue Seiten und neue Features:** Jede neue Seite bekommt sofort den "?"-Button und einen Eintrag in `tour.ts`; jedes neue Feature, das auf einer bestehenden Seite erscheint, bekommt einen Schritt in der Tour dieser Seite. Das muss nicht extra angefordert werden.
+- Schritte adressieren Elemente über `aria-label`-Selektoren, deshalb brauchen Sektionen aussagekräftige `aria-label`s.
+- Tour-Texte folgen dem Ton der App (Du-Form, kurz, nüchtern) und `HUMANIZER.md`: keine Gedankenstriche, keine "nicht X, sondern Y"-Kontraste, keine Schmuck-Dreierketten, jeder Satz trägt eine Information.
+
 ## Kompass
 Zweck: Wenn die Motivation wegbricht oder das Ziel mit dem Informatikstudium aus dem Blick gerät, findet man
 hier sein eigenes "Warum" wieder. Es soll festgehalten werden, solange man motiviert ist.
@@ -141,13 +153,13 @@ Einstieg: im Profil, ganz oben ein Button "Ich habe den Faden verloren" und ein 
 Einen Brief an das spätere Ich gibt es **nicht**.
 
 **Bestandteile**
-1. **Mein Warum:** drei freie Textfelder: "Warum studiere ich Informatik?", "Was will ich damit erreichen?", "Was hat mich früher daran begeistert?". Jederzeit änderbar. Entität `CompassEntry`, pro Person genau eine.
+1. **Mein Warum:** drei freie Textfelder mit editierbaren Fragen (Stift neben der Frage). Standardfragen: "Warum mache ich xyz?", "Was will ich damit erreichen?", "Was hat mich früher daran begeistert?". Eine geleerte oder fehlende Frage zeigt wieder den Standardtext. Fragen und Antworten sind je eigene Felder von `CompassEntry`, damit der Sync sie einzeln mischt. Jederzeit änderbar. Entität `CompassEntry`, pro Person genau eine.
 2. **Das habe ich schon geschafft:** berechnete Zahlen aus dem Event-Log: Fokusstunden gesamt, erledigte Quests, längste Streak, Tage seit dem ersten Eintrag. Nie gespeichert. Leerzustand: freundlicher Text ("Es geht los, sobald du die erste Runde machst.").
-3. **Wegmarken:** Etappen wie Semester, Prüfung, Job, Wunschziel. Entität `Milestone` mit `title`, `date`, `kind` (`semester`, `exam`, `job`, `goal`) und `doneAt`. Anzeige als schlichte, chronologische Liste, die nächste Wegmarke hervorgehoben, mit Tagen bis zum Termin.
+3. **Zwischenziele (früher "Wegmarken"):** Etappen wie Semester, Prüfung, Job, Wunschziel. Entität `Milestone` mit `title`, `date`, `kind` (`semester`, `exam`, `job`, `goal`) und `doneAt`. Anzeige als schlichte, chronologische Liste, das nächste Zwischenziel hervorgehoben, mit Tagen bis zum Termin. Nach dem Anlegen editierbar (Titel, Datum, Art) über den Stift in der Liste.
 4. **Kleiner Neustart:** Man pflegt eine Liste von Spaßaufgaben (`FunTask`, z. B. "Mit einer kleinen Idee spielen"). Der Button wählt zufällig eine und startet eine 15-Minuten-Fokusrunde, ohne Pflicht. Die Runde gibt die normalen XP. Ist die Liste leer, wird zum Anlegen aufgefordert.
 5. **Willkommen zurück:** Gab es seit mindestens 3 Tagen kein Ereignis, zeigt Heute beim Öffnen einen freundlichen Hinweis mit dem Button "Kleiner Neustart". Keine Rückstandsliste, überfällige Quests werden nicht rot markiert, optional "Alle auf später verschieben". Die Streak-Regeln bleiben unverändert, aber Pausen werden nicht als Verlust formuliert, "Längste Serie" bleibt sichtbar.
 
-**Die Ansicht "Ich habe den Faden verloren"** zeigt nur lesend: Mein Warum, Das habe ich schon geschafft, die nächste Wegmarke und den Button "Kleiner Neustart". Eingaben sind dort nicht nötig.
+**Die Ansicht "Ich habe den Faden verloren"** zeigt nur lesend: Mein Warum, Das habe ich schon geschafft, das nächste Zwischenziel und den Button "Kleiner Neustart". Eingaben sind dort nicht nötig.
 
 **Weitere Hinweise**
 - Beim ersten Öffnen des Profils ein einmaliger, überspringbarer Hinweis: "Schreib dein Warum auf, solange du motiviert bist."
@@ -174,12 +186,12 @@ Einen Brief an das spätere Ich gibt es **nicht**.
 
 - Level n braucht insgesamt `100 * n * (n + 1) / 2` XP (Level 1 ab 100, Level 2 ab 300, ...).
 - 1 Münze pro 10 XP.
-- Wochenziele zum Start: 6 Fokusrunden, 3 Erholungsblöcke, 2 Termine zu zweit.
+- Wochenziele zum Start: 6 Fokusrunden, 3 Erholungsblöcke. Sie werden beim ersten Start als Entität `WeeklyGoal` angelegt und sind in der Woche-Ansicht editierbar (Zielwert, Titel, Zählertyp, neue Ziele, Löschen). Der Fortschritt wird immer aus dem Event-Log der Woche berechnet, nichts davon gespeichert.
 
 ## Datenmodell
 Jede Entität hat `id` (UUID), `createdAt`, `updatedAt`, `deletedAt` (null, solange nicht gelöscht).
 Gelöscht wird nur durch Setzen von `deletedAt`. Das ist für den späteren Sync wichtig.
-Entitäten: Quest (mit optionalem Feld `kind`, z. B. `call` für Anrufe), QuestStep, Habit, FocusSession, DistractionNote, ScheduleBlock, Reward, Event, CompassEntry, Milestone, FunTask.
+Entitäten: Quest (mit optionalem Feld `kind`, z. B. `call` für Anrufe), QuestStep, Habit, FocusSession, DistractionNote, ScheduleBlock, Reward, Event, CompassEntry, Milestone, FunTask, WeeklyGoal.
 Export-Format: JSON mit `schemaVersion`. Schema in `shared/` ablegen.
 
 ## Wochenplan (Beispieldaten, editierbar)
