@@ -747,7 +747,10 @@ private struct EventView: View {
                     .foregroundStyle(block.done ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
                     .strikethrough(block.done)
                     .lineLimit(1)
-                NumText(text: "\(block.start)–\(block.end)", size: 10.5, color: Theme.ColorToken.ink3)
+                // Overlapping cards show only the title (web: event__time).
+                if position.offset == 0 {
+                    NumText(text: "\(block.start)–\(block.end)", size: 10.5, color: Theme.ColorToken.ink3)
+                }
             }
             Spacer(minLength: 0)
             HStack(spacing: 2) {
