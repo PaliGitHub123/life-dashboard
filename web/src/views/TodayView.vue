@@ -13,6 +13,7 @@ import { countScheduleCompletions } from '@/rules/scheduleProgress'
 import { welcomeBack, questsDueUntil } from '@/rules/compassWelcome'
 import FocusCard from '@/components/FocusCard.vue'
 import PencilIcon from '@/components/PencilIcon.vue'
+import CheckIcon from '@/components/CheckIcon.vue'
 import QuestEditModal from '@/components/QuestEditModal.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { TODAY_TOUR_STEPS } from '@/config/tour'
@@ -313,12 +314,14 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
             Joker
           </button>
           <button
-            class="button habit__check"
+            class="habit__check"
             :class="{ 'habit__check--done': habits.checkedToday(habit.id) }"
             :aria-label="`Habit abhaken: ${habit.name}`"
+            :aria-pressed="habits.checkedToday(habit.id)"
+            :title="habits.checkedToday(habit.id) ? 'Erledigt' : 'Abhaken'"
             @click="habits.checkHabit(habit)"
           >
-            {{ habits.checkedToday(habit.id) ? 'Erledigt' : 'Abhaken' }}
+            <CheckIcon />
           </button>
         </div>
       </li>
@@ -573,10 +576,32 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
   flex-shrink: 0;
 }
 
+.habit__check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.habit__check:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+
 .habit__check--done {
   border-color: var(--yellow);
-  color: var(--ink);
   background: var(--yellow);
-  font-weight: 600;
+  color: var(--ink);
 }
 </style>

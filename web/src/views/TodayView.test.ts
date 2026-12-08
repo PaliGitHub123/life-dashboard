@@ -107,8 +107,10 @@ describe('TodayView habit list', () => {
     await habits.load()
     await wrapper.vm.$nextTick()
 
-    expect(names()).toEqual(['Habit 6'])
-    expect(wrapper.find('.habit-toggle').text()).toContain('(5)')
+    // Habit 6 is the only unchecked one and takes the first slot; the
+    // checked ones slide down and fill the remaining slots.
+    expect(names()).toEqual(['Habit 6', 'Habit 1', 'Habit 2'])
+    expect(wrapper.find('.habit-toggle').text()).toContain('(3)')
 
     await wrapper.find('.habit-toggle').trigger('click')
     expect(names()).toEqual(['Habit 6', 'Habit 1', 'Habit 2', 'Habit 3', 'Habit 4', 'Habit 5'])
