@@ -1,6 +1,6 @@
 import type { ScheduleCategory } from '@shared/types'
 import { db, type SettingEntry } from './database'
-import { createEntity } from './repo'
+import { createEntity, softDelete } from './repo'
 import { defaultConfig } from '@/rules/config'
 
 /** Editable weekly plan sample data (job shifts are suggestions only). */
@@ -61,10 +61,11 @@ export async function seedIfEmpty(today: string): Promise<void> {
 }
 
 /**
- * Seeds the default weekly goals from defaults.json. Called lazily by the
- * weekly goals store. Idempotent per goal: a goal exists once its counter
- * is present, soft-deleted ones included, so deleted defaults do not come
- * back. Single-flight, so concurrent loads cannot seed twice.
+ * Seeds the default weekly goal from defaults.json. Called lazily by the
+ * weekly goals store. Idempotent: the goal exists once its counter is
+ * present, soft-deleted ones included, so a deleted default does not come
+ * back. Single-flight, so concurrent loads cannot seed twice. Also removes
+ * the former seeded "Erholung" default from existing installs.
  */
 let seedWeeklyGoalsRun: Promise<void> | null = null
 
@@ -84,8 +85,11 @@ async function seedWeeklyGoals(): Promise<void> {
   if (!counters.has('focusRounds')) {
     await createEntity(db.weeklyGoals, { title: 'Fokusrunden', counter: 'focusRounds', target: g.focusRounds, position: 0 })
   }
-  if (!counters.has('recoveryBlocks')) {
-    await createEntity(db.weeklyGoals, { title: 'Erholung', counter: 'recoveryBlocks', target: g.recoveryBlocks, position: 1 })
+  // The former "Erholung" default is gone; remove it from existing installs.
+  for (const goal of existing) {
+    if (goal.counter === 'recoveryBlocks' && goal.title === 'Erholung' && goal.deletedAt === null) {
+      await softDelete(db.weeklyGoals, goal.id)
+    }
   }
 }
 

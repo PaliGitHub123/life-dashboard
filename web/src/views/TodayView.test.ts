@@ -156,9 +156,8 @@ describe('TodayView weekly goal forecast', () => {
     await settle()
 
     const forecast = () => wrapper.find('section[aria-label="Wochenziel-Prognose"]')
-    // the two seeded default goals are open, so both appear
+    // the seeded default goal is open, so it appears
     expect(forecast().text()).toContain('Fokusrunden')
-    expect(forecast().text()).toContain('Erholung')
 
     // a completed focus round reduces the remaining focus rounds by one
     await appendEvent({
@@ -179,7 +178,7 @@ describe('TodayView weekly goal forecast', () => {
     const wrapper = mount(TodayView, { global: { stubs } })
     await settle()
 
-    // reach the defaults: 6 focus rounds and 3 recovery blocks
+    // reach the default: 6 focus rounds
     for (let i = 0; i < 6; i++) {
       await appendEvent({
         id: newId(),
@@ -187,15 +186,6 @@ describe('TodayView weekly goal forecast', () => {
         type: 'focus_session_completed',
         sessionId: `s${i}`,
         kind: 'round15',
-      })
-    }
-    for (let i = 0; i < 3; i++) {
-      await appendEvent({
-        id: newId(),
-        at: new Date().toISOString(),
-        type: 'schedule_block_completed',
-        blockId: `b${i}`,
-        category: 'recovery',
       })
     }
     const { useProfileStore } = await import('@/stores/profile')

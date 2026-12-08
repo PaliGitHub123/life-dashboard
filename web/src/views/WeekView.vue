@@ -109,38 +109,31 @@ function heightFor(block: ScheduleBlock): number {
   return (duration / 60) * HOUR_H - 2
 }
 
-/** Greedy column layout so overlapping blocks sit side by side. */
+/** Overlapping cards cascade to the right instead of sitting side by side. */
+const OVERLAP_OFFSET = 14
+
 interface Positioned {
   block: ScheduleBlock
-  col: number
-  cols: number
+  /** how many overlapping cards sit before this one */
+  offset: number
 }
 
 function layoutDay(blocks: ScheduleBlock[]): Positioned[] {
   const sorted = [...blocks].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
   const result: Positioned[] = []
-  let cluster: { block: ScheduleBlock; col: number }[] = []
-  let columns: string[] = []
+  let cluster: ScheduleBlock[] = []
+  let clusterEnd = ''
 
   const flush = (): void => {
-    const cols = columns.length
-    for (const item of cluster) result.push({ block: item.block, col: item.col, cols })
+    cluster.forEach((block, offset) => result.push({ block, offset }))
     cluster = []
-    columns = []
+    clusterEnd = ''
   }
 
   for (const block of sorted) {
-    if (cluster.length > 0 && block.start >= columns.reduce((max, end) => (end > max ? end : max), '')) {
-      flush()
-    }
-    let col = columns.findIndex((end) => end <= block.start)
-    if (col === -1) {
-      col = columns.length
-      columns.push(block.end)
-    } else {
-      columns[col] = block.end
-    }
-    cluster.push({ block, col })
+    if (cluster.length > 0 && block.start >= clusterEnd) flush()
+    cluster.push(block)
+    clusterEnd = block.end > clusterEnd ? block.end : clusterEnd
   }
   flush()
   return result
@@ -481,7 +474,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
           class="event"
           :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
           :data-cat="pos.block.category"
-          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `calc(${(pos.col / pos.cols) * 100}% + 2px)`, width: `calc(${100 / pos.cols}% - 4px)`, ...eventColor(pos.block) }"
+          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `${pos.offset * OVERLAP_OFFSET + 2}px`, width: `calc(100% - ${pos.offset * OVERLAP_OFFSET + 4}px)`, zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
@@ -555,7 +548,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
           class="event"
           :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
           :data-cat="pos.block.category"
-          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, ...eventColor(pos.block) }"
+          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `${pos.offset * OVERLAP_OFFSET + 2}px`, width: `calc(100% - ${pos.offset * OVERLAP_OFFSET + 4}px)`, zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
