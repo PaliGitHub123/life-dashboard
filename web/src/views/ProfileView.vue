@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import type { Habit, Reward } from '@shared/types'
+import type { Habit } from '@shared/types'
+import type { SplitPrompts } from '@/rules/questSplit'
+import { DEFAULT_SPLIT_PROMPTS } from '@/rules/questSplit'
 import { useProfileStore } from '@/stores/profile'
 import { useFocusStore } from '@/stores/focus'
 import { useHabitsStore } from '@/stores/habits'
 import { useQuestsStore } from '@/stores/quests'
 import { useScheduleStore } from '@/stores/schedule'
 import { useCompassStore } from '@/stores/compass'
+import { useSplitPromptsStore } from '@/stores/splitPrompts'
 import { db } from '@/db/database'
-import { createEntity, newId, softDelete, appendEvent } from '@/db/repo'
 import { exportData, importData, SchemaMismatchError } from '@/services/backup'
 import { getSetting, setSetting } from '@/db/seed'
 import { MAX_FOCUS_REMINDERS } from '@/rules/focusReminders'
@@ -26,6 +28,7 @@ const weeklyGoalsStore = useWeeklyGoalsStore()
 const questsStore = useQuestsStore()
 const scheduleStore = useScheduleStore()
 const compassStore = useCompassStore()
+const splitPromptsStore = useSplitPromptsStore()
 
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
@@ -34,7 +37,7 @@ onMounted(() => {
   void profile.refresh()
   void weeklyGoalsStore.load()
   void habits.load()
-  void loadRewards()
+  void splitPromptsStore.load()
   void loadCompassHint()
 })
 
@@ -58,41 +61,47 @@ const levelProgress = computed(() => {
     : Math.min(100, Math.round((info.xpIntoLevel / info.xpForNextLevel) * 100))
 })
 
-// --- Rewards ---
-const rewards = ref<Reward[]>([])
-const rewardName = ref('')
-const rewardCost = ref(10)
-const rewardError = ref('')
+// --- Kleiner machen: Prompts bearbeiten ---
+const splitDraft = ref<SplitPrompts>({ ...DEFAULT_SPLIT_PROMPTS })
+const newSuggestion = ref('')
+const splitSaved = ref(false)
 
-async function loadRewards(): Promise<void> {
-  rewards.value = (await db.rewards.toArray()).filter((reward) => reward.deletedAt === null)
+function refreshSplitDraft(): void {
+  splitDraft.value = JSON.parse(JSON.stringify(splitPromptsStore.prompts)) as SplitPrompts
 }
 
-async function addReward(): Promise<void> {
-  const name = rewardName.value.trim()
-  if (name === '' || rewardCost.value < 1) return
-  await createEntity(db.rewards, { name, cost: rewardCost.value, redeemedAt: null })
-  rewardName.value = ''
-  rewardCost.value = 10
-  await loadRewards()
-}
-
-async function redeemReward(reward: Reward): Promise<void> {
-  if (profile.coins < reward.cost) {
-    rewardError.value = `Noch ${reward.cost - profile.coins} Münzen nötig.`
-    return
+async function saveSplitPrompts(): Promise<void> {
+  const next = JSON.parse(JSON.stringify(splitDraft.value)) as SplitPrompts
+  next.question1.suggestions = next.question1.suggestions
+    .map((suggestion) => suggestion.trim())
+    .filter((suggestion) => suggestion !== '')
+  if (next.question1.suggestions.length === 0) {
+    next.question1.suggestions = [...DEFAULT_SPLIT_PROMPTS.question1.suggestions]
   }
-  rewardError.value = ''
-  const now = new Date().toISOString()
-  await db.rewards.update(reward.id, { redeemedAt: now, updatedAt: now })
-  await appendEvent({ id: newId(), at: now, type: 'reward_redeemed', rewardId: reward.id, cost: reward.cost })
-  await profile.refresh()
-  await loadRewards()
+  await splitPromptsStore.save(next)
+  refreshSplitDraft()
+  splitSaved.value = true
+  window.setTimeout(() => {
+    splitSaved.value = false
+  }, 2000)
 }
 
-async function deleteReward(reward: Reward): Promise<void> {
-  await softDelete(db.rewards, reward.id)
-  await loadRewards()
+async function resetSplitPrompts(): Promise<void> {
+  await splitPromptsStore.reset()
+  refreshSplitDraft()
+}
+
+function addSuggestion(): void {
+  const text = newSuggestion.value.trim()
+  if (text === '') return
+  splitDraft.value.question1.suggestions = [...splitDraft.value.question1.suggestions, text]
+  newSuggestion.value = ''
+}
+
+function removeSuggestion(index: number): void {
+  splitDraft.value.question1.suggestions = splitDraft.value.question1.suggestions.filter(
+    (_, suggestionIndex) => suggestionIndex !== index,
+  )
 }
 
 // --- Habits ---
@@ -209,7 +218,8 @@ async function onImportFile(event: Event): Promise<void> {
     await compassStore.load()
     await weeklyGoalsStore.load()
     await focus.refreshReminders()
-    await loadRewards()
+    await splitPromptsStore.load()
+    refreshSplitDraft()
     backupMessage.value = `Import OK: ${result.counts.events} Ereignisse, ${result.counts.quests} Quests.`
   } catch (error) {
     if (error instanceof SchemaMismatchError) {
@@ -272,35 +282,66 @@ async function onImportFile(event: Event): Promise<void> {
     </p>
   </section>
 
-  <section class="section" aria-label="Belohnungen">
-    <h2>Belohnungen</h2>
-    <ul v-if="rewards.length > 0" class="reward-list">
-      <li v-for="reward in rewards" :key="reward.id" class="reward" :class="{ 'reward--done': reward.redeemedAt !== null }">
-        <span class="reward__name">
-          {{ reward.name }}
-          <span v-if="reward.redeemedAt !== null" class="faint">· eingelöst</span>
-        </span>
-        <span class="num reward__cost muted">{{ reward.cost }}</span>
+  <section class="section" aria-label="Kleiner machen anpassen">
+    <h2>Kleiner machen</h2>
+    <p class="muted split-hint">
+      Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.
+    </p>
+    <label class="split-field">
+      <span class="split-field__label">Frage 1</span>
+      <input v-model="splitDraft.question1.text" type="text" aria-label="Text der ersten Frage" />
+    </label>
+    <p class="split-field__label">Vorschläge zur ersten Frage</p>
+    <ul class="split-suggestions">
+      <li v-for="(suggestion, index) in splitDraft.question1.suggestions" :key="`${suggestion}-${index}`" class="split-suggestion">
+        <input
+          v-model="splitDraft.question1.suggestions[index]"
+          type="text"
+          :aria-label="`Vorschlag ${index + 1}`"
+        />
         <button
-          v-if="reward.redeemedAt === null"
-          class="button reward__button"
-          :disabled="profile.coins < reward.cost"
-          @click="redeemReward(reward)"
+          class="icon-button"
+          :aria-label="`Vorschlag entfernen: ${suggestion}`"
+          title="Vorschlag entfernen"
+          @click="removeSuggestion(index)"
         >
-          Einlösen
-        </button>
-        <button class="button button--ghost" :aria-label="`Belohnung löschen: ${reward.name}`" @click="deleteReward(reward)">
           ×
         </button>
       </li>
     </ul>
-    <p v-else class="muted">Noch keine Belohnungen.</p>
-    <p v-if="rewardError !== ''" class="reward-error">{{ rewardError }}</p>
-    <form class="reward-form" @submit.prevent="addReward">
-      <input v-model="rewardName" type="text" placeholder="z. B. Kinoabend, Lieblingsessen" aria-label="Belohnung" />
-      <input v-model.number="rewardCost" type="number" min="1" class="reward-form__cost num" aria-label="Kosten in Münzen" />
+    <form class="split-add" @submit.prevent="addSuggestion">
+      <input v-model="newSuggestion" type="text" placeholder="Neuer Vorschlag" aria-label="Neuer Vorschlag" />
       <button type="submit" class="button">Hinzufügen</button>
     </form>
+    <label class="split-field">
+      <span class="split-field__label">Frage 2 (Dauer)</span>
+      <input v-model="splitDraft.question2.text" type="text" aria-label="Text der zweiten Frage" />
+    </label>
+    <label class="split-field">
+      <span class="split-field__label">Antwort „Ja“</span>
+      <input v-model="splitDraft.question2.yes" type="text" aria-label="Text des Ja-Buttons" />
+    </label>
+    <label class="split-field">
+      <span class="split-field__label">Button „Noch kleiner“</span>
+      <input v-model="splitDraft.question2.smaller" type="text" aria-label="Text des Noch-kleiner-Buttons" />
+    </label>
+    <label class="split-field">
+      <span class="split-field__label">Nachfrage „Noch kleiner“</span>
+      <input v-model="splitDraft.question2.smallerPrompt" type="text" aria-label="Nachfragetext bei Noch kleiner" />
+    </label>
+    <label class="split-field">
+      <span class="split-field__label">Frage 3 (danach)</span>
+      <input v-model="splitDraft.question3.text" type="text" aria-label="Text der dritten Frage" />
+    </label>
+    <label class="split-field">
+      <span class="split-field__label">Button „Überspringen“</span>
+      <input v-model="splitDraft.question3.skip" type="text" aria-label="Text des Überspringen-Buttons" />
+    </label>
+    <div class="split-actions">
+      <button type="button" class="button button--primary" @click="saveSplitPrompts">Speichern</button>
+      <button type="button" class="button button--ghost" @click="resetSplitPrompts">Zurücksetzen</button>
+      <span v-if="splitSaved" class="faint" role="status">Gespeichert.</span>
+    </div>
   </section>
 
   <section id="habits" class="section" aria-label="Habits verwalten">
@@ -494,7 +535,70 @@ async function onImportFile(event: Event): Promise<void> {
   font-size: var(--font-size-sm);
 }
 
-.reward-list,
+.split-hint {
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-3);
+}
+
+.split-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.split-field__label {
+  font-size: var(--font-size-sm);
+  color: var(--ink-2);
+}
+
+.split-field input {
+  width: 100%;
+}
+
+.split-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.split-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.split-suggestion input {
+  flex: 1;
+  min-width: 0;
+}
+
+.split-suggestion .icon-button {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.split-add {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.split-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.split-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .habit-list,
 .reminder-list {
   display: flex;
@@ -502,7 +606,6 @@ async function onImportFile(event: Event): Promise<void> {
   margin-bottom: var(--space-3);
 }
 
-.reward,
 .habit,
 .reminder {
   display: flex;
@@ -513,58 +616,16 @@ async function onImportFile(event: Event): Promise<void> {
   min-height: 44px;
 }
 
-.reward:last-child,
 .habit:last-child,
 .reminder:last-child {
   border-bottom: none;
 }
 
-.reward--done .reward__name {
-  color: var(--ink-3);
-}
-
-.reward__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.reward__cost {
-  white-space: nowrap;
-}
-
-.reward__button {
-  min-height: 40px;
-}
-
-.reward-error {
-  color: var(--red);
-  font-size: var(--font-size-sm);
-  margin-bottom: var(--space-2);
-}
-
-.reward-form,
 .habit-form,
 .reminder-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.reward-form {
-  flex-direction: row;
-  flex-wrap: wrap;
-}
-
-.reward-form input:first-child {
-  flex: 1;
-  min-width: 160px;
-}
-
-.reward-form__cost {
-  width: 90px;
 }
 
 .habit__name {

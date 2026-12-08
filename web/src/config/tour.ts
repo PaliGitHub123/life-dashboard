@@ -104,9 +104,9 @@ export const PROFILE_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Level und Münzen"]',
   },
   {
-    title: 'Belohnungen',
-    text: 'Lege dir selbst Belohnungen fest und löse sie mit Münzen ein. Name und Preis legst du fest, eingelöste bleiben sichtbar.',
-    selector: 'section[aria-label="Belohnungen"]',
+    title: 'Kleiner machen',
+    text: 'Die Fragen und Vorschläge im „Kleiner machen“-Dialog passen wir hier an deine Aufgaben an.',
+    selector: 'section[aria-label="Kleiner machen anpassen"]',
   },
   {
     title: 'Habits',

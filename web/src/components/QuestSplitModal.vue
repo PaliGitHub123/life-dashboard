@@ -3,13 +3,17 @@ import { computed, ref } from 'vue'
 import type { Quest } from '@shared/types'
 import { useQuestsStore } from '@/stores/quests'
 import { useFocusStore } from '@/stores/focus'
-import { canRefineFurther, splitPrompts, splitSteps } from '@/rules/questSplit'
+import { useSplitPromptsStore } from '@/stores/splitPrompts'
+import { canRefineFurther, splitSteps } from '@/rules/questSplit'
 
 const props = defineProps<{ quest: Quest }>()
 const emit = defineEmits<{ close: [] }>()
 
 const quests = useQuestsStore()
 const focus = useFocusStore()
+const splitPromptsStore = useSplitPromptsStore()
+const splitPrompts = computed(() => splitPromptsStore.prompts)
+void splitPromptsStore.load()
 
 type Phase = 'input' | 'duration' | 'after' | 'result'
 
@@ -21,7 +25,9 @@ const followUpText = ref('')
 const saving = ref(false)
 
 const questionText = computed(() =>
-  phase.value === 'input' && refinements.value > 0 ? splitPrompts.question2.smallerPrompt : splitPrompts.question1.text,
+  phase.value === 'input' && refinements.value > 0
+    ? splitPrompts.value.question2.smallerPrompt
+    : splitPrompts.value.question1.text,
 )
 
 const canAddFollowUp = computed(() => followUps.value.length < splitPrompts.question3.maxFollowUps)

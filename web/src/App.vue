@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useProfileStore } from '@/stores/profile'
 import { useFocusStore } from '@/stores/focus'
+import { useSplitPromptsStore } from '@/stores/splitPrompts'
 import { seedIfEmpty } from '@/db/seed'
 import { dateKey } from '@/rules/dates'
 import FocusBar from '@/components/FocusBar.vue'
@@ -11,6 +12,7 @@ import AppSpinner from '@/components/AppSpinner.vue'
 
 const profile = useProfileStore()
 const focus = useFocusStore()
+const splitPromptsStore = useSplitPromptsStore()
 
 const ready = ref(false)
 const showSpinner = ref(false)
@@ -24,6 +26,7 @@ onMounted(async () => {
     await seedIfEmpty(dateKey(new Date()))
     await profile.refresh()
     await focus.load()
+    await splitPromptsStore.load()
   } finally {
     window.clearTimeout(timer)
     ready.value = true
