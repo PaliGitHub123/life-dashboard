@@ -20,6 +20,7 @@ struct WeekView: View {
     @State private var formTitle = ""
     @State private var formTentative = false
     @State private var formRepeat: ScheduleRepeat = .none
+    @State private var formGoalId: String?
 
     private static let hourHeight: CGFloat = 46
     private static let gutterWidth: CGFloat = 48
@@ -74,6 +75,7 @@ struct WeekView: View {
         let title: String
         let done: Int
         let target: Int
+        let checkable: Bool
     }
 
     private var goalRows: [GoalRowInfo] {
@@ -82,19 +84,22 @@ struct WeekView: View {
                 id: progress.goal.id,
                 title: progress.goal.title,
                 done: progress.done,
-                target: progress.goal.target
+                target: progress.goal.target,
+                checkable: progress.goal.checkable == true
             )
         }
     }
 
-    // Edit form (web: editingGoalId, editTitle, editTarget)
+    // Edit form (web: editingGoalId, editTitle, editTarget, editCheckable)
     @State private var editingGoalId: String?
     @State private var editTitle = ""
     @State private var editTarget = 6
-    // New goal form (web: showGoalForm, newTitle, newTarget)
+    @State private var editCheckable = false
+    // New goal form (web: showGoalForm, newTitle, newTarget, newCheckable)
     @State private var showGoalForm = false
     @State private var newTitle = ""
     @State private var newTarget = 6
+    @State private var newCheckable = false
 
     // MARK: - Time grid (web: startHour/endHour/toMin/topFor/heightFor)
 
@@ -324,17 +329,39 @@ struct WeekView: View {
                 .foregroundStyle(Theme.ColorToken.ink2)
                 .lineLimit(1)
                 .frame(width: 92, alignment: .leading)
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(Theme.ColorToken.bgRaised)
-                    Rectangle()
-                        .fill(Theme.ColorToken.yellow)
-                        .frame(width: proxy.size.width * goalFraction(done: goal.done, target: goal.target))
+            if goal.checkable {
+                // Ticked by hand, one button per unit (web: goal__ticks).
+                HStack(spacing: Theme.Spacing.s1) {
+                    ForEach(1...max(goal.target, 1), id: \.self) { index in
+                        Button {
+                            model.setWeeklyGoalChecks(
+                                goalId: goal.id,
+                                weekStart: monday,
+                                count: goal.done == index ? index - 1 : index
+                            )
+                        } label: {
+                            Image(systemName: index <= goal.done ? "checkmark.square.fill" : "square")
+                                .font(.system(size: 15))
+                                .foregroundStyle(index <= goal.done ? Theme.ColorToken.yellow : Theme.ColorToken.ink3)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(index)/\(goal.target) abhaken: \(goal.title)")
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Theme.ColorToken.bgRaised)
+                        Rectangle()
+                            .fill(Theme.ColorToken.yellow)
+                            .frame(width: proxy.size.width * goalFraction(done: goal.done, target: goal.target))
+                    }
+                }
+                .frame(height: 6)
+                .overlay(Capsule().strokeBorder(Theme.ColorToken.line, lineWidth: 1))
+                .clipShape(Capsule())
             }
-            .frame(height: 6)
-            .overlay(Capsule().strokeBorder(Theme.ColorToken.line, lineWidth: 1))
-            .clipShape(Capsule())
             NumText(text: "\(goal.done)/\(goal.target)", size: Theme.FontSize.sm, color: Theme.ColorToken.ink2)
             Button {
                 startGoalEdit(goal)
@@ -360,6 +387,8 @@ struct WeekView: View {
                     .multilineTextAlignment(.trailing)
             }
             .frame(maxWidth: 90)
+            Toggle("Abhakbar", isOn: $editCheckable)
+                .font(Theme.body(Theme.FontSize.sm))
             HStack(spacing: Theme.Spacing.s2) {
                 Button {
                     saveGoalEdit()
@@ -395,6 +424,8 @@ struct WeekView: View {
                     .multilineTextAlignment(.trailing)
             }
             .frame(maxWidth: 90)
+            Toggle("Abhakbar", isOn: $newCheckable)
+                .font(Theme.body(Theme.FontSize.sm))
             HStack(spacing: Theme.Spacing.s2) {
                 Button {
                     addGoal()
@@ -425,12 +456,13 @@ struct WeekView: View {
         editingGoalId = goal.id
         editTitle = stored.title
         editTarget = stored.target
+        editCheckable = stored.checkable == true
     }
 
     private func saveGoalEdit() {
         guard let id = editingGoalId,
               let goal = model.weeklyGoals.first(where: { $0.id == id }) else { return }
-        model.updateWeeklyGoal(goal, title: editTitle, counter: goal.counter, target: editTarget)
+        model.updateWeeklyGoal(goal, title: editTitle, counter: goal.counter, target: editTarget, checkable: editCheckable)
         editingGoalId = nil
     }
 
@@ -442,12 +474,20 @@ struct WeekView: View {
     }
 
     private func addGoal() {
-        model.addWeeklyGoal(title: newTitle, counter: .focusRounds, target: newTarget)
+        // New goals count linked calendar blocks; checkable ones are ticked
+        // by hand (web: addGoal in WeekView.vue).
+        model.addWeeklyGoal(title: newTitle, counter: .linkedBlocks, target: newTarget, checkable: newCheckable)
         newTitle = ""
         showGoalForm = false
     }
 
     // MARK: Block form
+
+    /// Goals a calendar block can be linked to: manual counting only
+    /// (web: linkableGoals in WeekView.vue).
+    private var linkableGoals: [WeeklyGoal] {
+        model.weeklyGoals.filter { $0.counter != .focusRounds && $0.checkable != true }
+    }
 
     private var blockForm: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
@@ -480,6 +520,16 @@ struct WeekView: View {
                     Text("Nicht wiederholen").tag(ScheduleRepeat.none)
                     Text("Wöchentlich").tag(ScheduleRepeat.weekly)
                     Text("Alle 2 Wochen").tag(ScheduleRepeat.biweekly)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+            }
+            FieldBox {
+                Picker("", selection: $formGoalId) {
+                    Text("Kein Wochenziel").tag(String?.none)
+                    ForEach(linkableGoals, id: \.id) { goal in
+                        Text(goal.title).tag(String?.some(goal.id))
+                    }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
@@ -550,6 +600,7 @@ struct WeekView: View {
         formTitle = ""
         formTentative = false
         formRepeat = .none
+        formGoalId = nil
     }
 
     private func cancelBlockForm() {
@@ -567,6 +618,7 @@ struct WeekView: View {
         formTitle = block.title ?? ""
         formTentative = false
         formRepeat = block.repeat
+        formGoalId = block.goalId
         showForm = true
     }
 
@@ -588,12 +640,13 @@ struct WeekView: View {
             guard let block = model.blocks.first(where: { $0.id == id }), !block.tentative else { return }
             model.updateBlock(
                 block, date: date, start: start, end: end, category: formCategory,
-                title: title, repeatRule: formRepeat, color: block.color
+                title: title, repeatRule: formRepeat, color: block.color, goalId: formGoalId
             )
         } else {
             model.addBlock(
                 date: date, start: start, end: end, category: formCategory,
-                title: title, tentative: formTentative, repeatRule: formRepeat, color: nil
+                title: title, tentative: formTentative, repeatRule: formRepeat, color: nil,
+                goalId: formGoalId
             )
         }
         cancelBlockForm()
@@ -738,7 +791,7 @@ private struct EventView: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 2) {
-                if block.category == .recovery || block.category == .couple {
+                if block.category == .recovery || block.category == .couple || block.goalId != nil {
                     Button {
                         model.toggleDone(block)
                     } label: {

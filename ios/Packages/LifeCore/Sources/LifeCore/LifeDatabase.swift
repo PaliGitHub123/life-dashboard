@@ -190,6 +190,17 @@ public final class LifeDatabase: Sendable {
             }
         }
 
+        migrator.registerMigration("v6") { database in
+            // Checkable weekly goals (ticked by hand) and calendar blocks
+            // linked to a weekly goal; nil means false/unlinked.
+            try database.alter(table: "weeklyGoals") { table in
+                table.add(column: "checkable", .boolean)
+            }
+            try database.alter(table: "scheduleBlocks") { table in
+                table.add(column: "goalId", .text)
+            }
+        }
+
         try migrator.migrate(dbQueue)
     }
 }

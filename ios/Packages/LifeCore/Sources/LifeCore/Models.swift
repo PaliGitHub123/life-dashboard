@@ -259,11 +259,14 @@ public struct ScheduleBlock: SoftDeletable, Equatable {
     public var repeatOf: String?
     /// custom color as hex (#rrggbb), null = category color
     public var color: String?
+    /// weekly goal this block counts towards when done, nil = unlinked
+    public var goalId: String?
 
     public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
                 date: String, start: String, end: String, category: ScheduleCategory,
                 title: String? = nil, tentative: Bool = false, done: Bool = false,
-                `repeat`: ScheduleRepeat = .none, repeatOf: String? = nil, color: String? = nil) {
+                `repeat`: ScheduleRepeat = .none, repeatOf: String? = nil, color: String? = nil,
+                goalId: String? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -278,6 +281,7 @@ public struct ScheduleBlock: SoftDeletable, Equatable {
         self.`repeat` = `repeat`
         self.repeatOf = repeatOf
         self.color = color
+        self.goalId = goalId
     }
 }
 
@@ -305,11 +309,12 @@ public struct Reward: SoftDeletable, Equatable {
 // MARK: - Weekly goals (schema v3, editable entities)
 
 public enum WeeklyGoalCounter: String, Codable, Sendable {
-    case focusRounds, recoveryBlocks, coupleBlocks, questsCompleted
+    case focusRounds, recoveryBlocks, coupleBlocks, questsCompleted, linkedBlocks
 }
 
 /// A weekly goal. The progress is always derived from the event log for the
 /// current ISO week; only the definition (title, counter, target) is stored.
+/// Checkable goals are ticked off by hand instead (ticks live in settings).
 public struct WeeklyGoal: SoftDeletable, Equatable {
     public var id: String
     public var createdAt: String
@@ -319,11 +324,14 @@ public struct WeeklyGoal: SoftDeletable, Equatable {
     public var counter: WeeklyGoalCounter
     /// how many count per week
     public var target: Int
+    /// nil (older rows/backups) means false
+    public var checkable: Bool?
     /// stable display order
     public var position: Int
 
     public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil,
-                title: String, counter: WeeklyGoalCounter, target: Int, position: Int) {
+                title: String, counter: WeeklyGoalCounter, target: Int, checkable: Bool? = nil,
+                position: Int) {
         self.id = id
         self.createdAt = createdAt
         self.updatedAt = updatedAt
@@ -331,6 +339,7 @@ public struct WeeklyGoal: SoftDeletable, Equatable {
         self.title = title
         self.counter = counter
         self.target = target
+        self.checkable = checkable
         self.position = position
     }
 }

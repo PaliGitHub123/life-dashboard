@@ -421,18 +421,20 @@ final class AppModel {
     }
 
     func addBlock(date: String, start: String, end: String, category: ScheduleCategory,
-                  title: String?, tentative: Bool, repeatRule: ScheduleRepeat, color: String?) {
+                  title: String?, tentative: Bool, repeatRule: ScheduleRepeat, color: String?,
+                  goalId: String?) {
         let block = ScheduleBlock(
             id: Identities.newId(), createdAt: "", updatedAt: "",
             date: date, start: start, end: end, category: category,
-            title: title, tentative: tentative, repeat: repeatRule, color: color
+            title: title, tentative: tentative, repeat: repeatRule, color: color, goalId: goalId
         )
         _ = try? database.write { try Repo.create(block, in: $0) }
         reloadAll()
     }
 
     func updateBlock(_ block: ScheduleBlock, date: String, start: String, end: String,
-                     category: ScheduleCategory, title: String?, repeatRule: ScheduleRepeat, color: String?) {
+                     category: ScheduleCategory, title: String?, repeatRule: ScheduleRepeat, color: String?,
+                     goalId: String?) {
         var updated = block
         updated.date = date
         updated.start = start
@@ -441,6 +443,7 @@ final class AppModel {
         updated.title = title
         updated.repeat = repeatRule
         updated.color = color
+        updated.goalId = goalId
         _ = try? database.write { try Repo.update(updated, in: $0) }
         reloadAll()
     }
@@ -475,7 +478,7 @@ final class AppModel {
                 let occurrence = ScheduleBlock(
                     id: Identities.newId(), createdAt: Dates.nowIso(), updatedAt: Dates.nowIso(),
                     date: date, start: origin.start, end: origin.end, category: origin.category,
-                    title: origin.title, repeatOf: origin.id, color: origin.color
+                    title: origin.title, repeatOf: origin.id, color: origin.color, goalId: origin.goalId
                 )
                 _ = try? database.write { try Repo.create(occurrence, in: $0) }
                 created = true
@@ -488,9 +491,12 @@ final class AppModel {
     func toggleDone(_ block: ScheduleBlock) {
         var updated = block
         updated.done.toggle()
+        // Recovery/couple blocks count for their categories; blocks linked to
+        // a weekly goal always log their state, whatever the category.
+        let logsState = block.category == .recovery || block.category == .couple || block.goalId != nil
         _ = try? database.write { database in
             try Repo.update(updated, in: database)
-            if block.category == .recovery || block.category == .couple {
+            if logsState {
                 try Repo.appendEvent(
                     EventRecord(
                         id: Identities.newId(),
@@ -883,25 +889,26 @@ final class AppModel {
         }
     }
 
-    func addWeeklyGoal(title: String, counter: WeeklyGoalCounter, target: Int) {
+    func addWeeklyGoal(title: String, counter: WeeklyGoalCounter, target: Int, checkable: Bool) {
         let trimmed = title.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, trimmed.count <= 40, (1...50).contains(target) else { return }
         let position = (weeklyGoals.map { $0.position }.max() ?? -1) + 1
         let goal = WeeklyGoal(
             id: Identities.newId(), createdAt: "", updatedAt: "",
-            title: trimmed, counter: counter, target: target, position: position
+            title: trimmed, counter: counter, target: target, checkable: checkable, position: position
         )
         _ = try? database.write { try Repo.create(goal, in: $0) }
         reloadAll()
     }
 
-    func updateWeeklyGoal(_ goal: WeeklyGoal, title: String, counter: WeeklyGoalCounter, target: Int) {
+    func updateWeeklyGoal(_ goal: WeeklyGoal, title: String, counter: WeeklyGoalCounter, target: Int, checkable: Bool) {
         let trimmed = title.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, trimmed.count <= 40, (1...50).contains(target) else { return }
         var updated = goal
         updated.title = trimmed
         updated.counter = counter
         updated.target = target
+        updated.checkable = checkable
         _ = try? database.write { try Repo.update(updated, in: $0) }
         reloadAll()
     }
@@ -911,32 +918,37 @@ final class AppModel {
         reloadAll()
     }
 
-    /// Weekly goal progress: events of the current ISO week counted per counter.
-    private func weeklyGoalDone(counter: WeeklyGoalCounter, today: String) -> Int {
+    /// Sets how many units of a checkable goal are ticked off in a week
+    /// (web: weeklyGoals store `setChecks`; lives in UserDefaults, not in backups).
+    /// The revision counter makes the change observable for the views.
+    private(set) var weeklyGoalChecksRevision = 0
+
+    func setWeeklyGoalChecks(goalId: String, weekStart: String, count: Int) {
+        var checks = SettingsStore.weeklyGoalChecks
+        checks[ScheduleProgress.checksKey(goalId: goalId, weekStart: weekStart)] = max(0, count)
+        SettingsStore.weeklyGoalChecks = checks
+        weeklyGoalChecksRevision += 1
+    }
+
+    /// Weekly goal progress (web: rules/weeklyGoalProgress.ts).
+    private func weeklyGoalDone(goal: WeeklyGoal, today: String) -> Int {
+        _ = weeklyGoalChecksRevision
         let first = Dates.weekStart(today)
         let last = Dates.addDays(first, 6)
-        let weekEvents = events.filter { event in
-            let day = Dates.dateKey(iso: event.at)
-            return day >= first && day <= last
-        }
-        switch counter {
-        case .focusRounds:
-            return weekEvents.filter {
-                $0.type == "focus_session_completed" && ($0.kind == "round15" || $0.kind == "round25")
-            }.count
-        case .recoveryBlocks:
-            return ScheduleProgress.count(events: events, category: "recovery", from: first, to: last)
-        case .coupleBlocks:
-            return ScheduleProgress.count(events: events, category: "couple", from: first, to: last)
-        case .questsCompleted:
-            return weekEvents.filter { $0.type == "quest_completed" }.count
-        }
+        return ScheduleProgress.weeklyGoalDone(
+            goal: goal,
+            events: events,
+            blocks: blocks,
+            checks: SettingsStore.weeklyGoalChecks,
+            from: first,
+            to: last
+        )
     }
 
     /// Web: `goals` computed in WeekView.vue — goals with their weekly progress.
     func weeklyGoalProgress(today: String) -> [(goal: WeeklyGoal, done: Int)] {
         weeklyGoals.map { goal in
-            (goal: goal, done: weeklyGoalDone(counter: goal.counter, today: today))
+            (goal: goal, done: weeklyGoalDone(goal: goal, today: today))
         }
     }
 
@@ -949,7 +961,7 @@ final class AppModel {
                 GoalForecastRule.Input(
                     title: goal.title,
                     target: goal.target,
-                    done: weeklyGoalDone(counter: goal.counter, today: today)
+                    done: weeklyGoalDone(goal: goal, today: today)
                 )
             }
         )
@@ -1138,6 +1150,18 @@ enum SettingsStore {
             return FocusReminders.normalize(stored)
         }
         set { UserDefaults.standard.set(newValue, forKey: "focusReminders") }
+    }
+
+    /// Ticks of checkable weekly goals, keyed "<goalId>|<weekStart>"
+    /// (web: settings entry "weeklyGoalChecks"; not part of backups).
+    static var weeklyGoalChecks: [String: Int] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: "weeklyGoalChecks") else { return [:] }
+            return (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
+        }
+        set {
+            UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "weeklyGoalChecks")
+        }
     }
 
     static var habitReminderEnabled: Bool {

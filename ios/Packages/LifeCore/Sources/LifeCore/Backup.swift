@@ -148,7 +148,13 @@ public enum Backup {
             for var block in file.scheduleBlocks { try block.insert(database) }
             for var reward in file.rewards { try reward.insert(database) }
             for var event in file.events { try event.insert(database) }
-            for var goal in file.weeklyGoals ?? [] { try goal.insert(database) }
+            // Older backups have no checkable flag; goals counted from events.
+            let importedGoals = (file.weeklyGoals ?? []).map { goal -> WeeklyGoal in
+                var updated = goal
+                if updated.checkable == nil { updated.checkable = false }
+                return updated
+            }
+            for var goal in importedGoals { try goal.insert(database) }
             for var entry in file.compassEntries ?? [] { try entry.insert(database) }
             for var milestone in file.milestones ?? [] { try milestone.insert(database) }
             for var task in file.funTasks ?? [] { try task.insert(database) }
