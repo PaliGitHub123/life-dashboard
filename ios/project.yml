@@ -31,6 +31,8 @@ targets:
         buildPhase: resources
       - path: ../shared/config/defaults.json
         buildPhase: resources
+      - path: ../shared/content/split-prompts.json
+        buildPhase: resources
     dependencies:
       - package: LifeCore
     settings:

@@ -501,12 +501,14 @@ public struct EventRecord: Codable, Equatable, Identifiable, Sendable,
     public var kind: String?
     public var size: String?
     public var cost: Int?
+    /// "Kleiner machen": number of new steps (quest_split only).
+    public var steps: Int?
 
     public init(
         id: String, at: String, type: String,
         sessionId: String? = nil, questId: String? = nil, habitId: String? = nil,
         blockId: String? = nil, category: String? = nil, kind: String? = nil,
-        size: String? = nil, cost: Int? = nil
+        size: String? = nil, cost: Int? = nil, steps: Int? = nil
     ) {
         self.id = id
         self.at = at
@@ -519,6 +521,7 @@ public struct EventRecord: Codable, Equatable, Identifiable, Sendable,
         self.kind = kind
         self.size = size
         self.cost = cost
+        self.steps = steps
     }
 
     // JSON encoding omits null fields so the export matches the web format.

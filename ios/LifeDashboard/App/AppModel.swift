@@ -260,6 +260,34 @@ final class AppModel {
         reloadAll()
     }
 
+    /// "Kleiner machen": prepends the split steps to the quest's existing
+    /// ones and logs a quest_split event. Splitting itself gives no XP
+    /// (web: quests store `splitQuest`).
+    func splitQuest(_ quest: Quest, firstStep: String, followUps: [String]) {
+        let titles = splitSteps(firstStep: firstStep, followUps: followUps)
+        guard !titles.isEmpty else { return }
+        let existing = (try? database.openSteps(questId: quest.id)) ?? []
+        _ = try? database.write { database in
+            for (index, var step) in existing.enumerated() {
+                step.position = titles.count + index
+                try Repo.update(step, in: database)
+            }
+            for (index, title) in titles.enumerated() {
+                let step = QuestStep(
+                    id: Identities.newId(), createdAt: "", updatedAt: "",
+                    questId: quest.id, title: title, done: false, position: index
+                )
+                try Repo.create(step, in: database)
+            }
+            try Repo.appendEvent(
+                EventRecord(id: Identities.newId(), at: Dates.nowIso(), type: "quest_split",
+                            questId: quest.id, steps: titles.count),
+                in: database
+            )
+        }
+        reloadAll()
+    }
+
     func completeQuest(_ quest: Quest) {
         let now = Dates.nowIso()
         var updated = quest

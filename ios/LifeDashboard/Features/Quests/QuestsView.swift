@@ -20,6 +20,7 @@ struct QuestsView: View {
     // Quest list
     @State private var expanded: Set<String> = []
     @State private var editingQuest: Quest?
+    @State private var splittingQuest: Quest?
     @State private var dropTarget: String?
     @State private var categoryDropTarget: String?
 
@@ -31,7 +32,7 @@ struct QuestsView: View {
         GuidedTourStep(id: "new-quest", title: "Neue Quest", section: "Neue Quest",
                        text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen. Die Größe bestimmt die XP."),
         GuidedTourStep(id: "quest-list", title: "Deine Quests", section: "Quests",
-                       text: "Hier findest du deine Aufgaben. Ziehe eine Quest in eine andere Kategorie oder tippe sie an, um sie abzuschließen, zu bearbeiten oder zu löschen."),
+                       text: "Hier findest du deine Aufgaben. Ziehe eine Quest in eine andere Kategorie oder tippe sie an, um sie abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
     ]
 
     var body: some View {
@@ -57,6 +58,10 @@ struct QuestsView: View {
                 onClose: { editingQuest = nil }
             )
             .presentationBackground(.clear)
+        }
+        .fullScreenCover(item: $splittingQuest) { quest in
+            QuestSplitModal(quest: quest, onClose: { splittingQuest = nil })
+                .presentationBackground(.clear)
         }
         // Web runs the cleanup whenever the quests store loads.
         .task {
@@ -452,6 +457,11 @@ struct QuestsView: View {
                         Text("Abschließen")
                     }
                     .buttonStyle(LDButtonStyle(variant: .action))
+                    Button { splittingQuest = quest } label: {
+                        Text("Kleiner machen")
+                    }
+                    .buttonStyle(LDButtonStyle())
+                    .accessibilityLabel("Kleiner machen: \(quest.title)")
                 }
                 Button { model.deleteQuest(quest) } label: {
                     Text("Löschen")

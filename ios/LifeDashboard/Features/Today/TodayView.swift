@@ -20,6 +20,8 @@ struct TodayView: View {
     @State private var habitsExpanded = false
     // Web: editingQuest (Quest bearbeiten über den Stift)
     @State private var editingQuest: Quest?
+    // Web: splittingQuest (Kleiner machen an der nächsten Quest)
+    @State private var splittingQuest: Quest?
 
     private static let tourSteps = [
         GuidedTourStep(id: "appointments", title: "Termine", section: "Termine",
@@ -27,7 +29,7 @@ struct TodayView: View {
         GuidedTourStep(id: "forecast", title: "Wochenziele heute", section: "Wochenziel-Prognose",
                        text: "Die Rechnung zeigt, was heute noch nötig ist, um deine Wochenziele bis Sonntag zu erreichen."),
         GuidedTourStep(id: "quests", title: "Deine nächsten Aufgaben", section: "Quests",
-                       text: "Hier siehst du deine offenen Quests. Über den Titel kommst du zu allen Aufgaben."),
+                       text: "Hier siehst du deine offenen Quests. Über den Titel kommst du zu allen Aufgaben. Mit Kleiner machen teilst du eine zu große Aufgabe in einen winzigen ersten Schritt."),
         GuidedTourStep(id: "focus", title: "Fokus starten", section: "Fokus",
                        text: "Starte eine 15- oder 25-Minuten-Runde. Schon 5 Minuten zählen. Ablenkungen kannst du notieren, Punktabzüge gibt es nicht."),
         GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
@@ -77,6 +79,10 @@ struct TodayView: View {
                 onClose: { editingQuest = nil }
             )
             .presentationBackground(.clear)
+        }
+        .fullScreenCover(item: $splittingQuest) { quest in
+            QuestSplitModal(quest: quest, onClose: { splittingQuest = nil })
+                .presentationBackground(.clear)
         }
     }
 
@@ -273,7 +279,7 @@ struct TodayView: View {
             VStack(spacing: 0) {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, quest in
                     if index > 0 { DottedRule() }
-                    questRow(quest)
+                    questRow(quest, isFirst: index == 0)
                 }
             }
         } else {
@@ -288,7 +294,7 @@ struct TodayView: View {
         }
     }
 
-    private func questRow(_ quest: Quest) -> some View {
+    private func questRow(_ quest: Quest, isFirst: Bool = false) -> some View {
         HStack(spacing: Theme.Spacing.s3) {
             Text(quest.title)
                 .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
@@ -302,6 +308,16 @@ struct TodayView: View {
                 weight: .semibold,
                 color: Theme.ColorToken.red
             )
+
+            if isFirst {
+                Button {
+                    splittingQuest = quest
+                } label: {
+                    Text("Kleiner machen")
+                }
+                .buttonStyle(LDButtonStyle())
+                .accessibilityLabel("Kleiner machen: \(quest.title)")
+            }
 
             Button {
                 editingQuest = quest

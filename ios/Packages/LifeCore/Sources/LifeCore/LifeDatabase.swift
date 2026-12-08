@@ -183,6 +183,13 @@ public final class LifeDatabase: Sendable {
             }
         }
 
+        migrator.registerMigration("v5") { database in
+            // "Kleiner machen": quest_split events carry the number of new steps.
+            try database.alter(table: "events") { table in
+                table.add(column: "steps", .integer)
+            }
+        }
+
         try migrator.migrate(dbQueue)
     }
 }
