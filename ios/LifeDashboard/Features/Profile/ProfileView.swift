@@ -32,8 +32,8 @@ struct ProfileView: View {
     private static let tourSteps = [
         GuidedTourStep(id: "compass", title: "Finde deinen Faden wieder", section: "Kompass",
                        text: "Der Kompass sammelt dein Warum, Zwischenziele und Spaßaufgaben."),
-        GuidedTourStep(id: "level", title: "Level und Münzen", section: "Level",
-                       text: "Fokusrunden, Quests und abgehakte Habits bringen XP. Je 10 XP erhältst du eine Münze."),
+        GuidedTourStep(id: "coins", title: "Münzen", section: "Münzen",
+                       text: "Fokusrunden, Quests und abgehakte Habits bringen Münzen, je 10 XP eine Münze. Dein Münzstand steht hier."),
         GuidedTourStep(id: "kleiner-machen", title: "Kleiner machen", section: "Kleiner machen",
                        text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog passen wir hier an deine Aufgaben an."),
         GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
@@ -52,7 +52,7 @@ struct ProfileView: View {
                 GuidedTourButton(steps: Self.tourSteps)
             }
             compassSection
-            levelSection
+            coinsSection
             splitPromptsSection
             habitsSection
             habitNotificationSection
@@ -125,39 +125,16 @@ struct ProfileView: View {
         UserDefaults.standard.set(true, forKey: "compassHintSeen")
     }
 
-    // MARK: - Level
+    // MARK: - Coins
 
-    private var levelSection: some View {
-        LDSection(title: "Level", isFirst: compassHintVisible ? false : true) {
+    private var coinsSection: some View {
+        LDSection(title: "Münzen", isFirst: compassHintVisible ? false : true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
-                HStack(spacing: Theme.Spacing.s3) {
-                    Text("Level \(model.level.level)")
-                        .font(Theme.display(Theme.FontSize.sm, weight: .semibold))
-                        .foregroundStyle(Theme.ColorToken.bg)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 2)
-                        .background(Theme.ColorToken.ink)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
-                    NumText(
-                        text: "\(model.xp) XP",
-                        weight: .semibold,
-                        color: Theme.ColorToken.ink2
-                    )
-                    Spacer()
-                    NumText(
-                        text: "\(model.coins) Münzen",
-                        weight: .semibold,
-                        color: Theme.ColorToken.red
-                    )
-                }
-                LevelBar(
-                    progress: model.level.xpForNextLevel == 0
-                        ? 0
-                        : Double(model.level.xpIntoLevel) / Double(model.level.xpForNextLevel)
+                NumText(
+                    text: "\(model.coins) Münzen",
+                    weight: .semibold,
+                    color: Theme.ColorToken.red
                 )
-                Text("\(model.level.xpIntoLevel)/\(model.level.xpForNextLevel) XP bis Level \(model.level.level + 1)")
-                    .font(Theme.body(Theme.FontSize.sm))
-                    .faint()
                 Text(weekGoalsLine)
                     .font(Theme.body(Theme.FontSize.sm))
                     .faint()
@@ -560,30 +537,6 @@ struct ProfileView: View {
             return
         }
         _ = model.importJson(text)
-    }
-}
-
-// MARK: - Level bar
-
-/// Web `.level-bar`: 8pt capsule, `bg-raised` surface, 1pt `line` border,
-/// yellow fill (energy color).
-struct LevelBar: View {
-    var progress: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(Theme.ColorToken.bgRaised)
-                Rectangle()
-                    .fill(Theme.ColorToken.yellow)
-                    .frame(width: proxy.size.width * min(max(progress, 0), 1))
-            }
-        }
-        .frame(height: 8)
-        .overlay(Capsule().strokeBorder(Theme.ColorToken.line, lineWidth: 1))
-        .clipShape(Capsule())
-        .animation(.easeOut(duration: 0.3), value: progress)
     }
 }
 
