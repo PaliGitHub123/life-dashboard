@@ -99,9 +99,9 @@ export const PROFILE_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Kompass"]',
   },
   {
-    title: 'Level und Münzen',
-    text: 'Fokusrunden, Quests und abgehakte Habits bringen XP. XP bestimmen dein Level, und alle 10 XP gibt es eine Münze.',
-    selector: 'section[aria-label="Level und Münzen"]',
+    title: 'Münzen',
+    text: 'Fokusrunden, Quests und abgehakte Habits bringen Münzen, je 10 XP eine Münze. Dein Münzstand siehst du hier.',
+    selector: 'section[aria-label="Münzen"]',
   },
   {
     title: 'Kleiner machen',

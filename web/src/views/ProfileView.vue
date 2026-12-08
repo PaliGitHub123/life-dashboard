@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import type { Habit } from '@shared/types'
 import type { SplitPrompts } from '@/rules/questSplit'
 import { DEFAULT_SPLIT_PROMPTS } from '@/rules/questSplit'
@@ -52,14 +52,6 @@ async function dismissCompassHint(): Promise<void> {
   compassHintVisible.value = false
   await setSetting('compassHintSeen', true)
 }
-
-// --- Level ---
-const levelProgress = computed(() => {
-  const info = profile.level
-  return info.xpForNextLevel === 0
-    ? 0
-    : Math.min(100, Math.round((info.xpIntoLevel / info.xpForNextLevel) * 100))
-})
 
 // --- Kleiner machen: Prompts bearbeiten ---
 const splitDraft = ref<SplitPrompts>({ ...DEFAULT_SPLIT_PROMPTS })
@@ -264,19 +256,8 @@ async function onImportFile(event: Event): Promise<void> {
     </RouterLink>
   </section>
 
-  <section class="section" aria-label="Level und Münzen">
-    <div class="level-line">
-      <span class="level-badge">Level {{ profile.level.level }}</span>
-      <span class="num level-xp muted">{{ profile.xp }} XP</span>
-      <span class="num coins">{{ profile.coins }} Münzen</span>
-    </div>
-    <div class="level-bar" role="progressbar" :aria-valuenow="levelProgress">
-      <div class="level-bar__fill" :style="{ width: `${levelProgress}%` }" />
-    </div>
-    <p class="faint level-next">
-      {{ profile.level.xpIntoLevel }}/{{ profile.level.xpForNextLevel }} XP bis Level
-      {{ profile.level.level + 1 }}
-    </p>
+  <section class="section" aria-label="Münzen">
+    <p class="num coins">{{ profile.coins }} Münzen</p>
     <p class="faint">
       Wochenziele: {{ weeklyGoalsStore.goals.map((goal) => goal.title).join(' · ') }}
     </p>
@@ -489,50 +470,10 @@ async function onImportFile(event: Event): Promise<void> {
   font-size: var(--font-size-sm);
 }
 
-.level-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-3);
-}
-
-.level-badge {
-  font-family: var(--font-display);
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: var(--radius);
-  padding: 2px 12px;
-  font-weight: 600;
-}
-
-.level-xp {
-  font-weight: 600;
-}
-
 .coins {
-  margin-left: auto;
   color: var(--red);
   font-weight: 600;
-}
-
-.level-bar {
-  height: 8px;
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.level-bar__fill {
-  height: 100%;
-  background: var(--yellow);
-  transition: width 0.3s ease;
-}
-
-.level-next {
-  margin: var(--space-2) 0 var(--space-1);
-  font-size: var(--font-size-sm);
+  margin: 0 0 var(--space-2);
 }
 
 .split-hint {
