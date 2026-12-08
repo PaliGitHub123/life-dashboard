@@ -68,16 +68,27 @@ struct LDButtonStyle: ButtonStyle {
 
 /// Web `.section`: separated by a 1pt dotted rule on top, no boxes.
 /// With `titleAction` the title itself is tappable (used on Heute to open Quests).
+/// With `isCollapsible` the title toggles the content (used on Profil),
+/// collapsed by default.
 struct LDSection<Content: View>: View {
     let title: String
     var titleAction: (() -> Void)? = nil
     var isFirst = false
+    var isCollapsible = false
     private let content: () -> Content
 
-    init(title: String, isFirst: Bool = false, @ViewBuilder content: @escaping () -> Content) {
+    @State private var isExpanded = false
+
+    init(
+        title: String,
+        isFirst: Bool = false,
+        isCollapsible: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
         self.title = title
         self.titleAction = nil
         self.isFirst = isFirst
+        self.isCollapsible = isCollapsible
         self.content = content
     }
 
@@ -86,6 +97,7 @@ struct LDSection<Content: View>: View {
         self.title = title
         self.titleAction = titleAction
         self.isFirst = isFirst
+        self.isCollapsible = false
         self.content = content
     }
 
@@ -117,9 +129,37 @@ struct LDSection<Content: View>: View {
             if !isFirst {
                 DottedRule()
             }
-            titleView
-                .padding(.bottom, Theme.Spacing.s3)
-            content()
+            if isCollapsible {
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        isExpanded.toggle()
+                    }
+                } label: {
+                    HStack {
+                        Text(title)
+                            .font(Theme.display(16, weight: .semibold))
+                            .tracking(-0.25)
+                            .foregroundStyle(Theme.ColorToken.ink)
+                        Spacer()
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.ColorToken.ink2)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                    .frame(minHeight: Theme.touchTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(title) \(isExpanded ? "einklappen" : "ausklappen")")
+                if isExpanded {
+                    content()
+                        .padding(.top, Theme.Spacing.s3)
+                }
+            } else {
+                titleView
+                    .padding(.bottom, Theme.Spacing.s3)
+                content()
+            }
         }
         .padding(.vertical, Theme.Spacing.s5)
     }

@@ -125,7 +125,7 @@ struct ProfileView: View {
     // MARK: - Kleiner machen (web: section "Kleiner machen anpassen")
 
     private var splitPromptsSection: some View {
-        LDSection(title: "Kleiner machen", isFirst: compassHintVisible ? false : true) {
+        LDSection(title: "Kleiner machen", isFirst: compassHintVisible ? false : true, isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 MutedNote(text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.")
                 splitField(label: "Frage 1", binding: $splitDraft.question1.text)
@@ -204,7 +204,7 @@ struct ProfileView: View {
     // MARK: - Habits
 
     private var habitsSection: some View {
-        LDSection(title: "Habits") {
+        LDSection(title: "Habits", isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 ForEach(model.habits) { habit in
                     habitRow(habit)
@@ -356,7 +356,7 @@ struct ProfileView: View {
     }
 
     private var habitNotificationSection: some View {
-        LDSection(title: "Habit-Erinnerung") {
+        LDSection(title: "Habit-Erinnerung", isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
                 Toggle("Morgens an Habits erinnern", isOn: $habitReminderEnabled)
                     .font(Theme.body())
@@ -406,7 +406,7 @@ struct ProfileView: View {
     // MARK: - Focus routine
 
     private var remindersSection: some View {
-        LDSection(title: "Fokus-Routine") {
+        LDSection(title: "Fokus-Routine", isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
                 Text("Diese Checkboxen erscheinen vor jeder Fokusrunde.")
                     .font(Theme.body(Theme.FontSize.sm))
@@ -467,7 +467,7 @@ struct ProfileView: View {
     }
 
     private var backupSection: some View {
-        LDSection(title: "Backup") {
+        LDSection(title: "Backup", isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 Text("Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 3). Import ersetzt die aktuellen Daten.")
                     .font(Theme.body(Theme.FontSize.sm))
