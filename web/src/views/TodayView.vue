@@ -114,22 +114,27 @@ function forecastLine(item: ForecastItem): string {
   return `Noch ${item.remaining} von ${item.target} ${item.title}, ${item.perDay} pro Tag bis Sonntag.`
 }
 
-// --- habits: at most 5 visible, unchecked first ---
+// --- habits: 3 visible, the rest behind a toggle; checked ones slide down ---
 
-const MAX_VISIBLE_HABITS = 5
+const MAX_VISIBLE_HABITS = 3
+
+const habitsExpanded = ref(false)
 
 /**
- * At most 5 habits are visible. With overflow, unchecked habits fill the
- * slots first; checked ones drop out entirely and habits further down
- * move up. Without overflow, checked habits stay visible.
+ * Unchecked habits first (creation order), checked ones slide to the
+ * bottom. Collapsed only the first 3 are visible; the toggle reveals the
+ * rest.
  */
-const visibleHabits = computed(() => {
-  const all = habits.habitsToday
-  if (all.length <= MAX_VISIBLE_HABITS) return all
-  return all.filter((habit) => !habits.checkedToday(habit.id)).slice(0, MAX_VISIBLE_HABITS)
-})
+const orderedHabits = computed(() => [
+  ...habits.habitsToday.filter((habit) => !habits.checkedToday(habit.id)),
+  ...habits.habitsToday.filter((habit) => habits.checkedToday(habit.id)),
+])
 
-const hiddenHabitCount = computed(() => Math.max(0, habits.habitsToday.length - visibleHabits.value.length))
+const visibleHabits = computed(() =>
+  habitsExpanded.value ? orderedHabits.value : orderedHabits.value.slice(0, MAX_VISIBLE_HABITS),
+)
+
+const hiddenHabitCount = computed(() => Math.max(0, orderedHabits.value.length - MAX_VISIBLE_HABITS))
 
 const categoryLabel: Record<string, string> = {
   uni: 'Uni',
@@ -318,13 +323,21 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
         </div>
       </li>
     </ul>
-    <p v-if="hiddenHabitCount > 0" class="faint habit-overflow">
-      +{{ hiddenHabitCount }} weitere heute — abgehakte rutschen raus
-    </p>
+    <button
+      v-if="hiddenHabitCount > 0"
+      class="button button--ghost habit-toggle"
+      :aria-expanded="habitsExpanded"
+      @click="habitsExpanded = !habitsExpanded"
+    >
+      {{
+        habitsExpanded
+          ? 'Weniger anzeigen'
+          : `Weitere Habits anzeigen (${hiddenHabitCount})`
+      }}
+    </button>
     <template v-if="visibleHabits.length === 0">
       <p v-if="habits.habits.length === 0" class="muted">Noch keine Habits angelegt.</p>
-      <p v-else-if="habits.habitsToday.length === 0" class="muted">Heute sind keine Habits fällig.</p>
-      <p v-else class="muted">Alle heutigen Habits erledigt.</p>
+      <p v-else class="muted">Heute sind keine Habits fällig.</p>
       <RouterLink v-if="habits.habits.length === 0" class="button" :to="{ name: 'profile', hash: '#habits' }">Habit anlegen</RouterLink>
     </template>
   </section>
@@ -539,9 +552,9 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
   border-bottom: none;
 }
 
-.habit-overflow {
-  padding-top: var(--space-2);
-  font-size: var(--font-size-sm);
+.habit-toggle {
+  margin-top: var(--space-2);
+  min-height: 44px;
 }
 
 .habit__info {

@@ -33,13 +33,23 @@ async function clearTables(): Promise<void> {
 }
 
 async function seedHabits(count: number): Promise<void> {
-  const habits = useHabitsStore()
+  // Explicit, well-spaced createdAt values: relying on timers made the
+  // creation order nondeterministic under test load.
+  const base = Date.now() - count * 60_000
   for (let i = 0; i < count; i++) {
-    await createEntity(db.habits, { name: `Habit ${i + 1}`, type: 'weeklyTarget', weekdays: [], targetPerWeek: 7 })
-    // distinct createdAt so the creation order is well-defined
-    await new Promise((resolve) => setTimeout(resolve, 2))
+    const createdAt = new Date(base + i * 60_000).toISOString()
+    await db.habits.add({
+      id: crypto.randomUUID(),
+      createdAt,
+      updatedAt: createdAt,
+      deletedAt: null,
+      name: `Habit ${i + 1}`,
+      type: 'weeklyTarget',
+      weekdays: [],
+      targetPerWeek: 7,
+    })
   }
-  await habits.load()
+  await useHabitsStore().load()
 }
 
 describe('TodayView habit list', () => {
@@ -48,19 +58,20 @@ describe('TodayView habit list', () => {
     await clearTables()
   })
 
-  it('shows at most 5 habits and drops checked ones FIFO', async () => {
+  it('shows 3 habits, hides the rest behind a toggle, and checked ones slide down', async () => {
     await seedHabits(7)
     const habits = useHabitsStore()
     const wrapper = mount(TodayView, { global: { stubs } })
     await flushPromises()
 
-    // 7 habits: only the first 5 are visible.
+    // 7 habits: only the first 3 are visible, the rest is behind the toggle.
     const names = (): string[] =>
       wrapper.findAll('.habit__info > span:first-child').map((n) => n.text())
-    expect(names()).toEqual(['Habit 1', 'Habit 2', 'Habit 3', 'Habit 4', 'Habit 5'])
+    expect(names()).toEqual(['Habit 1', 'Habit 2', 'Habit 3'])
+    expect(wrapper.find('.habit-toggle').text()).toContain('(4)')
 
-    // Check habit 1, then habit 2 later: with 5 unchecked habits left, the
-    // unchecked ones (3-7) fill all slots; the checked 1 and 2 drop out.
+    // Check habit 1, then habit 2 later: the unchecked habits (3-7) stay in
+    // front, the checked ones slide to the bottom.
     const now = new Date()
     const earlier = new Date(now.getTime() - 60_000).toISOString()
     await appendEvent({ id: newId(), at: earlier, type: 'habit_checked', habitId: habits.habits[0].id })
@@ -70,18 +81,23 @@ describe('TodayView habit list', () => {
     await habits.load()
     await wrapper.vm.$nextTick()
 
-    expect(names()).toEqual(['Habit 3', 'Habit 4', 'Habit 5', 'Habit 6', 'Habit 7'])
-    expect(wrapper.find('.habit-overflow').text()).toContain('+2')
+    expect(names()).toEqual(['Habit 3', 'Habit 4', 'Habit 5'])
+    expect(wrapper.find('.habit-toggle').text()).toContain('(4)')
+
+    // The toggle reveals the rest: checked habits at the bottom.
+    await wrapper.find('.habit-toggle').trigger('click')
+    expect(names()).toEqual(['Habit 3', 'Habit 4', 'Habit 5', 'Habit 6', 'Habit 7', 'Habit 1', 'Habit 2'])
+    expect(wrapper.find('.habit-toggle').text()).toContain('Weniger anzeigen')
   })
 
-  it('checked habits drop out so later habits move up (6 habits, 5 checked)', async () => {
+  it('checked habits slide down so later habits move up (6 habits, 5 checked)', async () => {
     await seedHabits(6)
     const habits = useHabitsStore()
     const wrapper = mount(TodayView, { global: { stubs } })
     await flushPromises()
     const names = (): string[] =>
       wrapper.findAll('.habit__info > span:first-child').map((n) => n.text())
-    expect(names()).toEqual(['Habit 1', 'Habit 2', 'Habit 3', 'Habit 4', 'Habit 5'])
+    expect(names()).toEqual(['Habit 1', 'Habit 2', 'Habit 3'])
 
     const { useProfileStore } = await import('@/stores/profile')
     for (const habit of habits.habits.slice(0, 5)) {
@@ -92,7 +108,20 @@ describe('TodayView habit list', () => {
     await wrapper.vm.$nextTick()
 
     expect(names()).toEqual(['Habit 6'])
-    expect(wrapper.find('.habit-overflow').text()).toContain('+5')
+    expect(wrapper.find('.habit-toggle').text()).toContain('(5)')
+
+    await wrapper.find('.habit-toggle').trigger('click')
+    expect(names()).toEqual(['Habit 6', 'Habit 1', 'Habit 2', 'Habit 3', 'Habit 4', 'Habit 5'])
+  })
+
+  it('shows every habit without a toggle when there are at most 3', async () => {
+    await seedHabits(2)
+    const wrapper = mount(TodayView, { global: { stubs } })
+    await flushPromises()
+    const names = (): string[] =>
+      wrapper.findAll('.habit__info > span:first-child').map((n) => n.text())
+    expect(names()).toEqual(['Habit 1', 'Habit 2'])
+    expect(wrapper.find('.habit-toggle').exists()).toBe(false)
   })
 
   it('says "no habits" only when none exist, "none due" when today is free', async () => {
