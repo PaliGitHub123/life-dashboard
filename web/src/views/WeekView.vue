@@ -116,6 +116,8 @@ interface Positioned {
   block: ScheduleBlock
   /** how many overlapping cards sit before this one */
   offset: number
+  /** how many cards this cluster holds in total */
+  count: number
 }
 
 function layoutDay(blocks: ScheduleBlock[]): Positioned[] {
@@ -125,7 +127,7 @@ function layoutDay(blocks: ScheduleBlock[]): Positioned[] {
   let clusterEnd = ''
 
   const flush = (): void => {
-    cluster.forEach((block, offset) => result.push({ block, offset }))
+    cluster.forEach((block, offset) => result.push({ block, offset, count: cluster.length }))
     cluster = []
     clusterEnd = ''
   }
@@ -478,7 +480,8 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
-            <span v-if="pos.offset === 0" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+            <!-- Overlapping stacks: only the lower cards keep the time readable. -->
+            <span v-if="pos.offset > 0 || pos.count === 1" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
           </div>
           <div class="event__actions">
             <label
@@ -552,7 +555,8 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
-            <span v-if="pos.offset === 0" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+            <!-- Overlapping stacks: only the lower cards keep the time readable. -->
+            <span v-if="pos.offset > 0 || pos.count === 1" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
           </div>
           <div class="event__actions">
             <label
