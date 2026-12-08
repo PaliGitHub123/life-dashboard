@@ -113,7 +113,7 @@ struct CompassView: View {
         GuidedTourStep(id: "why", title: "Mein Warum", section: "Mein Warum",
                        text: "Beantworte die drei Fragen, solange du motiviert bist. Über den Stift neben jeder Frage passt du die Frage an. Alles jederzeit änderbar."),
         GuidedTourStep(id: "stats", title: "Das hast du schon geschafft", section: "Deine Erfolge",
-                       text: "Fokuszeit, erledigte Quests und längste Serie werden aus deinen Ereignissen berechnet."),
+                       text: "Fokuszeit, erledigte To-dos und längste Serie werden aus deinen Ereignissen berechnet."),
         GuidedTourStep(id: "milestones", title: "Zwischenziele", section: "Wegmarken",
                        text: "Halte Etappen wie Semester, Prüfungen oder ein Wunschziel fest. Einträge kannst du später bearbeiten."),
         GuidedTourStep(id: "restart", title: "Kleiner Neustart", section: "Kleiner Neustart",
@@ -238,7 +238,7 @@ struct CompassView: View {
         } else {
             VStack(spacing: Theme.Spacing.s4) {
                 stat(label: "Fokusstunden", value: Self.focusHours(stats.focusMinutes))
-                stat(label: "Erledigte Quests", value: "\(stats.questsCompleted)")
+                stat(label: "Erledigte To-dos", value: "\(stats.questsCompleted)")
                 stat(label: "Längste Serie", value: "\(stats.longestStreak) Tage")
                 stat(label: "Seit dem ersten Eintrag", value: "\(stats.daysSinceFirstEntry) Tage")
             }

@@ -72,7 +72,7 @@ struct CompassLostView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         statRow("\(Self.formatFocusTime(stats.focusMinutes)) Fokuszeit")
                         DottedRule()
-                        statRow("\(stats.questsCompleted) erledigte Quests")
+                        statRow("\(stats.questsCompleted) erledigte To-dos")
                         DottedRule()
                         statRow("Längste Serie: \(stats.longestStreak) Tage")
                     }
@@ -151,7 +151,7 @@ struct CompassLostView: View {
         GuidedTourStep(id: "why", title: "Mein Warum", section: "Mein Warum",
                        text: "Hier findest du deine Antworten wieder. Ändern kannst du sie im Kompass."),
         GuidedTourStep(id: "stats", title: "Das hast du schon geschafft", section: "Deine Erfolge",
-                       text: "Fokuszeit, erledigte Quests und längste Serie stammen aus deinem Event-Log."),
+                       text: "Fokuszeit, erledigte To-dos und längste Serie stammen aus deinem Event-Log."),
         GuidedTourStep(id: "milestone", title: "Nächstes Zwischenziel", section: "Nächste Wegmarke",
                        text: "Hier siehst du dein nächstes Zwischenziel und die verbleibenden Tage."),
         GuidedTourStep(id: "restart", title: "Kleiner Neustart", section: "Kleiner Neustart",

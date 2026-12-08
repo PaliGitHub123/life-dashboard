@@ -12,7 +12,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .today: return "Heute"
-        case .quests: return "Quests"
+        case .quests: return "To-dos"
         case .week: return "Woche"
         case .profile: return "Profil"
         }

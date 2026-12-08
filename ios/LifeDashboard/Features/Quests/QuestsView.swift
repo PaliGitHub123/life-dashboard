@@ -13,8 +13,6 @@ struct QuestsView: View {
 
     // New quest form
     @State private var newTitle = ""
-    @State private var newSize: QuestSize = .medium
-    @State private var newDueDate: Date?
     @State private var newCategoryId: String?
 
     // Quest list
@@ -24,22 +22,21 @@ struct QuestsView: View {
     @State private var dropTarget: String?
     @State private var categoryDropTarget: String?
 
-    private let sizeLabels: [QuestSize: String] = [.small: "klein", .medium: "mittel", .large: "groß"]
 
     private static let tourSteps = [
         GuidedTourStep(id: "categories", title: "Kategorien", section: "Kategorien",
-                       text: "Kategorien sortieren deine Quests, zum Beispiel Uni oder Job. Hier kannst du eigene anlegen und löschen."),
-        GuidedTourStep(id: "new-quest", title: "Neue Quest", section: "Neue Quest",
+                       text: "Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Hier kannst du eigene anlegen und löschen."),
+        GuidedTourStep(id: "new-quest", title: "Neues To-do", section: "Neues To-do",
                        text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen."),
-        GuidedTourStep(id: "quest-list", title: "Deine Quests", section: "Quests",
-                       text: "Hier findest du deine Aufgaben. Ziehe eine Quest in eine andere Kategorie oder tippe sie an, um sie abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
+        GuidedTourStep(id: "quest-list", title: "Deine To-dos", section: "To-dos",
+                       text: "Hier findest du deine Aufgaben. Ziehe ein To-do in eine andere Kategorie oder tippe es an, um es abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
     ]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    ScreenTitle(text: "Quests")
+                    ScreenTitle(text: "To-dos")
                     Spacer()
                     GuidedTourButton(steps: Self.tourSteps)
                 }
@@ -170,38 +167,21 @@ struct QuestsView: View {
     // MARK: - New quest (web: section "Neue Quest")
 
     private var newQuestSection: some View {
-        LDSection(title: "Neue Quest") {
+        LDSection(title: "Neues To-do") {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 TextField("Übungsblatt 3, Aufgabe 1", text: $newTitle)
                     .ldField()
                     .onSubmit(addQuest)
 
-                HStack(spacing: Theme.Spacing.s2) {
-                    sizeChip(QuestSize.small)
-                    sizeChip(QuestSize.medium)
-                    sizeChip(QuestSize.large)
-                }
-
-                HStack(spacing: Theme.Spacing.s2) {
-                    DatePicker(
-                        "",
-                        selection: newDueDateBinding,
-                        displayedComponents: [.date]
-                    )
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .ldFieldContainer()
-
-                    Picker("", selection: $newCategoryId) {
-                        Text("Ohne Kategorie").tag(String?.none)
-                        ForEach(model.categories, id: \.id) { category in
-                            Text(category.name).tag(String?.some(category.id))
-                        }
+                Picker("", selection: $newCategoryId) {
+                    Text("To-dos").tag(String?.none)
+                    ForEach(model.categories, id: \.id) { category in
+                        Text(category.name).tag(String?.some(category.id))
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .ldFieldContainer()
                 }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .ldFieldContainer()
 
                 Button(action: addQuest) {
                     Text("Anlegen")
@@ -212,44 +192,16 @@ struct QuestsView: View {
         }
     }
 
-    private var newDueDateBinding: Binding<Date> {
-        Binding(
-            get: { newDueDate ?? Date() },
-            set: { newDueDate = $0 }
-        )
-    }
-
-    private func sizeChip(_ questSize: QuestSize) -> some View {
-        let isActive = newSize == questSize
-        return Button {
-            newSize = questSize
-        } label: {
-            HStack(spacing: Theme.Spacing.s1) {
-                Text(sizeLabels[questSize] ?? questSize.rawValue)
-            }
-            .font(Theme.body(Theme.FontSize.base, weight: isActive ? .semibold : .regular))
-            .foregroundStyle(isActive ? Theme.ColorToken.red : Theme.ColorToken.ink)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: Theme.touchTarget)
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.control)
-                    .strokeBorder(isActive ? Theme.ColorToken.red : Theme.ColorToken.ink, lineWidth: 1.5)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
-        }
-    }
-
     private func addQuest() {
         let trimmed = newTitle.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
         model.addQuest(
             title: trimmed,
-            size: newSize,
-            dueDate: newDueDate.map { Dates.dateKey($0) },
+            size: .medium,
+            dueDate: nil,
             categoryId: newCategoryId
         )
         newTitle = ""
-        newDueDate = nil
         newCategoryId = nil
     }
 
@@ -259,7 +211,7 @@ struct QuestsView: View {
         VStack(alignment: .leading, spacing: 0) {
             DottedRule()
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s1) {
-                Text("Quests ·")
+                Text("To-dos ·")
                     .font(Theme.display(16, weight: .semibold))
                     .tracking(-0.25)
                     .foregroundStyle(Theme.ColorToken.ink)
@@ -277,18 +229,18 @@ struct QuestsView: View {
             .padding(.bottom, Theme.Spacing.s3)
             .padding(.top, Theme.Spacing.s5)
 
-            Text("Quests zwischen Kategorien ziehen oder ihre Kategorie über den Stift ändern.")
+            Text("To-dos zwischen Kategorien ziehen oder ihre Kategorie über den Stift ändern.")
                 .font(Theme.body(Theme.FontSize.sm))
                 .muted()
 
             if model.quests.isEmpty && model.categories.isEmpty {
-                Text("Alle Quests erledigt. Neue anlegen oder einen gemütlichen Abend machen.")
+                Text("Alle To-dos erledigt. Neue anlegen oder einen gemütlichen Abend machen.")
                     .font(Theme.body())
                     .muted()
                     .padding(.top, Theme.Spacing.s5)
             } else {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
-                    lane(id: nil, name: "Ohne Kategorie",
+                    lane(id: nil, name: "To-dos",
                          quests: orderedQuests(model.quests.filter { quest in
                              guard let categoryId = quest.categoryId else { return true }
                              return !model.categories.contains { $0.id == categoryId }
@@ -325,7 +277,7 @@ struct QuestsView: View {
             DottedRule()
 
             if quests.isEmpty {
-                Text("Quest hierher ziehen")
+                Text("To-do hierher ziehen")
                     .font(Theme.body(Theme.FontSize.sm))
                     .faint()
                     .frame(maxWidth: .infinity)
@@ -345,7 +297,7 @@ struct QuestsView: View {
                 .strokeBorder(Theme.ColorToken.line, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
-        .accessibilityLabel("Kategorie \(name). Quest hier ablegen.")
+        .accessibilityLabel("Kategorie \(name). To-do hier ablegen.")
         .dropDestination(for: String.self) { payloads, _ in
             // Category chips also drag plain ids; ignore them here (web does too).
             guard let questId = payloads.first, Self.categoryId(fromPayload: questId) == nil else { return false }
