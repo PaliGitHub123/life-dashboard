@@ -315,14 +315,15 @@ ul {
   padding: var(--space-5) var(--space-4) calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-5));
 }
 
-/* Room for the fixed focus bar while a session runs */
+/* Room for the fixed focus bar while a session runs.
+   FocusBar.vue reports its real height via --focus-bar-h. */
 .app-main--focus {
-  padding-top: calc(96px + env(safe-area-inset-top));
+  padding-top: calc(var(--focus-bar-h, 0px) + var(--space-4) + env(safe-area-inset-top));
 }
 
 @media (max-width: 767px) {
   .app-main--focus {
-    padding-top: calc(140px + env(safe-area-inset-top));
+    padding-top: calc(var(--focus-bar-h, 0px) + var(--space-3) + env(safe-area-inset-top));
   }
 }
 
@@ -440,6 +441,12 @@ ul {
 
   .app-main {
     padding: var(--space-6) var(--space-6) var(--space-6);
+  }
+
+  /* After .app-main so the focus padding wins on desktop too.
+     FocusBar.vue reports its real height via --focus-bar-h. */
+  .app-main--focus {
+    padding-top: calc(var(--focus-bar-h, 0px) + var(--space-5));
   }
 }
 

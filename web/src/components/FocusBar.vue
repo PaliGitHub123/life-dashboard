@@ -1,9 +1,30 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useFocusStore } from '@/stores/focus'
 
 const focus = useFocusStore()
 const noteText = ref('')
+const barEl = ref<HTMLElement | null>(null)
+
+let observer: ResizeObserver | null = null
+
+// The bar is fixed at the top. Pages need its real height as top padding,
+// because it grows when the note form or note chips wrap into more rows.
+onMounted(() => {
+  const el = barEl.value
+  if (el === null) return
+  const update = () => {
+    document.documentElement.style.setProperty('--focus-bar-h', `${el.offsetHeight}px`)
+  }
+  update()
+  observer = new ResizeObserver(update)
+  observer.observe(el)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  document.documentElement.style.removeProperty('--focus-bar-h')
+})
 
 async function addNote(): Promise<void> {
   const text = noteText.value.trim()
@@ -14,7 +35,7 @@ async function addNote(): Promise<void> {
 </script>
 
 <template>
-  <div class="focus-bar" role="region" aria-label="Fokus-Timer">
+  <div ref="barEl" class="focus-bar" role="region" aria-label="Fokus-Timer">
     <template v-if="focus.session !== null">
       <div class="focus-bar__time num">
         {{ focus.formatElapsed(focus.elapsedSeconds) }}
