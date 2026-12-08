@@ -288,6 +288,8 @@ function editBlock(block: ScheduleBlock): void {
 
 async function saveBlock(): Promise<void> {
   if (formStart.value === '' || formEnd.value === '') return
+  const title = formTitle.value.trim()
+  if (title === '') return
   // New events are "Lernen" internally; existing events keep their category.
   const edited = editingBlockId.value === null ? null : schedule.blocks.find((item) => item.id === editingBlockId.value)
   const input = {
@@ -295,7 +297,7 @@ async function saveBlock(): Promise<void> {
     start: formStart.value,
     end: formEnd.value,
     category: edited === null || edited === undefined ? ('study' as const) : edited.category,
-    title: formTitle.value.trim() === '' ? null : formTitle.value.trim(),
+    title,
     repeat: formRepeat.value,
     color: formColor.value === '' ? null : formColor.value,
     goalId: formGoalId.value === '' ? null : formGoalId.value,
@@ -418,7 +420,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         <option value="">Kein Wochenziel</option>
         <option v-for="goal in linkableGoals" :key="goal.id" :value="goal.id">{{ goal.title }}</option>
       </select>
-      <input v-model="formTitle" type="text" placeholder="Titel (optional)" aria-label="Titel" />
+      <input v-model="formTitle" type="text" placeholder="Titel" aria-label="Titel" required />
     </div>
     <div class="block-form__row">
       <select v-model="formRepeat" aria-label="Wiederholung">
@@ -477,16 +479,18 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
           :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative, 'event--overlap': pos.offset > 0 }"
           :data-cat="pos.block.category"
           :style="{ top: `${topFor(pos.block.start) + pos.offset * OVERLAP_ROW}px`, height: `${heightFor(pos.block)}px`, left: '2px', width: 'calc(100% - 4px)', zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
+          @click="editBlock(pos.block)"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
-            <!-- Overlapping stacks: only the lower cards keep the time readable. -->
-            <span v-if="pos.offset > 0 || pos.count === 1" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+            <!-- Overlapping stacks: only the lowest card keeps the time readable. -->
+            <span v-if="pos.offset === pos.count - 1" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
           </div>
           <div class="event__actions">
             <label
               v-if="pos.block.category === 'recovery' || pos.block.category === 'couple' || pos.block.goalId != null"
               class="event__check"
+              @click.stop
             >
               <input
                 type="checkbox"
@@ -500,24 +504,15 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
               class="event__action"
               :aria-label="`Bestätigen: ${pos.block.start}`"
               title="Bestätigen"
-              @click="confirmBlock(pos.block.id)"
+              @click.stop="confirmBlock(pos.block.id)"
             >
               ✓
-            </button>
-            <button
-              v-if="!pos.block.tentative"
-              class="event__action"
-              :aria-label="`Bearbeiten: ${pos.block.start} ${pos.block.category}`"
-              title="Bearbeiten"
-              @click="editBlock(pos.block)"
-            >
-              <PencilIcon />
             </button>
             <button
               class="event__action"
               :aria-label="`Löschen: ${pos.block.start} ${pos.block.category}`"
               title="Löschen"
-              @click="schedule.deleteBlock(pos.block.id)"
+              @click.stop="schedule.deleteBlock(pos.block.id)"
             >
               ×
             </button>
@@ -858,6 +853,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
 .event {
   position: absolute;
   z-index: 2;
+  cursor: pointer;
   background: var(--bg-raised);
   border: 1px solid var(--line);
   border-left: 3px solid var(--ink-3);
