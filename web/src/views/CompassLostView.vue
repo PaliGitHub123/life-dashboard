@@ -118,7 +118,7 @@ async function restart(): Promise<void> {
     <h2>Das habe ich schon geschafft</h2>
     <ul v-if="stats.focusMinutes > 0 || stats.questsCompleted > 0 || stats.longestStreak > 0" class="stats">
       <li>{{ formatFocusTime(stats.focusMinutes) }} Fokuszeit</li>
-      <li>{{ stats.questsCompleted }} erledigte Quests</li>
+      <li>{{ stats.questsCompleted }} erledigte To-dos</li>
       <li>Längste Serie: {{ stats.longestStreak }} Tage</li>
     </ul>
     <p v-else class="muted">Es geht los, sobald du die erste Runde machst.</p>

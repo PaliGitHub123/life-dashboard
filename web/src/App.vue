@@ -35,7 +35,7 @@ onMounted(async () => {
 
 const navItems = [
   { name: 'today', label: 'Heute' },
-  { name: 'quests', label: 'Quests' },
+  { name: 'quests', label: 'To-dos' },
   { name: 'week', label: 'Woche' },
   { name: 'profile', label: 'Profil' },
 ]

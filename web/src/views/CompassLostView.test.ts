@@ -66,7 +66,7 @@ describe('CompassLostView', () => {
 
     expect(wrapper.text()).toContain('Weil ich Dinge bauen will, die laufen.')
     expect(wrapper.text()).toContain('Bachelorarbeit')
-    expect(wrapper.text()).toContain('1 erledigte Quests')
+    expect(wrapper.text()).toContain('1 erledigte To-dos')
     // read-only: no inputs anywhere
     expect(wrapper.findAll('input')).toHaveLength(0)
     expect(wrapper.findAll('textarea')).toHaveLength(0)

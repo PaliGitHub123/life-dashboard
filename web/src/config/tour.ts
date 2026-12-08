@@ -44,18 +44,18 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
 export const QUESTS_TOUR_STEPS: TourStep[] = [
   {
     title: 'Kategorien',
-    text: 'Kategorien sortieren deine Quests, zum Beispiel Uni oder Job. Eigene kannst du hier anlegen und löschen.',
-    selector: 'section[aria-label="Quest-Kategorien verwalten"]',
+    text: 'Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Eigene kannst du hier anlegen und löschen.',
+    selector: 'section[aria-label="To-do-Kategorien verwalten"]',
   },
   {
-    title: 'Neue Quest',
+    title: 'Neues To-do',
     text: 'Schreib den Titel konkret: Übungsblatt 3, Aufgabe 1 statt nur Lernen. Die Größe bestimmt die XP, Datum und Kategorie kannst du optional dazunehmen.',
-    selector: 'section[aria-label="Neue Quest"]',
+    selector: 'section[aria-label="Neues To-do"]',
   },
   {
-    title: 'Deine Quests',
-    text: 'Alle Quests nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Mit „Kleiner machen“ teilst du eine zu große Quest in einen winzigen ersten Schritt.',
-    selector: 'section[aria-label="Quests nach Kategorie"]',
+    title: 'Deine To-dos',
+    text: 'Alle To-dos nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf ein To-do, um den vollen Titel zu sehen und es abzuschließen oder zu löschen. Mit „Kleiner machen“ teilst du ein zu großes To-do in einen winzigen ersten Schritt.',
+    selector: 'section[aria-label="To-dos nach Kategorie"]',
   },
   {
     title: 'Das war’s',
@@ -72,7 +72,7 @@ export const WEEK_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Wochenziele',
-    text: 'Deine Ziele für diese Woche mit Fortschritt, gezählt aus deinen Ereignissen: Fokusrunden, Erholung, Zeit zu zweit oder erledigte Quests. Über den Stift passt du ein Ziel an, mit + Ziel legst du ein neues an.',
+    text: 'Deine Ziele für diese Woche mit Fortschritt, gezählt aus deinen Ereignissen: Fokusrunden, Erholung, Zeit zu zweit oder erledigte To-dos. Über den Stift passt du ein Ziel an, mit + Ziel legst du ein neues an.',
     selector: 'div[aria-label="Wochenziele"]',
   },
   {
@@ -128,7 +128,7 @@ export const COMPASS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Das habe ich schon geschafft',
-    text: 'Fokuszeit, erledigte Quests und längste Serie, gerechnet aus deinem Event-Log. Nichts davon wird gespeichert, die App rechnet bei jedem Öffnen neu.',
+    text: 'Fokuszeit, erledigte To-dos und längste Serie, gerechnet aus deinem Event-Log. Nichts davon wird gespeichert, die App rechnet bei jedem Öffnen neu.',
     selector: 'section[aria-label="Das habe ich schon geschafft"]',
   },
   {
@@ -161,7 +161,7 @@ export const COMPASS_LOST_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Das habe ich schon geschafft',
-    text: 'Fokuszeit, erledigte Quests und längste Serie. Jede Zahl stammt aus deinem Event-Log.',
+    text: 'Fokuszeit, erledigte To-dos und längste Serie. Jede Zahl stammt aus deinem Event-Log.',
     selector: 'section[aria-label="Das habe ich schon geschafft"]',
   },
   {

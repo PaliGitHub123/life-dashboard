@@ -22,8 +22,6 @@ onMounted(() => {
 })
 
 const title = ref('')
-const size = ref<QuestSize>('medium')
-const dueDate = ref('')
 const categoryId = ref<string | null>(null)
 const categoryName = ref('')
 const categoryError = ref('')
@@ -33,11 +31,10 @@ const splittingQuest = ref<Quest | null>(null)
 const draggedQuestId = ref<string | null>(null)
 const draggedCategoryId = ref<string | null>(null)
 
-const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
 const categoryGroups = computed(() => [
   {
     id: null,
-    name: 'Ohne Kategorie',
+    name: 'To-dos',
     quests: quests.quests
       .filter(
         (quest) =>
@@ -59,12 +56,11 @@ async function addQuest(): Promise<void> {
   if (trimmed === '') return
   await quests.addQuest({
     title: trimmed,
-    size: size.value,
-    dueDate: dueDate.value === '' ? null : dueDate.value,
+    size: 'medium',
+    dueDate: null,
     categoryId: categoryId.value,
   })
   title.value = ''
-  dueDate.value = ''
   categoryId.value = null
 }
 
@@ -158,7 +154,7 @@ function dueLabel(quest: Quest): string {
   <QuestSplitModal v-if="splittingQuest" :quest="splittingQuest" @close="splittingQuest = null" />
   <FeatureTour v-if="tourOpen" :steps="QUESTS_TOUR_STEPS" @close="tourOpen = false" />
   <div class="page-head">
-    <h1>Quests</h1>
+    <h1>To-dos</h1>
     <button
       class="page-help"
       aria-label="Hilfe: Rundgang starten"
@@ -169,7 +165,7 @@ function dueLabel(quest: Quest): string {
     </button>
   </div>
 
-  <section class="section" aria-label="Quest-Kategorien verwalten">
+  <section class="section" aria-label="To-do-Kategorien verwalten">
     <h2>Kategorien</h2>
     <form class="category-form" @submit.prevent="addCategory">
       <input
@@ -177,7 +173,7 @@ function dueLabel(quest: Quest): string {
         type="text"
         maxlength="80"
         placeholder="Neue Kategorie, z. B. Uni"
-        aria-label="Neue Quest-Kategorie"
+        aria-label="Neue To-do-Kategorie"
       />
       <button type="submit" class="button" :disabled="categoryName.trim() === ''">Hinzufügen</button>
     </form>
@@ -204,7 +200,7 @@ function dueLabel(quest: Quest): string {
         <button
           class="button button--ghost"
           :aria-label="`Kategorie löschen: ${category.name}`"
-          title="Kategorie löschen; Quests bleiben erhalten"
+          title="Kategorie löschen; To-dos bleiben erhalten"
           @click="quests.deleteCategory(category)"
         >
           ×
@@ -213,32 +209,17 @@ function dueLabel(quest: Quest): string {
     </ul>
   </section>
 
-  <section class="section" aria-label="Neue Quest">
+  <section class="section" aria-label="Neues To-do">
     <form class="add-form" @submit.prevent="addQuest">
       <input
         v-model="title"
         type="text"
         placeholder="Übungsblatt 3, Aufgabe 1"
-        aria-label="Quest-Titel"
+        aria-label="To-do-Titel"
       />
       <div class="add-form__row">
-        <div class="size-row" role="radiogroup" aria-label="Größe">
-          <button
-            v-for="questSize in ['small', 'medium', 'large'] as const"
-            :key="questSize"
-            type="button"
-            class="button size-chip"
-            :class="{ 'size-chip--active': size === questSize }"
-            role="radio"
-            :aria-checked="size === questSize"
-            @click="size = questSize"
-          >
-            {{ sizeLabels[questSize] }}
-          </button>
-        </div>
-        <input v-model="dueDate" type="date" aria-label="Fällig am" class="date-input" />
-        <select v-model="categoryId" aria-label="Quest-Kategorie">
-          <option :value="null">Ohne Kategorie</option>
+        <select v-model="categoryId" aria-label="To-do-Kategorie">
+          <option :value="null">To-dos</option>
           <option v-for="category in quests.categories" :key="category.id" :value="category.id">
             {{ category.name }}
           </option>
@@ -248,12 +229,16 @@ function dueLabel(quest: Quest): string {
     </form>
   </section>
 
-  <section class="section" aria-label="Quests nach Kategorie">
+  <section class="section" aria-label="To-dos nach Kategorie">
     <h2>
-      Quests · {{ quests.openQuests.length }} offen · {{ quests.completedQuests.length }} erledigt
+      To-dos · {{ quests.openQuests.length }} offen · {{ quests.completedQuests.length }} erledigt
     </h2>
-    <p class="category-board__hint">Quests zwischen Kategorien ziehen oder ihre Kategorie über den Stift ändern.</p>
-    <div v-if="quests.quests.length > 0 || quests.categories.length > 0" class="category-board">
+    <p class="category-board__hint">To-dos zwischen Kategorien ziehen oder ihre Kategorie über den Stift ändern.</p>
+    <div
+      v-if="quests.quests.length > 0 || quests.categories.length > 0"
+      class="category-board"
+      :class="{ 'category-board--single': quests.categories.length === 0 }"
+    >
       <section
         v-for="group in categoryGroups"
         :key="group.id ?? 'uncategorized'"
@@ -264,7 +249,7 @@ function dueLabel(quest: Quest): string {
         @drop.prevent="dropOnCategory(group.id, $event)"
       >
         <h3 class="category-lane__title">{{ group.name }} <span class="num">{{ group.quests.length }}</span></h3>
-        <p v-if="group.quests.length === 0" class="category-lane__empty">Quest hierher ziehen</p>
+        <p v-if="group.quests.length === 0" class="category-lane__empty">To-do hierher ziehen</p>
         <ul v-else class="quest-list">
           <li
             v-for="quest in group.quests"
@@ -292,8 +277,8 @@ function dueLabel(quest: Quest): string {
               </button>
               <button
                 class="icon-button"
-                :aria-label="`Quest bearbeiten: ${quest.title}`"
-                title="Quest bearbeiten"
+                :aria-label="`To-do bearbeiten: ${quest.title}`"
+                title="To-do bearbeiten"
                 @click="editingQuest = quest"
               >
                 <PencilIcon />
@@ -326,7 +311,7 @@ function dueLabel(quest: Quest): string {
         </ul>
       </section>
     </div>
-    <p v-else class="muted">Alle Quests erledigt. Neue anlegen oder einen gemütlichen Abend machen.</p>
+    <p v-else class="muted">Alle To-dos erledigt. Neue anlegen oder einen gemütlichen Abend machen.</p>
   </section>
 </template>
 
@@ -453,27 +438,6 @@ function dueLabel(quest: Quest): string {
   gap: var(--space-2);
 }
 
-.size-row {
-  display: flex;
-  gap: var(--space-2);
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.size-chip {
-  min-height: 44px;
-}
-
-.size-chip--active {
-  border-color: var(--red);
-  color: var(--red);
-  font-weight: 600;
-}
-
-.date-input {
-  min-width: 0;
-}
-
 .quest-list {
   display: flex;
   flex-direction: column;
@@ -574,6 +538,11 @@ function dueLabel(quest: Quest): string {
   .category-board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+  }
+
+  /* Ohne Kategorien füllt die eine Spalte die ganze Breite. */
+  .category-board--single {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

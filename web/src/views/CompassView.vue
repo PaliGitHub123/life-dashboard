@@ -271,7 +271,7 @@ async function removeFunTask(task: FunTask): Promise<void> {
         <dd class="num">{{ focusHours }}</dd>
       </div>
       <div class="stat">
-        <dt class="faint">Erledigte Quests</dt>
+        <dt class="faint">Erledigte To-dos</dt>
         <dd class="num">{{ stats.questsCompleted }}</dd>
       </div>
       <div class="stat">

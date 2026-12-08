@@ -11,17 +11,12 @@ const emit = defineEmits<{
 
 const quests = useQuestsStore()
 const title = ref('')
-const size = ref<QuestSize>('medium')
-const dueDate = ref('')
 const categoryId = ref<string | null>(null)
-const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
 
 watch(
   () => props.quest,
   (quest) => {
     title.value = quest.title
-    size.value = quest.size
-    dueDate.value = quest.dueDate ?? ''
     categoryId.value = quest.categoryId ?? null
   },
   { immediate: true },
@@ -32,8 +27,8 @@ function save(): void {
   if (trimmed === '') return
   emit('save', {
     title: trimmed,
-    size: size.value,
-    dueDate: dueDate.value || null,
+    size: props.quest.size,
+    dueDate: props.quest.dueDate,
     categoryId: categoryId.value,
   })
 }
@@ -42,36 +37,15 @@ function save(): void {
 <template>
   <div class="modal-backdrop" @click.self="emit('close')">
     <form class="modal" role="dialog" aria-modal="true" aria-labelledby="quest-edit-title" @submit.prevent="save">
-      <h2 id="quest-edit-title" class="modal__title">Quest bearbeiten</h2>
+      <h2 id="quest-edit-title" class="modal__title">To-do bearbeiten</h2>
       <label class="field">
         <span>Titel</span>
-        <input v-model="title" type="text" maxlength="160" aria-label="Quest-Titel bearbeiten" required />
-      </label>
-      <fieldset class="size-field">
-        <legend>Größe</legend>
-        <div class="size-row" role="radiogroup" aria-label="Quest-Größe bearbeiten">
-          <button
-            v-for="questSize in ['small', 'medium', 'large'] as const"
-            :key="questSize"
-            type="button"
-            class="button size-chip"
-            :class="{ 'size-chip--active': size === questSize }"
-            role="radio"
-            :aria-checked="size === questSize"
-            @click="size = questSize"
-          >
-            {{ sizeLabels[questSize] }}
-          </button>
-        </div>
-      </fieldset>
-      <label class="field">
-        <span>Fällig am</span>
-        <input v-model="dueDate" type="date" aria-label="Quest-Fälligkeit bearbeiten" />
+        <input v-model="title" type="text" maxlength="160" aria-label="To-do-Titel bearbeiten" required />
       </label>
       <label class="field">
         <span>Kategorie</span>
-        <select v-model="categoryId" aria-label="Quest-Kategorie bearbeiten">
-          <option :value="null">Ohne Kategorie</option>
+        <select v-model="categoryId" aria-label="To-do-Kategorie bearbeiten">
+          <option :value="null">To-dos</option>
           <option v-for="category in quests.categories" :key="category.id" :value="category.id">
             {{ category.name }}
           </option>
@@ -118,32 +92,9 @@ function save(): void {
   gap: var(--space-1);
 }
 
-.field > span,
-.size-field legend {
+.field > span {
   color: var(--ink-2);
   font-size: var(--font-size-sm);
-}
-
-.size-field {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.size-row {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-}
-
-.size-chip {
-  flex: 1;
-}
-
-.size-chip--active {
-  border-color: var(--red);
-  color: var(--red);
-  font-weight: 600;
 }
 
 .modal__actions {
