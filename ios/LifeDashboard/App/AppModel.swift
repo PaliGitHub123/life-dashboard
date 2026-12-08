@@ -17,8 +17,7 @@ final class AppModel {
     var quests: [Quest] = []
     var categories: [QuestCategory] = []
     // web: habits store
-    var habits: [Habit] = []
-    // web: schedule store
+    var habits: [Habit] = []    // web: schedule store
     var blocks: [ScheduleBlock] = []
     // web: profile rewards
     var rewards: [Reward] = []
@@ -87,7 +86,7 @@ final class AppModel {
         events = (try? database.allEvents()) ?? []
         quests = (try? database.allQuests()) ?? []
         categories = (try? database.allCategories()) ?? []
-        habits = (try? database.allHabits()) ?? []
+        habits = sortHabits((try? database.allHabits()) ?? [])
         blocks = (try? database.allBlocks()) ?? []
         rewards = (try? database.allRewards()) ?? []
         notes = (try? database.allNotes()) ?? []
@@ -95,6 +94,34 @@ final class AppModel {
         compassEntry = (try? database.allCompassEntries())?.first
         milestones = (try? database.allMilestones()) ?? []
         funTasks = (try? database.allFunTasks()) ?? []
+    }
+
+    /// Habits in display order: the manually reordered ids from
+    /// SettingsStore.habitOrder first (in order), the rest by creation date
+    /// (web: habits store `sortHabits`).
+    private func sortHabits(_ all: [Habit]) -> [Habit] {
+        let order = SettingsStore.habitOrder
+        return all.sorted { a, b in
+            let indexA = order.firstIndex(of: a.id)
+            let indexB = order.firstIndex(of: b.id)
+            if let indexA, let indexB { return indexA < indexB }
+            if indexA != nil { return true }
+            if indexB != nil { return false }
+            return a.createdAt < b.createdAt
+        }
+    }
+
+    /// Moves a habit to the given index in the display order and stores the
+    /// full id list in UserDefaults (web: habits store `moveHabit`).
+    func moveHabit(_ habitId: String, to index: Int) {
+        var ids = habits.map(\.id)
+        guard let from = ids.firstIndex(of: habitId) else { return }
+        let target = min(max(0, index), ids.count - 1)
+        guard target != from else { return }
+        let moved = ids.remove(at: from)
+        ids.insert(moved, at: target)
+        SettingsStore.habitOrder = ids
+        reloadAll()
     }
 
     /// Seeds the weekly plan sample data on first start (web: seed.ts).
@@ -1135,6 +1162,12 @@ enum SettingsStore {
     static var habitReminderBodies: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "habitReminderBodies") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "habitReminderBodies") }
+    }
+
+    /// Manually reordered habit ids; habits not listed keep their creation order.
+    static var habitOrder: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "habitOrder") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "habitOrder") }
     }
 
     /// The bundled prompts from `shared/content/split-prompts.json`.

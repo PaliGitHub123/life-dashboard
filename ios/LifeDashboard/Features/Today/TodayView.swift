@@ -3,10 +3,7 @@ import LifeCore
 
 /// Web reference: `web/src/views/TodayView.vue` (incl. `FocusCard.vue`).
 ///
-/// Navigation: tapping the "Quests" section title posts the `NotificationCenter`
-/// notification with name `"openQuests"`; RootView listens for it and switches
-/// to the Quests tab. The "Habit anlegen" button posts `"openProfile"`
-/// accordingly (RootView can wire this up later, same pattern).
+/// Navigation: the "Habit anlegen" button posts `"openProfile"`.
 struct TodayView: View {
     @Environment(AppModel.self) private var model
 
@@ -18,18 +15,12 @@ struct TodayView: View {
     @State private var welcomeNoFunTasks = false
     // Web: habitsExpanded (rest of the habit list behind a toggle)
     @State private var habitsExpanded = false
-    // Web: editingQuest (Quest bearbeiten über den Stift)
-    @State private var editingQuest: Quest?
-    // Web: splittingQuest (Kleiner machen an der nächsten Quest)
-    @State private var splittingQuest: Quest?
 
     private static let tourSteps = [
         GuidedTourStep(id: "appointments", title: "Termine", section: "Termine",
                        text: "Hier stehen deine Termine für heute. Erholung und Zeit zu zweit kannst du abhaken, wenn sie stattgefunden haben."),
         GuidedTourStep(id: "forecast", title: "Wochenziele heute", section: "Wochenziel-Prognose",
                        text: "Die Rechnung zeigt, was heute noch nötig ist, um deine Wochenziele bis Sonntag zu erreichen."),
-        GuidedTourStep(id: "quests", title: "Deine nächsten Aufgaben", section: "Quests",
-                       text: "Hier siehst du deine offenen Quests. Über den Titel kommst du zu allen Aufgaben. Mit Kleiner machen teilst du eine zu große Aufgabe in einen winzigen ersten Schritt."),
         GuidedTourStep(id: "focus", title: "Fokus starten", section: "Fokus",
                        text: "Starte eine 15- oder 25-Minuten-Runde. Schon 5 Minuten zählen. Ablenkungen kannst du notieren, Punktabzüge gibt es nicht."),
         GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
@@ -56,10 +47,6 @@ struct TodayView: View {
                 forecastContent
             }
 
-            LDSection(title: "Quests", titleAction: postOpenQuests) {
-                questsContent
-            }
-
             LDSection(title: "Habits") {
                 habitsContent
             }
@@ -67,22 +54,6 @@ struct TodayView: View {
             LDSection(title: "Fokus") {
                 FocusCard()
             }
-        }
-        .fullScreenCover(item: $editingQuest) { quest in
-            QuestEditModal(
-                quest: quest,
-                onSave: { title, size, dueDate, categoryId in
-                    model.updateQuest(quest, title: title, size: size,
-                                      dueDate: dueDate, categoryId: categoryId)
-                    editingQuest = nil
-                },
-                onClose: { editingQuest = nil }
-            )
-            .presentationBackground(.clear)
-        }
-        .fullScreenCover(item: $splittingQuest) { quest in
-            QuestSplitModal(quest: quest, onClose: { splittingQuest = nil })
-                .presentationBackground(.clear)
         }
     }
 
@@ -268,82 +239,6 @@ struct TodayView: View {
         return UInt32(hex, radix: 16)
     }
 
-    // MARK: - Quests
-
-    private static let maxVisibleQuests = 3
-
-    @ViewBuilder
-    private var questsContent: some View {
-        let visible = Array(model.openQuests.prefix(Self.maxVisibleQuests))
-        if !visible.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(Array(visible.enumerated()), id: \.element.id) { index, quest in
-                    if index > 0 { DottedRule() }
-                    questRow(quest, isFirst: index == 0)
-                }
-            }
-        } else {
-            MutedNote(text: "Keine offenen Quests.")
-            Button {
-                postOpenQuests()
-            } label: {
-                Text("Quest anlegen")
-            }
-            .buttonStyle(LDButtonStyle())
-            .padding(.top, Theme.Spacing.s3)
-        }
-    }
-
-    private func questRow(_ quest: Quest, isFirst: Bool = false) -> some View {
-        HStack(spacing: Theme.Spacing.s3) {
-            Text(quest.title)
-                .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
-                .foregroundStyle(Theme.ColorToken.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            NumText(
-                text: "+\(xp(for: quest.size))",
-                weight: .semibold,
-                color: Theme.ColorToken.red
-            )
-
-            if isFirst {
-                Button {
-                    splittingQuest = quest
-                } label: {
-                    Text("Kleiner machen")
-                }
-                .buttonStyle(LDButtonStyle())
-                .accessibilityLabel("Kleiner machen: \(quest.title)")
-            }
-
-            Button {
-                editingQuest = quest
-            } label: {
-                PencilIcon(size: 18)
-                    .foregroundStyle(Theme.ColorToken.ink2)
-                    .frame(width: Theme.touchTarget, height: Theme.touchTarget)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.vertical, Theme.Spacing.s2)
-        .frame(minHeight: Theme.touchTarget, alignment: .center)
-    }
-
-    private func xp(for size: QuestSize) -> Int {
-        switch size {
-        case .small: return model.config.xp.questSmall
-        case .medium: return model.config.xp.questMedium
-        case .large: return model.config.xp.questLarge
-        }
-    }
-
-    private func postOpenQuests() {
-        NotificationCenter.default.post(name: .init("openQuests"), object: nil)
-    }
 
     // MARK: - Habits
 

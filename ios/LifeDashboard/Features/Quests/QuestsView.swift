@@ -30,7 +30,7 @@ struct QuestsView: View {
         GuidedTourStep(id: "categories", title: "Kategorien", section: "Kategorien",
                        text: "Kategorien sortieren deine Quests, zum Beispiel Uni oder Job. Hier kannst du eigene anlegen und löschen."),
         GuidedTourStep(id: "new-quest", title: "Neue Quest", section: "Neue Quest",
-                       text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen. Die Größe bestimmt die XP."),
+                       text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen."),
         GuidedTourStep(id: "quest-list", title: "Deine Quests", section: "Quests",
                        text: "Hier findest du deine Aufgaben. Ziehe eine Quest in eine andere Kategorie oder tippe sie an, um sie abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
     ]
@@ -226,11 +226,6 @@ struct QuestsView: View {
         } label: {
             HStack(spacing: Theme.Spacing.s1) {
                 Text(sizeLabels[questSize] ?? questSize.rawValue)
-                NumText(
-                    text: "+\(xpForSize(questSize))",
-                    size: Theme.FontSize.sm,
-                    color: isActive ? Theme.ColorToken.red : Theme.ColorToken.ink
-                )
             }
             .font(Theme.body(Theme.FontSize.base, weight: isActive ? .semibold : .regular))
             .foregroundStyle(isActive ? Theme.ColorToken.red : Theme.ColorToken.ink)
@@ -256,14 +251,6 @@ struct QuestsView: View {
         newTitle = ""
         newDueDate = nil
         newCategoryId = nil
-    }
-
-    private func xpForSize(_ size: QuestSize) -> Int {
-        switch size {
-        case .small: return model.config.xp.questSmall
-        case .medium: return model.config.xp.questMedium
-        case .large: return model.config.xp.questLarge
-        }
     }
 
     // MARK: - Quest lanes (web: section "Quests nach Kategorie")
@@ -399,10 +386,6 @@ struct QuestsView: View {
                             // no crossfade of the line break.
                             .id(isExpanded)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        NumText(
-                            text: "+\(xpForSize(quest.size))",
-                            color: isDone ? Theme.ColorToken.ink3 : Theme.ColorToken.ink2
-                        )
                     }
                     .frame(minHeight: Theme.touchTarget)
                     .contentShape(Rectangle())

@@ -261,6 +261,26 @@ struct ProfileView: View {
         }
         .frame(minHeight: Theme.touchTarget)
         .padding(.vertical, Theme.Spacing.s2)
+        .draggable(Self.habitPayload(habit.id))
+        .dropDestination(for: String.self) { payloads, _ in
+            guard let draggedId = Self.habitId(fromPayload: payloads.first),
+                  draggedId != habit.id,
+                  let toIndex = model.habits.firstIndex(where: { $0.id == habit.id }) else { return false }
+            model.moveHabit(draggedId, to: toIndex)
+            return true
+        }
+    }
+
+    private static let habitPayloadPrefix = "habit:"
+
+    private static func habitPayload(_ id: String) -> String {
+        habitPayloadPrefix + id
+    }
+
+    private static func habitId(fromPayload payload: String?) -> String? {
+        guard let payload, payload.hasPrefix(habitPayloadPrefix) else { return nil }
+        let id = String(payload.dropFirst(habitPayloadPrefix.count))
+        return id.isEmpty ? nil : id
     }
 
     private func habitDetail(_ habit: Habit) -> String {
