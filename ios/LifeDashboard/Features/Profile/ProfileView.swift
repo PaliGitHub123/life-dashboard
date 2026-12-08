@@ -378,10 +378,21 @@ struct ProfileView: View {
     private var habitNotificationSection: some View {
         LDSection(title: "Habit-Erinnerung", isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
-                Toggle("Morgens an Habits erinnern", isOn: $habitReminderEnabled)
-                    .font(Theme.body())
-                    .tint(Theme.ColorToken.red)
-                    .onChange(of: habitReminderEnabled) { _, enabled in
+                Button {
+                    habitReminderEnabled.toggle()
+                } label: {
+                    HStack(spacing: Theme.Spacing.s2) {
+                        Checkbox(checked: habitReminderEnabled, size: 22)
+                        Text("Morgens an Habits erinnern")
+                            .font(Theme.body())
+                            .foregroundStyle(Theme.ColorToken.ink)
+                        Spacer()
+                    }
+                    .frame(minHeight: Theme.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onChange(of: habitReminderEnabled) { _, enabled in
                         guard enabled != SettingsStore.habitReminderEnabled else { return }
                         updateHabitReminder()
                     }
