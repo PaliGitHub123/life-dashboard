@@ -32,3 +32,11 @@ describe('xp rules (testcases from shared/testcases/xp.testcases.json)', () => {
     }
   })
 })
+
+describe('xpForEvent', () => {
+  it('gives quest_split events zero XP (keeps totalXp finite)', () => {
+    const event = toEvent({ type: 'quest_split', questId: 'q1', steps: 2 }, 0)
+    expect(xpForEvent(event)).toBe(0)
+    expect(totalXp([event, toEvent({ type: 'habit_checked' }, 1)])).not.toBeNaN()
+  })
+})

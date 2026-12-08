@@ -15,6 +15,8 @@ export function xpForEvent(event: AppEvent, config: AppConfig = defaultConfig): 
     case 'schedule_block_uncompleted':
       return 0
     case 'joker_used':
+    case 'quest_split':
+    case 'reward_redeemed':
       return 0
     case 'reward_redeemed':
       return 0
