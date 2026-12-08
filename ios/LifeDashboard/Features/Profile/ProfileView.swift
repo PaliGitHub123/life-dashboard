@@ -30,7 +30,7 @@ struct ProfileView: View {
     private static let allWeekdays: Set<Int> = [1, 2, 3, 4, 5, 6, 0]
     private static let maxReminders = 5
     private static let tourSteps = [
-        GuidedTourStep(id: "compass", title: "Finde deinen Faden wieder", section: "Kompass",
+        GuidedTourStep(id: "compass", title: "Finde deinen Faden wieder", section: "Mein Kompass",
                        text: "Der Kompass sammelt dein Warum, Zwischenziele und Spaßaufgaben."),
         GuidedTourStep(id: "kleiner-machen", title: "Kleiner machen", section: "Kleiner machen",
                        text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog passen wir hier an deine Aufgaben an."),
@@ -73,7 +73,7 @@ struct ProfileView: View {
     @State private var compassHintVisible = false
 
     private var compassSection: some View {
-        LDSection(title: "Kompass", isFirst: true) {
+        LDSection(title: "Mein Kompass", isFirst: true, isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 if compassHintVisible {
                     VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
@@ -87,13 +87,6 @@ struct ProfileView: View {
                         .buttonStyle(LDButtonStyle(variant: .ghost))
                     }
                 }
-                Button {
-                    NotificationCenter.default.post(name: .init("openCompassLost"), object: nil)
-                } label: {
-                    Text("Ich habe den Faden verloren")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(LDButtonStyle())
                 Button {
                     NotificationCenter.default.post(name: .init("openCompass"), object: nil)
                 } label: {
@@ -112,6 +105,13 @@ struct ProfileView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                Button {
+                    NotificationCenter.default.post(name: .init("openCompassLost"), object: nil)
+                } label: {
+                    Text("Ich habe den Faden verloren")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(LDButtonStyle())
             }
         }
     }
