@@ -147,6 +147,8 @@ struct WeekView: View {
         let block: ScheduleBlock
         /// how many overlapping cards sit before this one
         let offset: Int
+        /// how many cards this cluster holds in total
+        let count: Int
     }
 
     private static func layoutDay(_ blocks: [ScheduleBlock]) -> [Positioned] {
@@ -157,7 +159,7 @@ struct WeekView: View {
 
         func flush() {
             for (offset, block) in cluster.enumerated() {
-                result.append(Positioned(block: block, offset: offset))
+                result.append(Positioned(block: block, offset: offset, count: cluster.count))
             }
             cluster = []
             clusterEnd = ""
@@ -747,8 +749,9 @@ private struct EventView: View {
                     .foregroundStyle(block.done ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
                     .strikethrough(block.done)
                     .lineLimit(1)
-                // Overlapping cards show only the title (web: event__time).
-                if position.offset == 0 {
+                // Overlapping stacks: only the lower cards keep the time
+                // readable (web: event__time).
+                if position.offset > 0 || position.count == 1 {
                     NumText(text: "\(block.start)–\(block.end)", size: 10.5, color: Theme.ColorToken.ink3)
                 }
             }
