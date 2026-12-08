@@ -47,29 +47,17 @@ describe('WeekView weekly goals', () => {
     expect(wrapper.find('div[aria-label="Wochenziele"]').text()).toContain('0/8')
   })
 
-  it('creates a new goal and counts completed quests for it', async () => {
+  it('creates a new goal from title and count only', async () => {
     const wrapper = mount(WeekView, { global: { stubs } })
     await settle()
 
     await wrapper.find('button.goals__add').trigger('click')
     const strip = wrapper.find('div[aria-label="Wochenziele"]')
     await strip.find('input[aria-label="Neues Ziel"]').setValue('Quests')
-    await strip.find('select[aria-label="Gezählt wird"]').setValue('questsCompleted')
     await strip.find('input[aria-label="Ziel pro Woche"]').setValue('2')
     await strip.find('button.button--primary').trigger('click')
-    await flushPromises()
+    await settle()
 
-    await db.events.add({
-      id: 'e1',
-      at: new Date().toISOString(),
-      type: 'quest_completed',
-      questId: 'q1',
-      size: 'small',
-    })
-    const { useProfileStore } = await import('@/stores/profile')
-    await useProfileStore().refresh()
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.find('div[aria-label="Wochenziele"]').text()).toContain('1/2')
+    expect(wrapper.find('div[aria-label="Wochenziele"]').text()).toContain('0/2')
   })
 })

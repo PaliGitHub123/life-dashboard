@@ -166,14 +166,25 @@ function shiftWeek(delta: number): void {
   mobileDay.value = 0
 }
 
-// --- weekly goals ---
-
-const counterLabel: Record<WeeklyGoalCounter, string> = {
-  focusRounds: 'Fokusrunden',
-  recoveryBlocks: 'Erholungsblöcke',
-  coupleBlocks: 'Termine zu zweit',
-  questsCompleted: 'erledigte Quests',
+function nextDay(): void {
+  if (mobileDay.value >= 6) {
+    weekOffset.value += 1
+    mobileDay.value = 0
+    return
+  }
+  mobileDay.value += 1
 }
+
+function prevDay(): void {
+  if (mobileDay.value <= 0) {
+    weekOffset.value -= 1
+    mobileDay.value = 6
+    return
+  }
+  mobileDay.value -= 1
+}
+
+// --- weekly goals ---
 
 const goals = computed(() => {
   const first = monday.value
@@ -200,18 +211,15 @@ const goals = computed(() => {
 
 const editingGoalId = ref<string | null>(null)
 const editTitle = ref('')
-const editCounter = ref<WeeklyGoalCounter>('focusRounds')
 const editTarget = ref(1)
 
 const showGoalForm = ref(false)
 const newTitle = ref('')
-const newCounter = ref<WeeklyGoalCounter>('focusRounds')
 const newTarget = ref(1)
 
 function startGoalEdit(goal: WeeklyGoal & { done: number }): void {
   editingGoalId.value = goal.id
   editTitle.value = goal.title
-  editCounter.value = goal.counter
   editTarget.value = goal.target
 }
 
@@ -223,7 +231,7 @@ async function saveGoalEdit(): Promise<void> {
   const goal = goalsStore.goals.find((g) => g.id === editingGoalId.value)
   const title = editTitle.value.trim()
   if (goal === undefined || title === '' || editTarget.value < 1) return
-  await goalsStore.update(goal, { title, counter: editCounter.value, target: editTarget.value })
+  await goalsStore.update(goal, { title, counter: goal.counter, target: editTarget.value })
   editingGoalId.value = null
 }
 
@@ -237,14 +245,13 @@ async function removeGoal(): Promise<void> {
 function startGoalForm(): void {
   showGoalForm.value = true
   newTitle.value = ''
-  newCounter.value = 'focusRounds'
   newTarget.value = 1
 }
 
 async function addGoal(): Promise<void> {
   const title = newTitle.value.trim()
   if (title === '' || newTarget.value < 1) return
-  await goalsStore.add({ title, counter: newCounter.value, target: newTarget.value })
+  await goalsStore.add({ title, counter: 'focusRounds', target: newTarget.value })
   showGoalForm.value = false
 }
 
@@ -366,9 +373,6 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
     <template v-for="goal in goals" :key="goal.id">
       <div v-if="editingGoalId === goal.id" class="goal goal--form">
         <input v-model="editTitle" maxlength="40" aria-label="Ziel-Name" />
-        <select v-model="editCounter" aria-label="Gezählt wird">
-          <option v-for="(label, value) in counterLabel" :key="value" :value="value">{{ label }}</option>
-        </select>
         <input
           v-model.number="editTarget"
           type="number"
@@ -399,9 +403,6 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
     </template>
     <div v-if="showGoalForm" class="goal goal--form">
       <input v-model="newTitle" maxlength="40" placeholder="Neues Ziel" aria-label="Neues Ziel" />
-      <select v-model="newCounter" aria-label="Gezählt wird">
-        <option v-for="(label, value) in counterLabel" :key="value" :value="value">{{ label }}</option>
-      </select>
       <input
         v-model.number="newTarget"
         type="number"
@@ -538,12 +539,12 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
   <!-- Mobile: single day -->
   <div class="cal cal--day">
     <div class="cal__pager">
-      <button class="button button--ghost" aria-label="Vorheriger Tag" @click="mobileDay = Math.max(0, mobileDay - 1)">‹</button>
+      <button class="button button--ghost" aria-label="Vorheriger Tag" @click="prevDay">‹</button>
       <span class="cal__pager-label">
         {{ days[mobileDay]?.weekday }} <span class="num">{{ days[mobileDay]?.dayNumber }}.</span>
         <span v-if="days[mobileDay]?.isToday" class="cal__today-tag">heute</span>
       </span>
-      <button class="button button--ghost" aria-label="Nächster Tag" @click="mobileDay = Math.min(6, mobileDay + 1)">›</button>
+      <button class="button button--ghost" aria-label="Nächster Tag" @click="nextDay">›</button>
     </div>
     <div class="cal__body" :style="{ height: `${gridHeight}px` }">
       <div class="cal__gutter cal__gutter--hours">
