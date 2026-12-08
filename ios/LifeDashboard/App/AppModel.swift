@@ -868,24 +868,24 @@ final class AppModel {
 
     // MARK: - Weekly goals (web: weeklyGoals store)
 
-    /// Seeds the standard weekly goals on first start (web: seedWeeklyGoalsIfEmpty).
+    /// Seeds the standard weekly goal on first start and removes the former
+    /// seeded "Erholung" default (web: seedWeeklyGoals in db/seed.ts).
     private func seedWeeklyGoalsIfEmpty() {
         // Web checks the raw table (deleted included) before seeding.
         let alreadySeeded = (try? database.anyWeeklyGoalExists()) ?? true
-        guard !alreadySeeded else { return }
-        _ = try? database.write { database in
-            try Repo.create(
-                WeeklyGoal(id: Identities.newId(), createdAt: "", updatedAt: "",
-                           title: "Fokusrunden", counter: .focusRounds,
-                           target: config.weeklyGoals.focusRounds, position: 0),
-                in: database
-            )
-            try Repo.create(
-                WeeklyGoal(id: Identities.newId(), createdAt: "", updatedAt: "",
-                           title: "Erholung", counter: .recoveryBlocks,
-                           target: config.weeklyGoals.recoveryBlocks, position: 1),
-                in: database
-            )
+        if !alreadySeeded {
+            _ = try? database.write { database in
+                try Repo.create(
+                    WeeklyGoal(id: Identities.newId(), createdAt: "", updatedAt: "",
+                               title: "Fokusrunden", counter: .focusRounds,
+                               target: config.weeklyGoals.focusRounds, position: 0),
+                    in: database
+                )
+            }
+        }
+        for goal in (try? database.allWeeklyGoals()) ?? []
+        where goal.counter == .recoveryBlocks && goal.title == "Erholung" {
+            _ = try? database.write { try Repo.softDelete(goal, in: $0) }
         }
     }
 

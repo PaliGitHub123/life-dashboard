@@ -137,40 +137,37 @@ struct WeekView: View {
         return CGFloat(duration) / 60 * Self.hourHeight - 2
     }
 
-    // MARK: - Greedy column layout (web: layoutDay)
+    // MARK: - Overlapping card layout (web: layoutDay)
+
+    /// How far each overlapping card cascades to the right (web: OVERLAP_OFFSET).
+    fileprivate static let overlapOffset: CGFloat = 14
 
     fileprivate struct Positioned {
         let block: ScheduleBlock
-        let col: Int
-        let cols: Int
+        /// how many overlapping cards sit before this one
+        let offset: Int
     }
 
     private static func layoutDay(_ blocks: [ScheduleBlock]) -> [Positioned] {
         let sorted = blocks.sorted { $0.start == $1.start ? $0.end < $1.end : $0.start < $1.start }
         var result: [Positioned] = []
-        var cluster: [(block: ScheduleBlock, col: Int)] = []
-        var columns: [String] = []
+        var cluster: [ScheduleBlock] = []
+        var clusterEnd = ""
 
         func flush() {
-            let cols = columns.count
-            for item in cluster {
-                result.append(Positioned(block: item.block, col: item.col, cols: cols))
+            for (offset, block) in cluster.enumerated() {
+                result.append(Positioned(block: block, offset: offset))
             }
             cluster = []
-            columns = []
+            clusterEnd = ""
         }
 
         for block in sorted {
-            if !cluster.isEmpty && block.start >= (columns.max() ?? "") {
+            if !cluster.isEmpty && block.start >= clusterEnd {
                 flush()
             }
-            if let col = columns.firstIndex(where: { $0 <= block.start }) {
-                columns[col] = block.end
-                cluster.append((block, col))
-            } else {
-                columns.append(block.end)
-                cluster.append((block, columns.count - 1))
-            }
+            cluster.append(block)
+            if block.end > clusterEnd { clusterEnd = block.end }
         }
         flush()
         return result
@@ -658,8 +655,10 @@ struct WeekView: View {
                         EventView(position: position) { block in
                             editBlock(block)
                         }
-                        .frame(width: columnWidth - 4, height: heightFor(position.block))
-                        .offset(x: 2, y: topFor(position.block.start))
+                        .frame(width: columnWidth - 4 - CGFloat(position.offset) * Self.overlapOffset,
+                               height: heightFor(position.block))
+                        .offset(x: 2 + CGFloat(position.offset) * Self.overlapOffset, y: topFor(position.block.start))
+                        .zIndex(Double(2 + position.offset))
                     }
                     if day.isToday, let nowTop = nowTop(for: now) {
                         NowLine()
