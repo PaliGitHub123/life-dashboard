@@ -32,8 +32,6 @@ struct ProfileView: View {
     private static let tourSteps = [
         GuidedTourStep(id: "compass", title: "Finde deinen Faden wieder", section: "Kompass",
                        text: "Der Kompass sammelt dein Warum, Zwischenziele und Spaßaufgaben."),
-        GuidedTourStep(id: "coins", title: "Münzen", section: "Münzen",
-                       text: "Fokusrunden, Quests und abgehakte Habits bringen Münzen, je 10 XP eine Münze. Dein Münzstand steht hier."),
         GuidedTourStep(id: "kleiner-machen", title: "Kleiner machen", section: "Kleiner machen",
                        text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog passen wir hier an deine Aufgaben an."),
         GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
@@ -52,7 +50,6 @@ struct ProfileView: View {
                 GuidedTourButton(steps: Self.tourSteps)
             }
             compassSection
-            coinsSection
             splitPromptsSection
             habitsSection
             habitNotificationSection
@@ -125,33 +122,10 @@ struct ProfileView: View {
         UserDefaults.standard.set(true, forKey: "compassHintSeen")
     }
 
-    // MARK: - Coins
-
-    private var coinsSection: some View {
-        LDSection(title: "Münzen", isFirst: compassHintVisible ? false : true) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
-                NumText(
-                    text: "\(model.coins) Münzen",
-                    weight: .semibold,
-                    color: Theme.ColorToken.red
-                )
-                Text(weekGoalsLine)
-                    .font(Theme.body(Theme.FontSize.sm))
-                    .faint()
-            }
-        }
-    }
-
-    private var weekGoalsLine: String {
-        let titles = model.weeklyGoals.map { $0.title }
-        guard !titles.isEmpty else { return "Wochenziele: keine" }
-        return "Wochenziele: \(titles.joined(separator: " · "))"
-    }
-
     // MARK: - Kleiner machen (web: section "Kleiner machen anpassen")
 
     private var splitPromptsSection: some View {
-        LDSection(title: "Kleiner machen") {
+        LDSection(title: "Kleiner machen", isFirst: compassHintVisible ? false : true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 MutedNote(text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.")
                 splitField(label: "Frage 1", binding: $splitDraft.question1.text)
