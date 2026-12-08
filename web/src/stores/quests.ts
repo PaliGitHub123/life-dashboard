@@ -32,7 +32,9 @@ export const useQuestsStore = defineStore('quests', () => {
   async function load(): Promise<void> {
     await deleteExpiredCompleted()
     quests.value = (await db.quests.toArray()).filter(notDeleted)
-    categories.value = (await db.questCategories.toArray()).filter(notDeleted)
+    categories.value = (await db.questCategories.toArray())
+      .filter(notDeleted)
+      .sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt))
     loaded.value = true
   }
 
@@ -82,7 +84,8 @@ export const useQuestsStore = defineStore('quests', () => {
     if (categories.value.some((category) => category.name.toLocaleLowerCase() === trimmed.toLocaleLowerCase())) {
       return false
     }
-    await createEntity(db.questCategories, { name: trimmed })
+    const position = categories.value.reduce((max, category) => Math.max(max, category.position + 1), 0)
+    await createEntity(db.questCategories, { name: trimmed, position })
     await load()
     return true
   }
@@ -102,6 +105,28 @@ export const useQuestsStore = defineStore('quests', () => {
       throw new Error(`Quest category ${categoryId} does not exist`)
     }
     await updateEntity(db.quests, quest.id, { categoryId })
+    await load()
+  }
+
+  /**
+   * Moves a category to the given index in the display order and renumbers
+   * every affected category. The index is relative to the sorted list.
+   */
+  async function moveCategory(categoryId: string, toIndex: number): Promise<void> {
+    const ordered = [...categories.value]
+    const from = ordered.findIndex((category) => category.id === categoryId)
+    if (from === -1) throw new Error(`Quest category ${categoryId} does not exist`)
+    const target = Math.max(0, Math.min(ordered.length - 1, toIndex))
+    if (target === from) return
+    const [moved] = ordered.splice(from, 1)
+    ordered.splice(target, 0, moved)
+    await db.transaction('rw', db.questCategories, async () => {
+      for (const [index, category] of ordered.entries()) {
+        if (category.position !== index) {
+          await updateEntity(db.questCategories, category.id, { position: index })
+        }
+      }
+    })
     await load()
   }
 
@@ -141,6 +166,7 @@ export const useQuestsStore = defineStore('quests', () => {
     addCategory,
     deleteCategory,
     moveQuest,
+    moveCategory,
     deleteQuest,
     completeQuest,
     reopenQuest,

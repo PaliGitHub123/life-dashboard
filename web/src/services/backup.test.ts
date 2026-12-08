@@ -46,7 +46,7 @@ describe('backup schema migration', () => {
     expect(importedQuest?.categoryId).toBeNull()
 
     const migrated = await exportData()
-    expect(migrated.schemaVersion).toBe(4)
+    expect(migrated.schemaVersion).toBe(5)
     expect(migrated.questCategories).toEqual([])
     expect(migrated.compassEntries).toEqual([])
     expect(migrated.milestones).toEqual([])
@@ -88,7 +88,7 @@ describe('backup schema migration', () => {
     expect(stored?.whyStudyQuestion).toBe('')
 
     const migrated = await exportData()
-    expect(migrated.schemaVersion).toBe(4)
+    expect(migrated.schemaVersion).toBe(5)
     expect(migrated.compassEntries?.[0]).toMatchObject({
       whyStudyQuestion: '',
       wantToReachQuestion: '',
@@ -134,5 +134,52 @@ describe('backup schema migration', () => {
       notes: null,
     })
     expect(useQuestsStore().openQuests.map((quest) => quest.id)).toContain('ios-quest')
+  })
+
+  it('imports schema v4 quest categories without a position in file order', async () => {
+    const legacy = {
+      schemaVersion: 4,
+      exportedAt: '2026-12-07T10:00:00.000Z',
+      config: defaultConfig,
+      quests: [],
+      questSteps: [],
+      habits: [],
+      focusSessions: [],
+      distractionNotes: [],
+      scheduleBlocks: [],
+      rewards: [],
+      events: [],
+      compassEntries: [],
+      milestones: [],
+      funTasks: [],
+      weeklyGoals: [],
+      questCategories: [
+        {
+          id: 'legacy-uni',
+          createdAt: '2026-12-07T09:00:00.000Z',
+          updatedAt: '2026-12-07T09:00:00.000Z',
+          deletedAt: null,
+          name: 'Uni',
+        },
+        {
+          id: 'legacy-arbeit',
+          createdAt: '2026-12-07T09:01:00.000Z',
+          updatedAt: '2026-12-07T09:01:00.000Z',
+          deletedAt: null,
+          name: 'Arbeit',
+        },
+      ],
+    } as unknown as ExportFile
+
+    await importData(legacy)
+    expect(await db.questCategories.get('legacy-uni')).toMatchObject({ name: 'Uni', position: 0 })
+    expect(await db.questCategories.get('legacy-arbeit')).toMatchObject({ name: 'Arbeit', position: 1 })
+
+    const migrated = await exportData()
+    expect(migrated.schemaVersion).toBe(5)
+    expect(migrated.questCategories).toMatchObject([
+      { id: 'legacy-uni', position: 0 },
+      { id: 'legacy-arbeit', position: 1 },
+    ])
   })
 })

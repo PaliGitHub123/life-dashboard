@@ -3,7 +3,7 @@
  * Shared between the web app and (later) the Swift port.
  */
 
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 /** Every entity supports soft delete via deletedAt for the later sync. */
 export interface BaseEntity {
@@ -28,6 +28,8 @@ export interface Quest extends BaseEntity {
 
 export interface QuestCategory extends BaseEntity {
   name: string
+  /** stable display order, sync merge changes it per field */
+  position: number
 }
 
 export interface QuestStep extends BaseEntity {

@@ -119,4 +119,27 @@ describe('quests store', () => {
     expect(quests.quests.find((item) => item.id === otherQuest.id)?.categoryId).toBeNull()
     expect(quests.categories.some((item) => item.id === category.id)).toBe(false)
   })
+
+  it('orders categories by position and reorders them via moveCategory', async () => {
+    const quests = useQuestsStore()
+    await quests.addCategory('Uni')
+    await quests.addCategory('Arbeit')
+    await quests.addCategory('Zuhause')
+    expect(quests.categories.map((category) => category.name)).toEqual(['Uni', 'Arbeit', 'Zuhause'])
+
+    const arbeit = quests.categories.find((category) => category.name === 'Arbeit')
+    if (arbeit === undefined) throw new Error('Created category was not found')
+    await quests.moveCategory(arbeit.id, 0)
+    expect(quests.categories.map((category) => category.name)).toEqual(['Arbeit', 'Uni', 'Zuhause'])
+
+    const zuhause = quests.categories.find((category) => category.name === 'Zuhause')
+    if (zuhause === undefined) throw new Error('Created category was not found')
+    // An index beyond the end clamps to the last slot.
+    await quests.moveCategory(zuhause.id, 99)
+    expect(quests.categories.map((category) => category.name)).toEqual(['Arbeit', 'Uni', 'Zuhause'])
+
+    const positions = await db.questCategories.toArray()
+    expect(positions.find((category) => category.id === arbeit.id)?.position).toBe(0)
+    expect(positions.find((category) => category.id === zuhause.id)?.position).toBe(2)
+  })
 })

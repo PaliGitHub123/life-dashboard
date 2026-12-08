@@ -29,6 +29,7 @@ const categoryError = ref('')
 const expanded = ref<Set<string>>(new Set())
 const editingQuest = ref<Quest | null>(null)
 const draggedQuestId = ref<string | null>(null)
+const draggedCategoryId = ref<string | null>(null)
 
 const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
 const xpForSize: Record<QuestSize, number> = {
@@ -125,6 +126,26 @@ async function dropOnCategory(categoryId: string | null, event: DragEvent): Prom
   await quests.moveQuest(quest, categoryId)
 }
 
+function startDraggingCategory(category: { id: string }, event: DragEvent): void {
+  draggedCategoryId.value = category.id
+  if (event.dataTransfer !== null && event.dataTransfer !== undefined) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', `category:${category.id}`)
+  }
+}
+
+async function dropCategoryOn(target: { id: string }, event: DragEvent): Promise<void> {
+  // Quests drag with their plain id; categories prefix themselves so a quest
+  // dropped on a category chip is ignored here.
+  const data = event.dataTransfer?.getData('text/plain') ?? ''
+  const draggedId = data.startsWith('category:') ? data.slice('category:'.length) : draggedCategoryId.value
+  draggedCategoryId.value = null
+  if (draggedId === null || draggedId === '' || draggedId === target.id) return
+  const toIndex = quests.categories.findIndex((category) => category.id === target.id)
+  if (toIndex === -1) return
+  await quests.moveCategory(draggedId, toIndex)
+}
+
 function dueLabel(quest: Quest): string {
   if (quest.dueDate === null) return ''
   return quest.dueDate === dateKey(new Date()) ? 'heute' : quest.dueDate
@@ -164,8 +185,24 @@ function dueLabel(quest: Quest): string {
       <button type="submit" class="button" :disabled="categoryName.trim() === ''">Hinzufügen</button>
     </form>
     <p v-if="categoryError !== ''" class="category-error">{{ categoryError }}</p>
+    <p v-if="quests.categories.length > 0" class="category-list__hint">
+      Kategorien ziehen, um die Reihenfolge zu ändern.
+    </p>
     <ul v-if="quests.categories.length > 0" class="category-list">
-      <li v-for="category in quests.categories" :key="category.id" class="category-list__item">
+      <li
+        v-for="category in quests.categories"
+        :key="category.id"
+        class="category-list__item"
+        :class="{
+          'category-list__item--dragging': draggedCategoryId === category.id,
+          'category-list__item--drag-over': draggedCategoryId !== null && draggedCategoryId !== category.id,
+        }"
+        draggable="true"
+        @dragstart="startDraggingCategory(category, $event)"
+        @dragend="draggedCategoryId = null"
+        @dragover.prevent
+        @drop.prevent="dropCategoryOn(category, $event)"
+      >
         <span>{{ category.name }}</span>
         <button
           class="button button--ghost"
@@ -318,6 +355,12 @@ function dueLabel(quest: Quest): string {
   margin-top: var(--space-3);
 }
 
+.category-list__hint {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--font-size-sm);
+}
+
 .category-list__item {
   display: flex;
   align-items: center;
@@ -326,6 +369,17 @@ function dueLabel(quest: Quest): string {
   padding-left: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  cursor: grab;
+  transition: background 0.15s ease;
+}
+
+.category-list__item--dragging {
+  opacity: 0.4;
+}
+
+.category-list__item--drag-over {
+  border-style: dashed;
+  border-color: var(--ink-3);
 }
 
 .category-board {

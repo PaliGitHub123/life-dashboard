@@ -96,6 +96,31 @@ export class LifeDashboardDb extends Dexie {
       funTasks: 'id, deletedAt',
       weeklyGoals: 'id, deletedAt',
     })
+    this.version(5).stores({
+      quests: 'id, dueDate, completedAt, deletedAt, categoryId',
+      questCategories: 'id, deletedAt',
+      questSteps: 'id, questId, done, deletedAt',
+      habits: 'id, deletedAt',
+      focusSessions: 'id, startedAt, deletedAt',
+      distractionNotes: 'id, sessionId, resolved, deletedAt',
+      scheduleBlocks: 'id, date, category, deletedAt',
+      rewards: 'id, deletedAt',
+      events: 'id, at, type',
+      settings: 'key',
+      compassEntries: 'id, deletedAt',
+      milestones: 'id, date, deletedAt',
+      funTasks: 'id, deletedAt',
+      weeklyGoals: 'id, deletedAt',
+    }).upgrade(async (transaction) => {
+      // Quest categories gain a stable display order; existing categories
+      // keep their creation order.
+      const categories = (await transaction.table('questCategories').toArray()) as QuestCategory[]
+      categories
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .forEach((category, index) => {
+          void transaction.table('questCategories').update(category.id, { position: index })
+        })
+    })
   }
 }
 

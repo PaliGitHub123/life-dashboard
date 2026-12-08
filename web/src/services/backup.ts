@@ -28,7 +28,9 @@ export async function exportData(): Promise<ExportFile> {
     exportedAt: new Date().toISOString(),
     config: defaultConfig,
     quests: quests.map((quest) => ({ ...quest, categoryId: quest.categoryId ?? null })),
-    questCategories,
+    questCategories: [...questCategories].sort(
+      (a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt),
+    ),
     questSteps,
     habits,
     focusSessions,
@@ -73,7 +75,13 @@ function normalizeImportedData(file: ExportFile): ExportFile {
         completedAt: quest.completedAt ?? null,
       }),
     ),
-    questCategories: (file.questCategories ?? []).map(normalizeBaseEntity),
+    questCategories: (file.questCategories ?? []).map((category, index) =>
+      normalizeBaseEntity({
+        ...category,
+        // v1-v4 backups have no display order; creation order applies.
+        position: category.position ?? index,
+      }),
+    ),
     questSteps: file.questSteps.map(normalizeBaseEntity),
     habits: file.habits.map(normalizeBaseEntity),
     focusSessions: file.focusSessions.map((session) =>
@@ -115,8 +123,9 @@ function normalizeImportedData(file: ExportFile): ExportFile {
  */
 export async function importData(file: ExportFile): Promise<ImportResult> {
   // Older versions stay importable: v1 predates the compass, v3 predates the
-  // editable compass questions (the iOS app exported v3).
-  if (file.schemaVersion !== 1 && file.schemaVersion !== 2 && file.schemaVersion !== 3 && file.schemaVersion !== SCHEMA_VERSION) {
+  // editable compass questions (the iOS app exported v3), v4 predates quest
+  // category positions.
+  if (file.schemaVersion !== 1 && file.schemaVersion !== 2 && file.schemaVersion !== 3 && file.schemaVersion !== 4 && file.schemaVersion !== SCHEMA_VERSION) {
     throw new SchemaMismatchError(file.schemaVersion)
   }
   const imported = normalizeImportedData(file)
