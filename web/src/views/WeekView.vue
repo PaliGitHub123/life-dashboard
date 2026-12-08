@@ -478,7 +478,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
-            <span class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+            <span v-if="pos.offset === 0" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
           </div>
           <div class="event__actions">
             <label
@@ -552,7 +552,7 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
-            <span class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
+            <span v-if="pos.offset === 0" class="event__time num">{{ pos.block.start }}–{{ pos.block.end }}</span>
           </div>
           <div class="event__actions">
             <label
