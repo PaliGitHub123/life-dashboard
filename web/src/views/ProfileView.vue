@@ -19,12 +19,10 @@ import FeatureTour from '@/components/FeatureTour.vue'
 import PencilIcon from '@/components/PencilIcon.vue'
 import HabitEditModal from '@/components/HabitEditModal.vue'
 import { PROFILE_TOUR_STEPS } from '@/config/tour'
-import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
 
 const profile = useProfileStore()
 const focus = useFocusStore()
 const habits = useHabitsStore()
-const weeklyGoalsStore = useWeeklyGoalsStore()
 const questsStore = useQuestsStore()
 const scheduleStore = useScheduleStore()
 const compassStore = useCompassStore()
@@ -35,7 +33,6 @@ const tourOpen = ref(false)
 
 onMounted(() => {
   void profile.refresh()
-  void weeklyGoalsStore.load()
   void habits.load()
   void splitPromptsStore.load()
   void loadCompassHint()
@@ -208,7 +205,6 @@ async function onImportFile(event: Event): Promise<void> {
     await questsStore.load()
     await scheduleStore.load()
     await compassStore.load()
-    await weeklyGoalsStore.load()
     await focus.refreshReminders()
     await splitPromptsStore.load()
     refreshSplitDraft()
@@ -254,13 +250,6 @@ async function onImportFile(event: Event): Promise<void> {
       <span>Kompass</span>
       <span class="faint compass-entry__detail">Mein Warum, Zwischenziele, kleiner Neustart</span>
     </RouterLink>
-  </section>
-
-  <section class="section" aria-label="Münzen">
-    <p class="num coins">{{ profile.coins }} Münzen</p>
-    <p class="faint">
-      Wochenziele: {{ weeklyGoalsStore.goals.map((goal) => goal.title).join(' · ') }}
-    </p>
   </section>
 
   <section class="section" aria-label="Kleiner machen anpassen">
@@ -468,12 +457,6 @@ async function onImportFile(event: Event): Promise<void> {
 
 .compass-entry__detail {
   font-size: var(--font-size-sm);
-}
-
-.coins {
-  color: var(--red);
-  font-weight: 600;
-  margin: 0 0 var(--space-2);
 }
 
 .split-hint {

@@ -99,11 +99,6 @@ export const PROFILE_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Kompass"]',
   },
   {
-    title: 'Münzen',
-    text: 'Fokusrunden, Quests und abgehakte Habits bringen Münzen, je 10 XP eine Münze. Dein Münzstand siehst du hier.',
-    selector: 'section[aria-label="Münzen"]',
-  },
-  {
     title: 'Kleiner machen',
     text: 'Die Fragen und Vorschläge im „Kleiner machen“-Dialog passen wir hier an deine Aufgaben an.',
     selector: 'section[aria-label="Kleiner machen anpassen"]',
