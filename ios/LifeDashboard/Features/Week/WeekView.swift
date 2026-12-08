@@ -139,8 +139,9 @@ struct WeekView: View {
 
     // MARK: - Overlapping card layout (web: layoutDay)
 
-    /// How far each overlapping card cascades to the right (web: OVERLAP_OFFSET).
-    fileprivate static let overlapOffset: CGFloat = 14
+    /// How far each overlapping card sits below the previous one
+    /// (web: OVERLAP_ROW).
+    fileprivate static let overlapRow: CGFloat = 16
 
     fileprivate struct Positioned {
         let block: ScheduleBlock
@@ -655,10 +656,10 @@ struct WeekView: View {
                         EventView(position: position) { block in
                             editBlock(block)
                         }
-                        .frame(width: columnWidth - 4 - CGFloat(position.offset) * Self.overlapOffset,
-                               height: heightFor(position.block))
-                        .offset(x: 2 + CGFloat(position.offset) * Self.overlapOffset, y: topFor(position.block.start))
+                        .frame(width: columnWidth - 4, height: heightFor(position.block))
+                        .offset(x: 2, y: topFor(position.block.start) + CGFloat(position.offset) * Self.overlapRow)
                         .zIndex(Double(2 + position.offset))
+                        .opacity(position.offset == 0 ? 1 : 0.75)
                     }
                     if day.isToday, let nowTop = nowTop(for: now) {
                         NowLine()
