@@ -483,7 +483,7 @@ struct WeekView: View {
                     .labelsHidden()
                 }
                 FieldBox {
-                    TextField("Titel (optional)", text: $formTitle)
+                    TextField("Titel", text: $formTitle)
                 }
             }
             FieldBox {
@@ -592,8 +592,9 @@ struct WeekView: View {
     private func saveBlock() {
         guard let start = Self.normalizedTime(formStart),
               let end = Self.normalizedTime(formEnd) else { return }
-        let trimmedTitle = formTitle.trimmingCharacters(in: .whitespaces)
-        let title = trimmedTitle.isEmpty ? nil : trimmedTitle
+        // The title is required for calendar events (web: saveBlock).
+        let title = formTitle.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return }
         let date = Dates.dateKey(formDate)
         if let id = editingBlockId {
             guard let block = model.blocks.first(where: { $0.id == id }), !block.tentative else { return }
@@ -749,9 +750,9 @@ private struct EventView: View {
                     .foregroundStyle(block.done ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
                     .strikethrough(block.done)
                     .lineLimit(1)
-                // Overlapping stacks: only the lower cards keep the time
+                // Overlapping stacks: only the lowest card keeps the time
                 // readable (web: event__time).
-                if position.offset > 0 || position.count == 1 {
+                if position.offset == position.count - 1 {
                     NumText(text: "\(block.start)–\(block.end)", size: 10.5, color: Theme.ColorToken.ink3)
                 }
             }
@@ -773,12 +774,6 @@ private struct EventView: View {
                             .font(Theme.body(12, weight: .semibold))
                     } action: {
                         model.updateBlock(block.id, tentative: false)
-                    }
-                } else {
-                    actionButton {
-                        PencilIcon()
-                    } action: {
-                        onEdit(block)
                     }
                 }
                 actionButton {
@@ -807,6 +802,12 @@ private struct EventView: View {
                 .frame(width: 3)
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
+        // Tapping the card opens the edit form (web: @click on .event);
+        // the action buttons keep precedence over the tap gesture.
+        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
+        .onTapGesture {
+            if !block.tentative { onEdit(block) }
+        }
         .zIndex(2)
     }
 
