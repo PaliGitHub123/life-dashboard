@@ -10,12 +10,14 @@ import LifeCore
 struct TodayView: View {
     @Environment(AppModel.self) private var model
 
-    private static let maxVisibleHabits = 5
+    private static let maxVisibleHabits = 3
 
     // Web: welcome back state
     @State private var dismissedWelcome = false
     @State private var welcomeRestarted = false
     @State private var welcomeNoFunTasks = false
+    // Web: habitsExpanded (rest of the habit list behind a toggle)
+    @State private var habitsExpanded = false
     // Web: editingQuest (Quest bearbeiten über den Stift)
     @State private var editingQuest: Quest?
 
@@ -329,19 +331,20 @@ struct TodayView: View {
 
     // MARK: - Habits
 
-    /// At most 5 habits visible. With overflow, unchecked habits fill the
-    /// slots first; checked ones drop out entirely (web: `visibleHabits`).
+    /// Unchecked habits first (creation order), checked ones slide to the
+    /// bottom. Collapsed only the first 3 are visible; the toggle reveals
+    /// the rest (web: `orderedHabits`/`visibleHabits`).
+    private var orderedHabits: [Habit] {
+        let today = model.habitsToday
+        return today.filter { !model.checkedToday($0.id) } + today.filter { model.checkedToday($0.id) }
+    }
+
     private var visibleHabits: [Habit] {
-        let all = model.habitsToday
-        guard all.count > Self.maxVisibleHabits else { return all }
-        return all
-            .filter { !model.checkedToday($0.id) }
-            .prefix(Self.maxVisibleHabits)
-            .map { $0 }
+        habitsExpanded ? orderedHabits : Array(orderedHabits.prefix(Self.maxVisibleHabits))
     }
 
     private var hiddenHabitCount: Int {
-        max(0, model.habitsToday.count - visibleHabits.count)
+        max(0, orderedHabits.count - Self.maxVisibleHabits)
     }
 
     @ViewBuilder
@@ -355,10 +358,14 @@ struct TodayView: View {
                 }
             }
             if hiddenHabitCount > 0 {
-                Text("+\(hiddenHabitCount) weitere heute — abgehakte rutschen raus")
-                    .font(Theme.body(Theme.FontSize.sm))
-                    .faint()
-                    .padding(.top, Theme.Spacing.s2)
+                Button {
+                    habitsExpanded.toggle()
+                } label: {
+                    Text(habitsExpanded ? "↑" : "↓ (+\(hiddenHabitCount))")
+                }
+                .buttonStyle(LDButtonStyle(variant: .ghost))
+                .accessibilityLabel(habitsExpanded ? "Weniger Habits anzeigen" : "Weitere Habits anzeigen")
+                .padding(.top, Theme.Spacing.s2)
             }
         } else if model.habits.isEmpty {
             MutedNote(text: "Noch keine Habits angelegt.")
@@ -369,10 +376,8 @@ struct TodayView: View {
             }
             .buttonStyle(LDButtonStyle())
             .padding(.top, Theme.Spacing.s3)
-        } else if model.habitsToday.isEmpty {
-            MutedNote(text: "Heute sind keine Habits fällig.")
         } else {
-            MutedNote(text: "Alle heutigen Habits erledigt.")
+            MutedNote(text: "Heute sind keine Habits fällig.")
         }
     }
 
@@ -402,10 +407,11 @@ struct TodayView: View {
                 Button {
                     model.checkHabit(habit)
                 } label: {
-                    Text(checked ? "Erledigt" : "Abhaken")
-                        .font(Theme.body(weight: checked ? .semibold : .regular))
+                    CheckIcon()
                 }
                 .buttonStyle(HabitCheckButtonStyle(isDone: checked))
+                .accessibilityLabel("Habit abhaken: \(habit.name)")
+                .accessibilityValue(checked ? "erledigt" : "offen")
             }
         }
         .padding(.vertical, Theme.Spacing.s2)
@@ -479,19 +485,19 @@ struct TodayView: View {
 
 // MARK: - Habit check button (web `.habit__check`)
 
+/// Web `.habit__check`: 44×44 square, 1pt line border, checkmark icon;
+/// done state gets the yellow fill.
 private struct HabitCheckButtonStyle: ButtonStyle {
     let isDone: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(Theme.ColorToken.ink)
-            .frame(minHeight: Theme.touchTarget)
-            .padding(.horizontal, Theme.Spacing.s4)
+            .frame(width: Theme.touchTarget, height: Theme.touchTarget)
             .background(isDone ? Theme.ColorToken.yellow : .clear)
             .overlay {
                 RoundedRectangle(cornerRadius: Theme.Radius.control)
-                    .strokeBorder(isDone ? Theme.ColorToken.yellow : Theme.ColorToken.ink, lineWidth: 1.5)
+                    .strokeBorder(isDone ? Theme.ColorToken.yellow : Theme.ColorToken.line, lineWidth: 1)
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

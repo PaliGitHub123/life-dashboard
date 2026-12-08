@@ -69,14 +69,16 @@ public struct QuestCategory: SoftDeletable, Equatable {
     public var createdAt: String
     public var updatedAt: String
     public var deletedAt: String?
-    public var name: String
+    /// Stable display order (schema v5); older backups without it decode as 0.
+    public var position: Int
 
-    public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil, name: String) {
+    public init(id: String, createdAt: String, updatedAt: String, deletedAt: String? = nil, name: String, position: Int = 0) {
         self.id = id
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt
         self.name = name
+        self.position = position
     }
 }
 
@@ -567,6 +569,26 @@ public extension Quest {
 
 public extension QuestCategory {
     static var databaseTableName: String { "questCategories" }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, createdAt, updatedAt, deletedAt, name, position
+    }
+}
+
+/// v1-v4 backups have no display order; decoding defaults to 0 and the
+/// importer assigns positions from file order.
+public extension QuestCategory {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(String.self, forKey: .id),
+            createdAt: try container.decode(String.self, forKey: .createdAt),
+            updatedAt: try container.decode(String.self, forKey: .updatedAt),
+            deletedAt: try container.decodeIfPresent(String.self, forKey: .deletedAt),
+            name: try container.decode(String.self, forKey: .name),
+            position: try container.decodeIfPresent(Int.self, forKey: .position) ?? 0
+        )
+    }
 }
 
 public extension QuestStep {

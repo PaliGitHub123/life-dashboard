@@ -52,7 +52,7 @@ public struct ExportFile: Codable, Sendable {
 }
 
 public enum Backup {
-    public static let schemaVersion = 4
+    public static let schemaVersion = 5
 
     public struct ImportResult: Equatable, Sendable {
         public var quests: Int
@@ -89,6 +89,7 @@ public enum Backup {
             rewards: try database.allRewards(),
             events: try database.allEvents(),
             focusReminders: focusReminders,
+            // Display order goes into the file (web: `backup.ts` sorts likewise).
             questCategories: try database.allCategories(),
             compassEntries: try database.allCompassEntries(),
             milestones: try database.allMilestones(),
@@ -113,9 +114,16 @@ public enum Backup {
         into database: LifeDatabase,
         focusReminders: (String) -> Void
     ) throws -> ImportResult {
-        // v3 predates the editable compass questions and stays importable.
-        guard file.schemaVersion == 1 || file.schemaVersion == 2 || file.schemaVersion == 3 || file.schemaVersion == schemaVersion else {
+        // v3 predates the editable compass questions, v5 the category order.
+        guard file.schemaVersion == 1 || file.schemaVersion == 2 || file.schemaVersion == 3
+            || file.schemaVersion == 4 || file.schemaVersion == schemaVersion else {
             throw BackupError.schemaMismatch(found: file.schemaVersion)
+        }
+        // v1-v4 backups have no display order; creation order applies.
+        let importedCategories = (file.questCategories ?? []).enumerated().map { index, category in
+            var updated = category
+            if file.schemaVersion < 5 { updated.position = index }
+            return updated
         }
         try database.dbQueue.write { database in
             try database.execute(sql: "DELETE FROM quests")
@@ -132,7 +140,7 @@ public enum Backup {
             try database.execute(sql: "DELETE FROM milestones")
             try database.execute(sql: "DELETE FROM funTasks")
             for var quest in file.quests { try quest.insert(database) }
-            for var category in file.questCategories ?? [] { try category.insert(database) }
+            for var category in importedCategories { try category.insert(database) }
             for var step in file.questSteps { try step.insert(database) }
             for var habit in file.habits { try habit.insert(database) }
             for var session in file.focusSessions { try session.insert(database) }

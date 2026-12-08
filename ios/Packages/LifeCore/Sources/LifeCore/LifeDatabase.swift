@@ -171,6 +171,18 @@ public final class LifeDatabase: Sendable {
             }
         }
 
+        migrator.registerMigration("v4") { database in
+            // Quest category display order (schema v5); creation order applies.
+            try database.alter(table: "questCategories") { table in
+                table.add(column: "position", .integer).notNull().defaults(to: 0)
+            }
+            let categories = try QuestCategory.order(Column("createdAt"), Column("id")).fetchAll(database)
+            for (index, var category) in categories.enumerated() {
+                category.position = index
+                try category.update(database)
+            }
+        }
+
         try migrator.migrate(dbQueue)
     }
 }
@@ -231,7 +243,10 @@ public extension LifeDatabase {
     }
 
     func allCategories() throws -> [QuestCategory] {
-        try dbQueue.read { try QuestCategory.filter(Column("deletedAt") == nil).fetchAll($0) }
+        try dbQueue.read {
+            try QuestCategory.filter(Column("deletedAt") == nil)
+                .order(Column("position"), Column("createdAt")).fetchAll($0)
+        }
     }
 
     func allSteps() throws -> [QuestStep] {

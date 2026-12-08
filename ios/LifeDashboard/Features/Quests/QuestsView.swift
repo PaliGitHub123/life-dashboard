@@ -21,6 +21,7 @@ struct QuestsView: View {
     @State private var expanded: Set<String> = []
     @State private var editingQuest: Quest?
     @State private var dropTarget: String?
+    @State private var categoryDropTarget: String?
 
     private let sizeLabels: [QuestSize: String] = [.small: "klein", .medium: "mittel", .large: "groß"]
 
@@ -57,6 +58,10 @@ struct QuestsView: View {
             )
             .presentationBackground(.clear)
         }
+        // Web runs the cleanup whenever the quests store loads.
+        .task {
+            model.deleteExpiredCompletedQuests()
+        }
     }
 
     // MARK: - Categories (web: section "Kategorien")
@@ -85,35 +90,66 @@ struct QuestsView: View {
                 if !model.categories.isEmpty {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.Spacing.s2)], spacing: Theme.Spacing.s2) {
                         ForEach(model.categories, id: \.id) { category in
-                            HStack(spacing: Theme.Spacing.s1) {
-                                Text(category.name)
-                                    .font(Theme.body())
-                                    .foregroundStyle(Theme.ColorToken.ink)
-                                    .lineLimit(1)
-                                Spacer(minLength: 0)
-                                Button {
-                                    model.deleteCategory(category)
-                                } label: {
-                                    Text("×")
-                                        .font(Theme.body(Theme.FontSize.lg))
-                                        .frame(width: Theme.touchTarget, height: Theme.touchTarget)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(LDButtonStyle(variant: .ghost))
-                                .accessibilityLabel("Kategorie löschen: \(category.name)")
-                            }
-                            .padding(.leading, Theme.Spacing.s3)
-                            .frame(minHeight: Theme.touchTarget)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: Theme.Radius.control)
-                                    .strokeBorder(Theme.ColorToken.line, lineWidth: 1)
-                            }
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
+                            categoryChip(category)
                         }
                     }
                 }
             }
         }
+    }
+
+    /// Web `dropCategoryOn`: categories drag with a `category:` prefix so a
+    /// quest dropped on a chip is ignored here.
+    private func categoryChip(_ category: QuestCategory) -> some View {
+        HStack(spacing: Theme.Spacing.s1) {
+            Text(category.name)
+                .font(Theme.body())
+                .foregroundStyle(Theme.ColorToken.ink)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button {
+                model.deleteCategory(category)
+            } label: {
+                Text("×")
+                    .font(Theme.body(Theme.FontSize.lg))
+                    .frame(width: Theme.touchTarget, height: Theme.touchTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(LDButtonStyle(variant: .ghost))
+            .accessibilityLabel("Kategorie löschen: \(category.name)")
+        }
+        .padding(.leading, Theme.Spacing.s3)
+        .frame(minHeight: Theme.touchTarget)
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.Radius.control)
+                .strokeBorder(
+                    categoryDropTarget == category.id ? Theme.ColorToken.red : Theme.ColorToken.line,
+                    lineWidth: categoryDropTarget == category.id ? 2 : 1
+                )
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
+        .draggable(Self.categoryPayload(category.id))
+        .dropDestination(for: String.self) { payloads, _ in
+            guard let draggedId = Self.categoryId(fromPayload: payloads.first) else { return false }
+            guard draggedId != category.id,
+                  let toIndex = model.categories.firstIndex(where: { $0.id == category.id }) else { return false }
+            model.moveCategory(draggedId, to: toIndex)
+            return true
+        } isTargeted: { isTargeted in
+            categoryDropTarget = isTargeted ? category.id : nil
+        }
+    }
+
+    private static let categoryPayloadPrefix = "category:"
+
+    private static func categoryPayload(_ id: String) -> String {
+        categoryPayloadPrefix + id
+    }
+
+    private static func categoryId(fromPayload payload: String?) -> String? {
+        guard let payload, payload.hasPrefix(categoryPayloadPrefix) else { return nil }
+        let id = String(payload.dropFirst(categoryPayloadPrefix.count))
+        return id.isEmpty ? nil : id
     }
 
     private func addCategory() {
@@ -318,8 +354,9 @@ struct QuestsView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
         .accessibilityLabel("Kategorie \(name). Quest hier ablegen.")
-        .dropDestination(for: String.self) { questIds, _ in
-            guard let questId = questIds.first else { return false }
+        .dropDestination(for: String.self) { payloads, _ in
+            // Category chips also drag plain ids; ignore them here (web does too).
+            guard let questId = payloads.first, Self.categoryId(fromPayload: questId) == nil else { return false }
             model.moveQuest(questId, to: id)
             return true
         } isTargeted: { isTargeted in

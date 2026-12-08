@@ -62,6 +62,7 @@ final class AppModel {
     func load() {
         seedIfEmpty()
         seedWeeklyGoalsIfEmpty()
+        deleteExpiredCompletedQuests()
         reloadAll()
         refreshHabitNotifications()
         if let open = try? database.openSession() {
@@ -140,6 +141,27 @@ final class AppModel {
         Streaks.dayStreak(events: events, match: Streaks.isCoupleActivity, today: Dates.dateKey(Date()))
     }
 
+    /// Soft-deletes completed quests whose next-day 4 AM deadline has passed
+    /// (web: quests store `deleteExpiredCompleted`). The quest_completed
+    /// events stay in the log, so XP and stats are unaffected.
+    func deleteExpiredCompletedQuests() {
+        let now = Date()
+        let all = (try? database.allQuests()) ?? []
+        let stale = all.filter { quest in
+            guard let completedAt = quest.completedAt else { return false }
+            return isCompletedQuestExpired(completedAt: completedAt, now: now)
+        }
+        guard !stale.isEmpty else { return }
+        for quest in stale {
+            let steps = (try? database.openSteps(questId: quest.id)) ?? []
+            _ = try? database.write { database in
+                try Repo.softDelete(quest, in: database)
+                for step in steps { try Repo.softDelete(step, in: database) }
+            }
+        }
+        reloadAll()
+    }
+
     // MARK: - Quests (web: quests store)
 
     var openQuests: [Quest] {
@@ -191,10 +213,30 @@ final class AppModel {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, trimmed.count <= 80 else { return false }
         if categories.contains(where: { $0.name.lowercased() == trimmed.lowercased() }) { return false }
-        let category = QuestCategory(id: Identities.newId(), createdAt: "", updatedAt: "", name: trimmed)
+        let position = (categories.map(\.position).max() ?? -1) + 1
+        let category = QuestCategory(id: Identities.newId(), createdAt: "", updatedAt: "", name: trimmed, position: position)
         _ = try? database.write { try Repo.create(category, in: $0) }
         reloadAll()
         return true
+    }
+
+    /// Moves a category to the given index in the display order and renumbers
+    /// every affected category (web: quests store `moveCategory`).
+    func moveCategory(_ categoryId: String, to index: Int) {
+        var ordered = categories
+        guard let from = ordered.firstIndex(where: { $0.id == categoryId }) else { return }
+        let target = min(max(0, index), ordered.count - 1)
+        guard target != from else { return }
+        let moved = ordered.remove(at: from)
+        ordered.insert(moved, at: target)
+        _ = try? database.write { database in
+            for (position, var category) in ordered.enumerated() {
+                guard category.position != position else { continue }
+                category.position = position
+                try Repo.update(category, in: database)
+            }
+        }
+        reloadAll()
     }
 
     func deleteCategory(_ category: QuestCategory) {
@@ -798,13 +840,6 @@ final class AppModel {
         _ = try? database.write { try Repo.softDelete(goal, in: $0) }
         reloadAll()
     }
-
-    static let weeklyGoalCounterLabels: [(id: WeeklyGoalCounter, label: String)] = [
-        (.focusRounds, "Fokusrunden"),
-        (.recoveryBlocks, "Erholungsblöcke"),
-        (.coupleBlocks, "Termine zu zweit"),
-        (.questsCompleted, "erledigte Quests"),
-    ]
 
     /// Weekly goal progress: events of the current ISO week counted per counter.
     private func weeklyGoalDone(counter: WeeklyGoalCounter, today: String) -> Int {

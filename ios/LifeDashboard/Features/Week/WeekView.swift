@@ -87,15 +87,13 @@ struct WeekView: View {
         }
     }
 
-    // Edit form (web: editingGoalId, editTitle, editCounter, editTarget)
+    // Edit form (web: editingGoalId, editTitle, editTarget)
     @State private var editingGoalId: String?
     @State private var editTitle = ""
-    @State private var editCounter: WeeklyGoalCounter = .focusRounds
     @State private var editTarget = 6
-    // New goal form (web: showGoalForm, newTitle, newCounter, newTarget)
+    // New goal form (web: showGoalForm, newTitle, newTarget)
     @State private var showGoalForm = false
     @State private var newTitle = ""
-    @State private var newCounter: WeeklyGoalCounter = .focusRounds
     @State private var newTarget = 6
 
     // MARK: - Time grid (web: startHour/endHour/toMin/topFor/heightFor)
@@ -265,6 +263,26 @@ struct WeekView: View {
         mobileDay = 0
     }
 
+    /// At the week edges the day pager wraps into the adjacent week
+    /// (Sunday → Monday of the next week, Monday → Sunday of the previous one).
+    private func nextDay() {
+        if mobileDay >= 6 {
+            weekOffset += 1
+            mobileDay = 0
+        } else {
+            mobileDay += 1
+        }
+    }
+
+    private func prevDay() {
+        if mobileDay <= 0 {
+            weekOffset -= 1
+            mobileDay = 6
+        } else {
+            mobileDay -= 1
+        }
+    }
+
     // MARK: Goals strip
 
     /// Web: `.goal` rows — label, 6px bar (yellow fill, bg-raised surface,
@@ -336,17 +354,12 @@ struct WeekView: View {
             FieldBox {
                 TextField("Ziel-Name", text: $editTitle)
             }
-            HStack(spacing: Theme.Spacing.s2) {
-                FieldBox {
-                    counterPicker(selection: $editCounter)
-                }
-                FieldBox {
-                    TextField("6", value: $editTarget, format: .number)
-                        .font(Theme.display(Theme.FontSize.input))
-                        .multilineTextAlignment(.trailing)
-                }
-                .frame(maxWidth: 90)
+            FieldBox {
+                TextField("6", value: $editTarget, format: .number)
+                    .font(Theme.display(Theme.FontSize.input))
+                    .multilineTextAlignment(.trailing)
             }
+            .frame(maxWidth: 90)
             HStack(spacing: Theme.Spacing.s2) {
                 Button {
                     saveGoalEdit()
@@ -376,17 +389,12 @@ struct WeekView: View {
             FieldBox {
                 TextField("Neues Ziel", text: $newTitle)
             }
-            HStack(spacing: Theme.Spacing.s2) {
-                FieldBox {
-                    counterPicker(selection: $newCounter)
-                }
-                FieldBox {
-                    TextField("6", value: $newTarget, format: .number)
-                        .font(Theme.display(Theme.FontSize.input))
-                        .multilineTextAlignment(.trailing)
-                }
-                .frame(maxWidth: 90)
+            FieldBox {
+                TextField("6", value: $newTarget, format: .number)
+                    .font(Theme.display(Theme.FontSize.input))
+                    .multilineTextAlignment(.trailing)
             }
+            .frame(maxWidth: 90)
             HStack(spacing: Theme.Spacing.s2) {
                 Button {
                     addGoal()
@@ -405,16 +413,6 @@ struct WeekView: View {
         }
     }
 
-    private func counterPicker(selection: Binding<WeeklyGoalCounter>) -> some View {
-        Picker("", selection: selection) {
-            ForEach(AppModel.weeklyGoalCounterLabels, id: \.id) { entry in
-                Text(entry.label).tag(entry.id)
-            }
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-    }
-
     private func goalFraction(done: Int, target: Int) -> Double {
         guard target > 0 else { return 0 }
         return min(1, Double(done) / Double(target))
@@ -426,14 +424,13 @@ struct WeekView: View {
         guard let stored = model.weeklyGoals.first(where: { $0.id == goal.id }) else { return }
         editingGoalId = goal.id
         editTitle = stored.title
-        editCounter = stored.counter
         editTarget = stored.target
     }
 
     private func saveGoalEdit() {
         guard let id = editingGoalId,
               let goal = model.weeklyGoals.first(where: { $0.id == id }) else { return }
-        model.updateWeeklyGoal(goal, title: editTitle, counter: editCounter, target: editTarget)
+        model.updateWeeklyGoal(goal, title: editTitle, counter: goal.counter, target: editTarget)
         editingGoalId = nil
     }
 
@@ -445,7 +442,7 @@ struct WeekView: View {
     }
 
     private func addGoal() {
-        model.addWeeklyGoal(title: newTitle, counter: newCounter, target: newTarget)
+        model.addWeeklyGoal(title: newTitle, counter: .focusRounds, target: newTarget)
         newTitle = ""
         showGoalForm = false
     }
@@ -608,10 +605,9 @@ struct WeekView: View {
         let day = days[min(mobileDay, days.count - 1)]
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Button("‹") { if mobileDay > 0 { mobileDay -= 1 } }
+                Button("‹") { prevDay() }
                     .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
                     .frame(minWidth: Theme.touchTarget)
-                    .disabled(mobileDay == 0)
                 Spacer()
                 HStack(spacing: Theme.Spacing.s2) {
                     Text(day.weekday)
@@ -625,10 +621,9 @@ struct WeekView: View {
                     }
                 }
                 Spacer()
-                Button("›") { if mobileDay < 6 { mobileDay += 1 } }
+                Button("›") { nextDay() }
                     .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
                     .frame(minWidth: Theme.touchTarget)
-                    .disabled(mobileDay == 6)
             }
             .padding(.vertical, Theme.Spacing.s2)
 
