@@ -69,6 +69,7 @@ public struct QuestCategory: SoftDeletable, Equatable {
     public var createdAt: String
     public var updatedAt: String
     public var deletedAt: String?
+    public var name: String
     /// Stable display order (schema v5); older backups without it decode as 0.
     public var position: Int
 

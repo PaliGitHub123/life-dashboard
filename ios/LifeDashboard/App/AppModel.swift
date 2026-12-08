@@ -3,6 +3,13 @@ import Observation
 @preconcurrency import UserNotifications
 import LifeCore
 
+/// A single compass field (answer or custom question) that can be saved on
+/// its own, so a later sync can merge field by field (newer change wins).
+enum CompassField: String {
+    case whyStudy, wantToReach, whatExcited
+    case whyStudyQuestion, wantToReachQuestion, whatExcitedQuestion
+}
+
 /// Central app state, mirroring the web Pinia stores. All derived values
 /// (XP, level, coins, streaks) are computed from the append-only event log.
 @MainActor
@@ -983,11 +990,6 @@ final class AppModel {
     }
 
     // MARK: - Compass (web: compass store)
-
-    enum CompassField: String {
-        case whyStudy, wantToReach, whatExcited
-        case whyStudyQuestion, wantToReachQuestion, whatExcitedQuestion
-    }
 
     /// Saves a single field of the compass entry (answer or custom question)
     /// so a later sync can merge field by field (newer change per field wins).
