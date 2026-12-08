@@ -222,7 +222,7 @@ describe('TodayView guided tour', () => {
     await wrapper.find('button.page-help').trigger('click')
     const tour = wrapper.findComponent({ name: 'FeatureTour' })
     expect(tour.exists()).toBe(true)
-    expect(tour.props('steps')).toHaveLength(6)
+    expect(tour.props('steps')).toHaveLength(5)
 
     // click through all steps
     for (let i = 0; i < 6; i++) {

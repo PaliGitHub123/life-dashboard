@@ -25,11 +25,6 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
     selector: 'section[aria-label="Wochenziel-Prognose"]',
   },
   {
-    title: 'Quests',
-    text: 'Hier stehen bis zu drei offene Quests. Über den Titel „Quests“ kommst du zu allen, eine neue legst du mit dem Plus an. „Kleiner machen“ an der ersten Quest teilt eine zu große Aufgabe in einen winzigen ersten Schritt.',
-    selector: 'section[aria-label="Quests"]',
-  },
-  {
     title: 'Fokus',
     text: 'Der Fokus-Timer läuft 15 oder 25 Minuten mit einer Pause danach. Schon 5 Minuten zählen. Wenn dich etwas ablenkt, schreib es auf den Ablenkungszettel. Punktabzüge gibt es hier nicht.',
     selector: 'section[aria-label="Fokus"]',
@@ -59,7 +54,7 @@ export const QUESTS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Deine Quests',
-    text: 'Alle Quests nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Abschließen gibt dir die XP der Quest. Mit „Kleiner machen“ teilst du eine zu große Quest in einen winzigen ersten Schritt.',
+    text: 'Alle Quests nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Mit „Kleiner machen“ teilst du eine zu große Quest in einen winzigen ersten Schritt.',
     selector: 'section[aria-label="Quests nach Kategorie"]',
   },
   {

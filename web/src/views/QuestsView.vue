@@ -34,12 +34,6 @@ const draggedQuestId = ref<string | null>(null)
 const draggedCategoryId = ref<string | null>(null)
 
 const sizeLabels: Record<QuestSize, string> = { small: 'klein', medium: 'mittel', large: 'groß' }
-const xpForSize: Record<QuestSize, number> = {
-  small: profile.config.xp.questSmall,
-  medium: profile.config.xp.questMedium,
-  large: profile.config.xp.questLarge,
-}
-
 const categoryGroups = computed(() => [
   {
     id: null,
@@ -239,7 +233,7 @@ function dueLabel(quest: Quest): string {
             :aria-checked="size === questSize"
             @click="size = questSize"
           >
-            {{ sizeLabels[questSize] }} <span class="num">+{{ xpForSize[questSize] }}</span>
+            {{ sizeLabels[questSize] }}
           </button>
         </div>
         <input v-model="dueDate" type="date" aria-label="Fällig am" class="date-input" />
@@ -295,7 +289,6 @@ function dueLabel(quest: Quest): string {
                   <span v-if="dueLabel(quest)" class="faint">· {{ dueLabel(quest) }}</span>
                   <span v-if="quest.completedAt !== null" class="quest__done-label">· erledigt</span>
                 </span>
-                <span class="num quest__xp">+{{ xpForSize[quest.size] }}</span>
               </button>
               <button
                 class="icon-button"
@@ -445,8 +438,7 @@ function dueLabel(quest: Quest): string {
   opacity: 0.4;
 }
 
-.quest--done .quest__title,
-.quest--done .quest__xp {
+.quest--done .quest__title {
   color: var(--ink-3);
 }
 
@@ -540,12 +532,6 @@ function dueLabel(quest: Quest): string {
 .quest__title--full {
   white-space: normal;
   overflow-wrap: anywhere;
-}
-
-.quest__xp {
-  color: var(--ink-2);
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .icon-button {

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type { AppEvent, Habit } from '@shared/types'
 import { db } from '@/db/database'
 import { appendEvent, createEntity, newId, notDeleted, softDelete, updateEntity } from '@/db/repo'
+import { getSetting, setSetting } from '@/db/seed'
 import { dateKey, isoWeekId } from '@/rules/dates'
 import { habitStreak } from '@/rules/streaks'
 import { useProfileStore } from './profile'
@@ -11,14 +12,44 @@ export const useHabitsStore = defineStore('habits', () => {
   const profile = useProfileStore()
   const habits = ref<Habit[]>([])
   const loaded = ref(false)
+  /** Manually reordered habit ids; habits not listed keep their createdAt order. */
+  const habitOrder = ref<string[]>([])
 
   const WEEKDAY_LABELS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 
   async function load(): Promise<void> {
-    habits.value = (await db.habits.toArray())
-      .filter(notDeleted)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    const all = (await db.habits.toArray()).filter(notDeleted)
+    habitOrder.value = (await getSetting<string[]>('habitOrder')) ?? []
+    habits.value = sortHabits(all)
     loaded.value = true
+  }
+
+  function sortHabits(all: Habit[]): Habit[] {
+    return [...all].sort((a, b) => {
+      const indexA = habitOrder.value.indexOf(a.id)
+      const indexB = habitOrder.value.indexOf(b.id)
+      if (indexA !== -1 && indexB !== -1) return indexA - indexB
+      if (indexA !== -1) return -1
+      if (indexB !== -1) return 1
+      return a.createdAt.localeCompare(b.createdAt)
+    })
+  }
+
+  /**
+   * Moves a habit to the given index in the display order and stores the
+   * full id list as a settings entry (web: like the split prompts).
+   */
+  async function moveHabit(habitId: string, toIndex: number): Promise<void> {
+    const ids = habits.value.map((habit) => habit.id)
+    const from = ids.indexOf(habitId)
+    if (from === -1) return
+    const target = Math.max(0, Math.min(ids.length - 1, toIndex))
+    if (target === from) return
+    const [moved] = ids.splice(from, 1)
+    ids.splice(target, 0, moved)
+    habitOrder.value = ids
+    await setSetting('habitOrder', ids)
+    habits.value = sortHabits(await db.habits.toArray().then((rows) => rows.filter(notDeleted)))
   }
 
   function checksFor(habitId: string): AppEvent[] {
@@ -96,6 +127,7 @@ export const useHabitsStore = defineStore('habits', () => {
     loaded,
     load,
     habitsToday,
+    moveHabit,
     checksFor,
     checkedToday,
     streakFor,

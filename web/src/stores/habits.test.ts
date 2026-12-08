@@ -55,4 +55,22 @@ describe('habits store (fake-indexeddb)', () => {
     expect(updated.createdAt).toBe(habit.createdAt)
     expect(updated.updatedAt >= habit.updatedAt).toBe(true)
   })
+
+  it('moves a habit to another display position and persists the order', async () => {
+    const habits = useHabitsStore()
+    await habits.load()
+    for (const name of ['Erste', 'Zweite', 'Dritte']) {
+      await habits.addHabit({ name, type: 'weeklyTarget', weekdays: [], targetPerWeek: 3 })
+    }
+    const [first, , third] = habits.habits
+
+    await habits.moveHabit(first.id, 2)
+
+    expect(habits.habits.map((habit) => habit.name)).toEqual(['Zweite', 'Dritte', 'Erste'])
+
+    // The order survives a reload (persisted as a settings entry).
+    const reloaded = useHabitsStore()
+    await reloaded.load()
+    expect(reloaded.habits.map((habit) => habit.id)).toEqual(habits.habits.map((habit) => habit.id))
+  })
 })

@@ -153,6 +153,27 @@ async function deleteHabit(habit: Habit): Promise<void> {
   await habits.deleteHabit(habit)
 }
 
+// --- Habits umsortieren (wie die Quest-Kategorien per Drag & Drop) ---
+const draggedHabitId = ref<string | null>(null)
+
+function startDraggingHabit(habit: Habit, event: DragEvent): void {
+  draggedHabitId.value = habit.id
+  if (event.dataTransfer !== null && event.dataTransfer !== undefined) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', `habit:${habit.id}`)
+  }
+}
+
+async function dropHabitOn(target: Habit, event: DragEvent): Promise<void> {
+  const data = event.dataTransfer?.getData('text/plain') ?? ''
+  const draggedId = data.startsWith('habit:') ? data.slice('habit:'.length) : draggedHabitId.value
+  draggedHabitId.value = null
+  if (draggedId === null || draggedId === '' || draggedId === target.id) return
+  const toIndex = habits.habits.findIndex((habit) => habit.id === target.id)
+  if (toIndex === -1) return
+  await habits.moveHabit(draggedId, toIndex)
+}
+
 async function updateReminder(index: number, event: Event): Promise<void> {
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
@@ -329,7 +350,17 @@ async function onImportFile(event: Event): Promise<void> {
         <h2>Habits</h2>
       </summary>
     <ul class="habit-list">
-      <li v-for="habit in habits.habits" :key="habit.id" class="habit">
+      <li
+        v-for="habit in habits.habits"
+        :key="habit.id"
+        class="habit"
+        :class="{ 'habit--drag-over': draggedHabitId !== null && draggedHabitId !== habit.id }"
+        draggable="true"
+        @dragstart="startDraggingHabit(habit, $event)"
+        @dragend="draggedHabitId = null"
+        @dragover.prevent
+        @drop.prevent="dropHabitOn(habit, $event)"
+      >
         <span class="habit__name">
           {{ habit.name }}
           <span class="faint habit__detail">
@@ -597,6 +628,11 @@ async function onImportFile(event: Event): Promise<void> {
 .habit:last-child,
 .reminder:last-child {
   border-bottom: none;
+}
+
+.habit--drag-over {
+  border-bottom-style: dashed;
+  border-bottom-color: var(--ink-3);
 }
 
 .habit-form,

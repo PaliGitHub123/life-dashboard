@@ -12,10 +12,7 @@ import { goalForecast, type ForecastItem } from '@/rules/goalForecast'
 import { countScheduleCompletions } from '@/rules/scheduleProgress'
 import { welcomeBack, questsDueUntil } from '@/rules/compassWelcome'
 import FocusCard from '@/components/FocusCard.vue'
-import PencilIcon from '@/components/PencilIcon.vue'
 import CheckIcon from '@/components/CheckIcon.vue'
-import QuestEditModal from '@/components/QuestEditModal.vue'
-import QuestSplitModal from '@/components/QuestSplitModal.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { TODAY_TOUR_STEPS } from '@/config/tour'
 
@@ -146,29 +143,8 @@ const categoryLabel: Record<string, string> = {
   couple: 'Zeit zu zweit',
 }
 
-const visibleQuests = computed(() => quests.openQuests.slice(0, 3))
-
-const xpForSize: Record<string, number> = {
-  small: profile.config.xp.questSmall,
-  medium: profile.config.xp.questMedium,
-  large: profile.config.xp.questLarge,
-}
-
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
-const editingQuest = ref<Quest | null>(null)
-const splittingQuest = ref<Quest | null>(null)
-
-async function saveQuest(input: {
-  title: string
-  size: QuestSize
-  dueDate: string | null
-  categoryId: string | null
-}): Promise<void> {
-  if (editingQuest.value === null) return
-  await quests.updateQuest(editingQuest.value, input)
-  editingQuest.value = null
-}
 
 async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
   await schedule.toggleDone(block)
@@ -177,13 +153,6 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
 </script>
 
 <template>
-  <QuestEditModal
-    v-if="editingQuest"
-    :quest="editingQuest"
-    @save="saveQuest"
-    @close="editingQuest = null"
-  />
-  <QuestSplitModal v-if="splittingQuest" :quest="splittingQuest" @close="splittingQuest = null" />
   <FeatureTour v-if="tourOpen" :steps="TODAY_TOUR_STEPS" @close="tourOpen = false" />
   <div class="page-head">
     <h1>{{ todayLong }}</h1>
@@ -253,47 +222,6 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
     <p v-else class="muted">Alle Wochenziele für diese Woche sind geschafft.</p>
   </section>
 
-  <section class="section" aria-label="Quests">
-    <div class="section-head">
-      <h2>
-        <RouterLink class="section-title" :to="{ name: 'quests' }">Quests</RouterLink>
-      </h2>
-      <RouterLink
-        class="button section-head__add"
-        :to="{ name: 'quests' }"
-        aria-label="Quest anlegen"
-        title="Quest anlegen"
-        >+</RouterLink
-      >
-    </div>
-    <ul v-if="visibleQuests.length > 0" class="quest-list">
-      <li v-for="(quest, index) in visibleQuests" :key="quest.id" class="quest-next">
-        <span class="quest-next__title">{{ quest.title }}</span>
-        <span class="num quest-next__xp">+{{ xpForSize[quest.size] }}</span>
-        <button
-          v-if="index === 0"
-          class="button quest-next__split"
-          :aria-label="`Kleiner machen: ${quest.title}`"
-          title="Aufgabe in einen winzigen ersten Schritt teilen"
-          @click="splittingQuest = quest"
-        >
-          Kleiner machen
-        </button>
-        <button
-          class="icon-button"
-          :aria-label="`Quest bearbeiten: ${quest.title}`"
-          title="Quest bearbeiten"
-          @click="editingQuest = quest"
-        >
-          <PencilIcon />
-        </button>
-      </li>
-    </ul>
-    <template v-else>
-      <p class="muted">Keine offenen Quests.</p>
-      <RouterLink class="button" :to="{ name: 'quests' }">Quest anlegen</RouterLink>
-    </template>
-  </section>
 
   <section class="section" aria-label="Habits heute">
     <div class="section-head">
@@ -489,41 +417,6 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
 .quest-list {
   display: flex;
   flex-direction: column;
-}
-
-.quest-next {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px dotted var(--line);
-  min-height: 44px;
-}
-
-.quest-list .quest-next:last-child {
-  border-bottom: none;
-}
-
-.quest-next__title {
-  font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.quest-next__xp {
-  color: var(--red);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.quest-next__split {
-  flex: none;
 }
 
 .icon-button {
