@@ -109,8 +109,8 @@ function heightFor(block: ScheduleBlock): number {
   return (duration / 60) * HOUR_H - 2
 }
 
-/** Overlapping cards cascade to the right instead of sitting side by side. */
-const OVERLAP_OFFSET = 14
+/** Overlapping cards stack on top of each other, one row down per card. */
+const OVERLAP_ROW = 16
 
 interface Positioned {
   block: ScheduleBlock
@@ -472,9 +472,9 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
           v-for="pos in positionedFor(day.date)"
           :key="pos.block.id"
           class="event"
-          :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
+          :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative, 'event--overlap': pos.offset > 0 }"
           :data-cat="pos.block.category"
-          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `${pos.offset * OVERLAP_OFFSET + 2}px`, width: `calc(100% - ${pos.offset * OVERLAP_OFFSET + 4}px)`, zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
+          :style="{ top: `${topFor(pos.block.start) + pos.offset * OVERLAP_ROW}px`, height: `${heightFor(pos.block)}px`, left: '2px', width: 'calc(100% - 4px)', zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
@@ -546,9 +546,9 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
           v-for="pos in positionedFor(days[mobileDay]?.date ?? monday)"
           :key="pos.block.id"
           class="event"
-          :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative }"
+          :class="{ 'event--done': pos.block.done, 'event--tentative': pos.block.tentative, 'event--overlap': pos.offset > 0 }"
           :data-cat="pos.block.category"
-          :style="{ top: `${topFor(pos.block.start)}px`, height: `${heightFor(pos.block)}px`, left: `${pos.offset * OVERLAP_OFFSET + 2}px`, width: `calc(100% - ${pos.offset * OVERLAP_OFFSET + 4}px)`, zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
+          :style="{ top: `${topFor(pos.block.start) + pos.offset * OVERLAP_ROW}px`, height: `${heightFor(pos.block)}px`, left: '2px', width: 'calc(100% - 4px)', zIndex: 2 + pos.offset, ...eventColor(pos.block) }"
         >
           <div class="event__main">
             <span class="event__title">{{ pos.block.title ?? categoryLabel[pos.block.category] }}</span>
@@ -889,6 +889,11 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
   border-style: dotted;
   border-left-style: solid;
   background: transparent;
+}
+
+/* Overlapping cards sit one row down, slightly see-through. */
+.event--overlap {
+  opacity: 0.75;
 }
 
 .event--done .event__title {
