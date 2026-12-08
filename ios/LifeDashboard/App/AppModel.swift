@@ -22,6 +22,8 @@ final class AppModel {
     var blocks: [ScheduleBlock] = []
     // web: profile rewards
     var rewards: [Reward] = []
+    // web: splitPrompts store (kleiner machen prompts, settings entry)
+    var splitPrompts: SplitPrompts = SettingsStore.splitPrompts
     // web: weeklyGoals store (schema v3, editable entities)
     var weeklyGoals: [WeeklyGoal] = []
     // web: compass store
@@ -505,6 +507,19 @@ final class AppModel {
     func deleteReward(_ reward: Reward) {
         _ = try? database.write { try Repo.softDelete(reward, in: $0) }
         reloadAll()
+    }
+
+    // MARK: - Kleiner machen prompts (web: splitPrompts store)
+
+    func saveSplitPrompts(_ prompts: SplitPrompts) {
+        let normalized = prompts.normalized(over: SettingsStore.defaultSplitPrompts)
+        SettingsStore.splitPrompts = normalized
+        splitPrompts = normalized
+    }
+
+    func resetSplitPrompts() {
+        SettingsStore.resetSplitPrompts()
+        splitPrompts = SettingsStore.splitPrompts
     }
 
     // MARK: - Focus (web: focus store)
@@ -1120,6 +1135,43 @@ enum SettingsStore {
     static var habitReminderBodies: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "habitReminderBodies") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "habitReminderBodies") }
+    }
+
+    /// The bundled prompts from `shared/content/split-prompts.json`.
+    static var defaultSplitPrompts: SplitPrompts {
+        guard let url = Bundle.main.url(forResource: "split-prompts", withExtension: "json"),
+              let prompts = try? SplitPrompts.load(from: url) else {
+            return SplitPrompts(
+                question1: .init(
+                    text: "Was wäre der allererste Handgriff?",
+                    suggestions: ["Datei oder Buch öffnen", "Titel schreiben", "Material bereitlegen", "Aufgabe einmal durchlesen"]
+                ),
+                question2: .init(text: "Dauert das weniger als 2 Minuten?", yes: "Ja, passt",
+                                 smaller: "Noch kleiner", smallerPrompt: "Was kommt davor?", maxSmaller: 2),
+                question3: .init(text: "Was käme danach?", skip: "Überspringen", maxFollowUps: 2),
+                result: .init(title: "Dein erster Schritt", start: "5 Minuten starten", done: "Fertig")
+            )
+        }
+        return prompts
+    }
+
+    /// Edited "Kleiner machen" prompts; nil falls back to the bundled defaults.
+    static var splitPrompts: SplitPrompts {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: "splitPrompts"),
+                  let stored = try? JSONDecoder().decode(SplitPrompts.self, from: data) else {
+                return defaultSplitPrompts
+            }
+            return stored.normalized(over: defaultSplitPrompts)
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            UserDefaults.standard.set(data, forKey: "splitPrompts")
+        }
+    }
+
+    static func resetSplitPrompts() {
+        UserDefaults.standard.removeObject(forKey: "splitPrompts")
     }
 }
 

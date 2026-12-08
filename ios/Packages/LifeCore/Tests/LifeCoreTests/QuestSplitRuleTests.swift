@@ -59,4 +59,77 @@ final class QuestSplitRuleTests: XCTestCase {
         XCTAssertEqual(prompts.question2.maxSmaller, 2)
         XCTAssertEqual(prompts.question3.maxFollowUps, 2)
     }
+
+    func testNormalizedMergesEditedTextsOverDefaults() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // LifeCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // LifeCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // ios
+            .deletingLastPathComponent() // repo root
+            .appendingPathComponent("shared/content/split-prompts.json")
+        let defaults = try SplitPrompts.load(from: url)
+        let edited = SplitPrompts(
+            question1: .init(text: "Eigene Frage", suggestions: ["Eigener Vorschlag"]),
+            question2: .init(text: "Eigene Dauerfrage", yes: "", smaller: "Weiter verkleinern",
+                             smallerPrompt: "  ", maxSmaller: 9),
+            question3: .init(text: "Eigene Danachfrage", skip: "Nein", maxFollowUps: 9),
+            result: .init(title: "Anders", start: "Los", done: "Ende")
+        )
+        let merged = edited.normalized(over: defaults)
+        XCTAssertEqual(merged.question1.text, "Eigene Frage")
+        XCTAssertEqual(merged.question1.suggestions, ["Eigener Vorschlag"])
+        XCTAssertEqual(merged.question2.text, "Eigene Dauerfrage")
+        XCTAssertEqual(merged.question2.yes, defaults.question2.yes)
+        XCTAssertEqual(merged.question2.smaller, "Weiter verkleinern")
+        XCTAssertEqual(merged.question2.smallerPrompt, defaults.question2.smallerPrompt)
+        XCTAssertEqual(merged.question2.maxSmaller, 2)
+        XCTAssertEqual(merged.question3.text, "Eigene Danachfrage")
+        XCTAssertEqual(merged.question3.skip, "Nein")
+        XCTAssertEqual(merged.question3.maxFollowUps, 2)
+        XCTAssertEqual(merged.result, defaults.result)
+    }
+
+    func testNormalizedFallsBackForBlankTextsAndSuggestions() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // LifeCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // LifeCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // ios
+            .deletingLastPathComponent() // repo root
+            .appendingPathComponent("shared/content/split-prompts.json")
+        let defaults = try SplitPrompts.load(from: url)
+        let edited = SplitPrompts(
+            question1: .init(text: "   ", suggestions: ["", "  ", " Datei öffnen ", "Datei öffnen"]),
+            question2: .init(text: "", yes: "Ja", smaller: "Kleiner", smallerPrompt: "Davor?", maxSmaller: 2),
+            question3: .init(text: "", skip: "Skip", maxFollowUps: 2),
+            result: .init(title: "Anders", start: "Los", done: "Ende")
+        )
+        let merged = edited.normalized(over: defaults)
+        XCTAssertEqual(merged.question1.text, defaults.question1.text)
+        XCTAssertEqual(merged.question1.suggestions, ["Datei öffnen"])
+        XCTAssertEqual(merged.question2.text, defaults.question2.text)
+        XCTAssertEqual(merged.question3.text, defaults.question3.text)
+    }
+
+    func testNormalizedFallsBackToDefaultSuggestionsWhenAllBlank() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // LifeCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // LifeCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // ios
+            .deletingLastPathComponent() // repo root
+            .appendingPathComponent("shared/content/split-prompts.json")
+        let defaults = try SplitPrompts.load(from: url)
+        let edited = SplitPrompts(
+            question1: .init(text: "Frage", suggestions: ["", "  "]),
+            question2: defaults.question2,
+            question3: defaults.question3,
+            result: defaults.result
+        )
+        XCTAssertEqual(edited.normalized(over: defaults).question1.suggestions, defaults.question1.suggestions)
+    }
 }

@@ -2,14 +2,15 @@ import SwiftUI
 import UniformTypeIdentifiers
 import LifeCore
 
-/// Web reference: `web/src/views/ProfileView.vue`. Level, rewards, habit
-/// management, focus routine reminders and JSON backup/import.
+/// Web reference: `web/src/views/ProfileView.vue`. Level, "Kleiner machen"
+/// prompt editor, habit management, focus routine reminders and JSON backup/import.
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
 
-    // Rewards form
-    @State private var rewardName = ""
-    @State private var rewardCost = 10
+    // Kleiner machen prompt editor
+    @State private var splitDraft = SettingsStore.splitPrompts
+    @State private var splitNewSuggestion = ""
+    @State private var splitSaved = false
     // Habit form
     @State private var habitName = ""
     @State private var habitType: HabitType = .weekdays
@@ -33,8 +34,8 @@ struct ProfileView: View {
                        text: "Der Kompass sammelt dein Warum, Zwischenziele und Spaßaufgaben."),
         GuidedTourStep(id: "level", title: "Level und Münzen", section: "Level",
                        text: "Fokusrunden, Quests und abgehakte Habits bringen XP. Je 10 XP erhältst du eine Münze."),
-        GuidedTourStep(id: "rewards", title: "Eigene Belohnungen", section: "Belohnungen",
-                       text: "Lege Belohnungen fest und löse sie mit deinen Münzen ein."),
+        GuidedTourStep(id: "kleiner-machen", title: "Kleiner machen", section: "Kleiner machen",
+                       text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog passen wir hier an deine Aufgaben an."),
         GuidedTourStep(id: "habits", title: "Routinen", section: "Habits",
                        text: "Lege Habits mit festen Wochentagen oder einem Wochenziel wie 4 von 7 an."),
         GuidedTourStep(id: "habit-reminder", title: "Morgendliche Erinnerung", section: "Habits",
@@ -52,7 +53,7 @@ struct ProfileView: View {
             }
             compassSection
             levelSection
-            rewardsSection
+            splitPromptsSection
             habitsSection
             habitNotificationSection
             remindersSection
@@ -60,6 +61,7 @@ struct ProfileView: View {
         }
 
         .onAppear {
+            splitDraft = model.splitPrompts
             compassHintVisible = !UserDefaults.standard.bool(forKey: "compassHintSeen")
             habitReminderEnabled = SettingsStore.habitReminderEnabled
             var components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
@@ -169,68 +171,83 @@ struct ProfileView: View {
         return "Wochenziele: \(titles.joined(separator: " · "))"
     }
 
-    // MARK: - Rewards
+    // MARK: - Kleiner machen (web: section "Kleiner machen anpassen")
 
-    private var rewardsSection: some View {
-        LDSection(title: "Belohnungen") {
+    private var splitPromptsSection: some View {
+        LDSection(title: "Kleiner machen") {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
-                if model.rewards.isEmpty {
-                    MutedNote(text: "Noch keine Belohnungen.")
-                } else {
-                    ForEach(Array(model.rewards.enumerated()), id: \.element.id) { index, reward in
-                        rewardRow(reward)
-                        if index < model.rewards.count - 1 {
-                            DottedRule()
+                MutedNote(text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.")
+                splitField(label: "Frage 1", binding: $splitDraft.question1.text)
+                Text("Vorschläge zur ersten Frage")
+                    .font(Theme.body(Theme.FontSize.sm))
+                    .foregroundStyle(Theme.ColorToken.ink2)
+                ForEach(splitDraft.question1.suggestions.indices, id: \.self) { index in
+                    HStack(spacing: Theme.Spacing.s2) {
+                        FieldBox {
+                            TextField("Vorschlag \(index + 1)", text: $splitDraft.question1.suggestions[index])
                         }
+                        Button("×") { splitDraft.question1.suggestions.remove(at: index) }
+                            .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
+                            .frame(minWidth: Theme.touchTarget)
                     }
                 }
                 HStack(spacing: Theme.Spacing.s2) {
                     FieldBox {
-                        TextField("z. B. Kinoabend, Lieblingsessen", text: $rewardName)
+                        TextField("Neuer Vorschlag", text: $splitNewSuggestion)
+                            .onSubmit(addSplitSuggestion)
                     }
-                    FieldBox {
-                        TextField("10", value: $rewardCost, format: .number)
-                        .font(Theme.display(Theme.FontSize.input))
-                        .multilineTextAlignment(.trailing)
-                    }
-                    .frame(maxWidth: 90)
-                    Button("Hinzufügen") { addReward() }
+                    Button("Hinzufügen") { addSplitSuggestion() }
                         .buttonStyle(LDButtonStyle())
+                }
+                splitField(label: "Frage 2 (Dauer)", binding: $splitDraft.question2.text)
+                splitField(label: "Antwort „Ja“", binding: $splitDraft.question2.yes)
+                splitField(label: "Button „Noch kleiner“", binding: $splitDraft.question2.smaller)
+                splitField(label: "Nachfrage „Noch kleiner“", binding: $splitDraft.question2.smallerPrompt)
+                splitField(label: "Frage 3 (danach)", binding: $splitDraft.question3.text)
+                splitField(label: "Button „Überspringen“", binding: $splitDraft.question3.skip)
+                HStack(spacing: Theme.Spacing.s2) {
+                    Button("Speichern") { saveSplitPrompts() }
+                        .buttonStyle(LDButtonStyle())
+                    Button("Zurücksetzen") {
+                        model.resetSplitPrompts()
+                        splitDraft = model.splitPrompts
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .ghost))
+                    if splitSaved {
+                        Text("Gespeichert.")
+                            .font(Theme.body(Theme.FontSize.sm))
+                            .faint()
+                    }
                 }
             }
         }
     }
 
-    private func rewardRow(_ reward: Reward) -> some View {
-        HStack(spacing: Theme.Spacing.s2) {
-            Text(reward.name)
-                .font(Theme.body())
-                .foregroundStyle(reward.redeemedAt == nil ? Theme.ColorToken.ink : Theme.ColorToken.ink3)
-                .lineLimit(1)
-            if reward.redeemedAt != nil {
-                Text("· eingelöst")
-                    .font(Theme.body())
-                    .faint()
+    private func splitField(label: String, binding: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s1) {
+            Text(label)
+                .font(Theme.body(Theme.FontSize.sm))
+                .foregroundStyle(Theme.ColorToken.ink2)
+            FieldBox {
+                TextField(label, text: binding)
             }
-            Spacer()
-            NumText(text: "\(reward.cost)", color: Theme.ColorToken.ink2)
-            if reward.redeemedAt == nil {
-                Button("Einlösen") { model.redeemReward(reward) }
-                    .buttonStyle(LDButtonStyle(minHeight: 40, isDisabled: model.coins < reward.cost))
-                    .disabled(model.coins < reward.cost)
-            }
-            Button("×") { model.deleteReward(reward) }
-                .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
-                .frame(minWidth: Theme.touchTarget)
         }
-        .frame(minHeight: Theme.touchTarget)
-        .padding(.vertical, Theme.Spacing.s2)
     }
 
-    private func addReward() {
-        model.addReward(name: rewardName, cost: rewardCost)
-        rewardName = ""
-        rewardCost = 10
+    private func addSplitSuggestion() {
+        let trimmed = splitNewSuggestion.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        splitDraft.question1.suggestions.append(trimmed)
+        splitNewSuggestion = ""
+    }
+
+    private func saveSplitPrompts() {
+        model.saveSplitPrompts(splitDraft)
+        splitDraft = model.splitPrompts
+        splitSaved = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            splitSaved = false
+        }
     }
 
     // MARK: - Habits

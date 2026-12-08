@@ -24,26 +24,19 @@ struct QuestSplitModal: View {
     @State private var followUps: [String] = []
     @State private var followUpText = ""
 
-    private let prompts: SplitPrompts?
-
-    init(quest: Quest, onClose: @escaping () -> Void) {
-        self.quest = quest
-        self.onClose = onClose
-        self.prompts = Bundle.main.url(forResource: "split-prompts", withExtension: "json")
-            .flatMap { try? SplitPrompts.load(from: $0) }
-    }
+    private var prompts: SplitPrompts { model.splitPrompts }
 
     private var questionText: String {
-        if phase == .input && refinements > 0 { return prompts?.question2.smallerPrompt ?? "Was kommt davor?" }
-        return prompts?.question1.text ?? "Was wäre der allererste Handgriff?"
+        if phase == .input && refinements > 0 { return prompts.question2.smallerPrompt }
+        return prompts.question1.text
     }
 
     private var canAddFollowUp: Bool {
-        followUps.count < (prompts?.question3.maxFollowUps ?? 2)
+        followUps.count < prompts.question3.maxFollowUps
     }
 
     private var finalSteps: [String] {
-        splitSteps(firstStep: stepText, followUps: followUps)
+        splitSteps(firstStep: stepText, followUps: followUps, maxFollowUps: prompts.question3.maxFollowUps)
     }
 
     var body: some View {
@@ -117,7 +110,7 @@ struct QuestSplitModal: View {
                 .onSubmit(submitFirstStep)
 
             FlowLayout(gap: Theme.Spacing.s2) {
-                ForEach(prompts?.question1.suggestions ?? [], id: \.self) { suggestion in
+                ForEach(prompts.question1.suggestions, id: \.self) { suggestion in
                     Button {
                         stepText = suggestion
                     } label: {
@@ -147,7 +140,7 @@ struct QuestSplitModal: View {
 
     private var durationPhase: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
-            Text(prompts?.question2.text ?? "Dauert das weniger als 2 Minuten?")
+            Text(prompts.question2.text)
                 .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
                 .foregroundStyle(Theme.ColorToken.ink)
 
@@ -159,17 +152,17 @@ struct QuestSplitModal: View {
                 Button {
                     phase = .after
                 } label: {
-                    Text(prompts?.question2.yes ?? "Ja, passt")
+                    Text(prompts.question2.yes)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(LDButtonStyle(variant: .primary))
 
-                if canRefineFurther(refinementCount: refinements, maxSmaller: prompts?.question2.maxSmaller ?? 2) {
+                if canRefineFurther(refinementCount: refinements, maxSmaller: prompts.question2.maxSmaller) {
                     Button {
                         refinements += 1
                         phase = .input
                     } label: {
-                        Text(prompts?.question2.smaller ?? "Noch kleiner")
+                        Text(prompts.question2.smaller)
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(LDButtonStyle(variant: .ghost))
@@ -182,7 +175,7 @@ struct QuestSplitModal: View {
 
     private var afterPhase: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
-            Text(prompts?.question3.text ?? "Was käme danach?")
+            Text(prompts.question3.text)
                 .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
                 .foregroundStyle(Theme.ColorToken.ink)
 
@@ -211,7 +204,7 @@ struct QuestSplitModal: View {
                         phase = .result
                     }
                 } label: {
-                    Text(canAddFollowUp ? "Weiter" : prompts?.result.done ?? "Fertig")
+                    Text(canAddFollowUp ? "Weiter" : prompts.result.done)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(
@@ -226,7 +219,7 @@ struct QuestSplitModal: View {
                     model.splitQuest(quest, firstStep: stepText, followUps: followUps)
                     phase = .result
                 } label: {
-                    Text(prompts?.question3.skip ?? "Überspringen")
+                    Text(prompts.question3.skip)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(LDButtonStyle(variant: .ghost))
@@ -245,7 +238,7 @@ struct QuestSplitModal: View {
 
     private var resultPhase: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
-            Text(prompts?.result.title ?? "Dein erster Schritt")
+            Text(prompts.result.title)
                 .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
                 .foregroundStyle(Theme.ColorToken.ink)
 
@@ -262,7 +255,7 @@ struct QuestSplitModal: View {
                     model.start()
                     onClose()
                 } label: {
-                    Text(prompts?.result.start ?? "5 Minuten starten")
+                    Text(prompts.result.start)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(LDButtonStyle(variant: .action))
@@ -270,7 +263,7 @@ struct QuestSplitModal: View {
                 Button {
                     onClose()
                 } label: {
-                    Text(prompts?.result.done ?? "Fertig")
+                    Text(prompts.result.done)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(LDButtonStyle(variant: .ghost))
