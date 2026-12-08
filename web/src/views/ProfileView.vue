@@ -253,10 +253,13 @@ async function onImportFile(event: Event): Promise<void> {
   </section>
 
   <section class="section" aria-label="Kleiner machen anpassen">
-    <h2>Kleiner machen</h2>
-    <p class="muted split-hint">
-      Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.
-    </p>
+    <details class="profile-fold">
+      <summary>
+        <h2>Kleiner machen</h2>
+      </summary>
+      <p class="muted split-hint">
+        Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.
+      </p>
     <label class="split-field">
       <span class="split-field__label">Frage 1</span>
       <input v-model="splitDraft.question1.text" type="text" aria-label="Text der ersten Frage" />
@@ -312,10 +315,14 @@ async function onImportFile(event: Event): Promise<void> {
       <button type="button" class="button button--ghost" @click="resetSplitPrompts">Zurücksetzen</button>
       <span v-if="splitSaved" class="faint" role="status">Gespeichert.</span>
     </div>
+    </details>
   </section>
 
   <section id="habits" class="section" aria-label="Habits verwalten">
-    <h2>Habits</h2>
+    <details class="profile-fold">
+      <summary>
+        <h2>Habits</h2>
+      </summary>
     <ul class="habit-list">
       <li v-for="habit in habits.habits" :key="habit.id" class="habit">
         <span class="habit__name">
@@ -380,10 +387,14 @@ async function onImportFile(event: Event): Promise<void> {
       </div>
       <button type="submit" class="button button--primary">Habit anlegen</button>
     </form>
+    </details>
   </section>
 
   <section class="section" aria-label="Fokus-Erinnerungen bearbeiten">
-    <h2>Fokus-Routine</h2>
+    <details class="profile-fold">
+      <summary>
+        <h2>Fokus-Routine</h2>
+      </summary>
     <p class="faint reminder-hint">Diese Checkboxen erscheinen vor jeder Fokusrunde.</p>
     <ul class="reminder-list">
       <li v-for="(reminder, index) in focus.reminders" :key="index" class="reminder">
@@ -414,10 +425,14 @@ async function onImportFile(event: Event): Promise<void> {
       <button type="submit" class="button" :disabled="newReminder.trim() === ''">Hinzufügen</button>
     </form>
     <p class="faint reminder-hint">{{ focus.reminders.length }}/{{ MAX_FOCUS_REMINDERS }} Erinnerungen</p>
+    </details>
   </section>
 
   <section class="section" aria-label="Backup">
-    <h2>Backup</h2>
+    <details class="profile-fold">
+      <summary>
+        <h2>Backup</h2>
+      </summary>
     <p class="faint backup-hint">
       Export sichert alle Daten inklusive Ereignis-Log (Schema-Version 3). Import ersetzt die
       aktuellen Daten.
@@ -428,6 +443,7 @@ async function onImportFile(event: Event): Promise<void> {
       <input ref="importInput" type="file" accept="application/json" class="visually-hidden" @change="onImportFile" />
     </div>
     <p v-if="backupMessage !== ''" class="backup-message muted">{{ backupMessage }}</p>
+    </details>
   </section>
 </template>
 
@@ -457,6 +473,39 @@ async function onImportFile(event: Event): Promise<void> {
 
 .compass-entry__detail {
   font-size: var(--font-size-sm);
+}
+
+.profile-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.profile-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-fold > summary h2 {
+  margin-bottom: 0;
+}
+
+.profile-fold > summary::after {
+  content: '+';
+  color: var(--ink-2);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.profile-fold[open] > summary::after {
+  content: '−';
+}
+
+.profile-fold[open] > summary {
+  margin-bottom: var(--space-3);
 }
 
 .split-hint {
