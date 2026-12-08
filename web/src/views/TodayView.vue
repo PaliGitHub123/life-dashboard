@@ -92,7 +92,6 @@ const forecast = computed(() => {
       done: weeklyGoalDone(goal, {
         events: profile.events,
         blocks: schedule.blocks,
-        checks: goalsStore.checks,
         first,
         last,
       }),

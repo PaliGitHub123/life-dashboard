@@ -1,44 +1,39 @@
 import type { AppEvent, ScheduleBlock, WeeklyGoal } from '@shared/types'
-import { dateKey, weekStart } from './dates'
+import { dateKey } from './dates'
 import { activeScheduleCompletions } from './scheduleProgress'
 
 /**
  * How a weekly goal progresses. Pure and portable (no Vue/Dexie).
  *
- * - Checkable goals are ticked off by hand; the tick state lives in a
- *   settings entry keyed `${goalId}|${weekStart}`.
+ * - Checkable goals (and "linkedBlocks" goals) count completed schedule
+ *   blocks linked to the goal, whatever their category — the check happens
+ *   on the event itself, like recovery events.
  * - focusRounds counts focus sessions, questsCompleted counts completed
- *   to-dos — both unchanged from the event log.
- * - All other goals count completed schedule blocks: blocks linked to the
- *   goal (any category) plus, for recovery/couple goals, unlinked blocks
- *   of the matching category. Blocks linked to a different goal never count.
+ *   to-dos — both from the event log.
+ * - recovery/couple goals additionally count unlinked completed blocks of
+ *   their category. Blocks linked to a different goal never count.
  */
-
-export type WeeklyGoalChecks = Record<string, number>
-
-export function checksKey(goalId: string, weekStart: string): string {
-  return `${goalId}|${weekStart}`
-}
-
-/** The category an unlinked block must have to count for the counter. */
-const COUNTER_CATEGORY: Partial<Record<WeeklyGoal['counter'], ScheduleBlock['category']>> = {
-  recoveryBlocks: 'recovery',
-  coupleBlocks: 'couple',
-}
 
 export function weeklyGoalDone(
   goal: Pick<WeeklyGoal, 'id' | 'counter' | 'checkable'>,
   input: {
     events: AppEvent[]
     blocks: ScheduleBlock[]
-    checks: WeeklyGoalChecks
     first: string
     last: string
   },
 ): number {
-  const { events, blocks, checks, first, last } = input
-  if (goal.checkable === true) {
-    return checks[checksKey(goal.id, weekStart(first))] ?? 0
+  const { events, blocks, first, last } = input
+  if (goal.checkable === true || goal.counter === 'linkedBlocks') {
+    const goalIdByBlock = new Map(blocks.map((block) => [block.id, block.goalId ?? null]))
+    return activeScheduleCompletions(events).filter((completion) => {
+      const day = dateKey(completion.at)
+      return (
+        day >= first &&
+        day <= last &&
+        (goalIdByBlock.get(completion.blockId) ?? null) === goal.id
+      )
+    }).length
   }
   if (goal.counter === 'focusRounds') {
     return events.filter((event) => {
@@ -53,7 +48,8 @@ export function weeklyGoalDone(
   }
 
   const goalIdByBlock = new Map(blocks.map((block) => [block.id, block.goalId ?? null]))
-  const counterCategory = COUNTER_CATEGORY[goal.counter]
+  const counterCategory =
+    goal.counter === 'recoveryBlocks' ? 'recovery' : goal.counter === 'coupleBlocks' ? 'couple' : null
 
   let done = 0
   if (goal.counter === 'questsCompleted') {
@@ -66,7 +62,7 @@ export function weeklyGoalDone(
     if (day < first || day > last) continue
     const linkedTo = goalIdByBlock.get(completion.blockId) ?? null
     if (linkedTo === goal.id) done += 1
-    else if (linkedTo === null && counterCategory !== undefined && completion.category === counterCategory) done += 1
+    else if (linkedTo === null && counterCategory !== null && completion.category === counterCategory) done += 1
   }
   return done
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppEvent, ScheduleBlock, WeeklyGoal } from '@shared/types'
-import { checksKey, weeklyGoalDone } from './weeklyGoalProgress'
+import { weeklyGoalDone } from './weeklyGoalProgress'
 
 const WEEK = { first: '2026-01-05', last: '2026-01-11' } // Mon..Sun
 
@@ -42,19 +42,17 @@ function goal(props: Partial<WeeklyGoal>): WeeklyGoal {
   }
 }
 
-const NO_CHECKS = {}
-
 describe('weeklyGoalDone', () => {
   it('counts completed blocks linked to the goal, whatever their category', () => {
     const blocks = [block('b1', { goalId: 'g1' }), block('b2', { goalId: 'g1', category: 'recovery' }), block('b3')]
     const events = [completion('b1', 'study'), completion('b2', 'recovery'), completion('b3', 'study')]
-    expect(weeklyGoalDone(goal({}), { events, blocks, checks: NO_CHECKS, ...WEEK })).toBe(2)
+    expect(weeklyGoalDone(goal({}), { events, blocks, ...WEEK })).toBe(2)
   })
 
   it('does not count blocks linked to another goal', () => {
     const blocks = [block('b1', { goalId: 'g2' })]
     const events = [completion('b1', 'study')]
-    expect(weeklyGoalDone(goal({}), { events, blocks, checks: NO_CHECKS, ...WEEK })).toBe(0)
+    expect(weeklyGoalDone(goal({}), { events, blocks, ...WEEK })).toBe(0)
   })
 
   it('counts unlinked blocks of the counter category for recovery/couple goals', () => {
@@ -66,7 +64,7 @@ describe('weeklyGoalDone', () => {
       completion('b4', 'recovery', '2026-01-13'), // next week, out of range
     ]
     expect(
-      weeklyGoalDone(goal({ counter: 'recoveryBlocks' }), { events, blocks, checks: NO_CHECKS, ...WEEK }),
+      weeklyGoalDone(goal({ counter: 'recoveryBlocks' }), { events, blocks, ...WEEK }),
     ).toBe(3)
   })
 
@@ -76,7 +74,7 @@ describe('weeklyGoalDone', () => {
       completion('b1', 'study'),
       { id: 'e2', at: '2026-01-06T13:00:00Z', type: 'schedule_block_uncompleted', blockId: 'b1', category: 'study' },
     ]
-    expect(weeklyGoalDone(goal({}), { events, blocks, checks: NO_CHECKS, ...WEEK })).toBe(0)
+    expect(weeklyGoalDone(goal({}), { events, blocks, ...WEEK })).toBe(0)
   })
 
   it('counts completed to-dos for questsCompleted goals, plus linked blocks', () => {
@@ -86,7 +84,7 @@ describe('weeklyGoalDone', () => {
     ]
     const blocks = [block('b1', { goalId: 'g1' })]
     expect(
-      weeklyGoalDone(goal({ counter: 'questsCompleted' }), { events, blocks, checks: NO_CHECKS, ...WEEK }),
+      weeklyGoalDone(goal({ counter: 'questsCompleted' }), { events, blocks, ...WEEK }),
     ).toBe(2)
   })
 
@@ -97,24 +95,13 @@ describe('weeklyGoalDone', () => {
     ]
     const blocks = [block('b1', { goalId: 'g1' })]
     expect(
-      weeklyGoalDone(goal({ counter: 'focusRounds' }), { events, blocks, checks: NO_CHECKS, ...WEEK }),
+      weeklyGoalDone(goal({ counter: 'focusRounds' }), { events, blocks, ...WEEK }),
     ).toBe(1)
   })
 
-  it('checkable goals count manual ticks per week, not events', () => {
-    const events = [completion('b1', 'study')]
-    const blocks = [block('b1', { goalId: 'g1' })]
-    const checks = { [checksKey('g1', '2026-01-05')]: 2 }
-    expect(
-      weeklyGoalDone(goal({ checkable: true }), { events, blocks, checks, ...WEEK }),
-    ).toBe(2)
-    expect(
-      weeklyGoalDone(goal({ checkable: true }), {
-        events,
-        blocks,
-        checks: { [checksKey('g1', '2026-01-12')]: 2 },
-        ...WEEK,
-      }),
-    ).toBe(0)
+  it('checkable goals count ticked-off linked events, not manual state', () => {
+    const events = [completion('b1', 'study'), completion('b2', 'study')]
+    const blocks = [block('b1', { goalId: 'g1' }), block('b2', { goalId: 'g2' })]
+    expect(weeklyGoalDone(goal({ checkable: true }), { events, blocks, ...WEEK })).toBe(1)
   })
 })

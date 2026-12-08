@@ -200,17 +200,16 @@ textarea {
 }
 
 /* Square controls with rounded corners (no native radio/checkbox look) */
-input[type='checkbox'],
-input[type='radio'] {
+input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   min-height: 0;
   padding: 0;
   flex-shrink: 0;
   border: 1.5px solid var(--ink);
-  border-radius: 7px;
+  border-radius: 4px;
   background: var(--bg-raised);
   cursor: pointer;
   transition:
@@ -218,8 +217,7 @@ input[type='radio'] {
     background 0.15s ease;
 }
 
-input[type='checkbox']:hover,
-input[type='radio']:hover {
+input[type='checkbox']:hover {
   border-color: var(--red-ink);
 }
 
@@ -227,7 +225,7 @@ input[type='checkbox']:checked {
   border-color: var(--red);
   background: var(--red)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 14px no-repeat;
+    center / 12px no-repeat;
 }
 
 input[type='radio']:checked {

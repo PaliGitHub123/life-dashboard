@@ -191,32 +191,27 @@ const goals = computed(() => {
   const last = addDays(monday.value, 6)
   return goalsStore.goals.map((goal) => ({
     ...goal,
-    done: weeklyGoalDone(goal, { events: profile.events, blocks: schedule.blocks, checks: goalsStore.checks, first, last }),
+    done: weeklyGoalDone(goal, { events: profile.events, blocks: schedule.blocks, first, last }),
   }))
 })
 
-/** Goals a calendar block can be linked to: manual counting only. */
-const linkableGoals = computed(() =>
-  goalsStore.goals.filter((goal) => goal.counter !== 'focusRounds' && goal.checkable !== true),
-)
+/** Goals a calendar block can be linked to: the checkable ones. */
+const linkableGoals = computed(() => goalsStore.goals.filter((goal) => goal.checkable === true))
 
 // --- goal editing ---
 
 const editingGoalId = ref<string | null>(null)
 const editTitle = ref('')
 const editTarget = ref(1)
-const editCheckable = ref(false)
 
 const showGoalForm = ref(false)
 const newTitle = ref('')
 const newTarget = ref(1)
-const newCheckable = ref(false)
 
 function startGoalEdit(goal: WeeklyGoal & { done: number }): void {
   editingGoalId.value = goal.id
   editTitle.value = goal.title
   editTarget.value = goal.target
-  editCheckable.value = goal.checkable === true
 }
 
 function cancelGoalEdit(): void {
@@ -227,7 +222,7 @@ async function saveGoalEdit(): Promise<void> {
   const goal = goalsStore.goals.find((g) => g.id === editingGoalId.value)
   const title = editTitle.value.trim()
   if (goal === undefined || title === '' || editTarget.value < 1) return
-  await goalsStore.update(goal, { title, counter: goal.counter, target: editTarget.value, checkable: editCheckable.value })
+  await goalsStore.update(goal, { title, counter: goal.counter, target: editTarget.value, checkable: goal.checkable === true })
   editingGoalId.value = null
 }
 
@@ -242,21 +237,14 @@ function startGoalForm(): void {
   showGoalForm.value = true
   newTitle.value = ''
   newTarget.value = 1
-  newCheckable.value = false
 }
 
 async function addGoal(): Promise<void> {
   const title = newTitle.value.trim()
   if (title === '' || newTarget.value < 1) return
-  // New goals count linked calendar blocks; checkable ones are ticked by hand.
-  await goalsStore.add({ title, counter: 'linkedBlocks', target: newTarget.value, checkable: newCheckable.value })
+  // New goals count the calendar events ticked off on the event itself.
+  await goalsStore.add({ title, counter: 'linkedBlocks', target: newTarget.value, checkable: true })
   showGoalForm.value = false
-}
-
-/** Clicking tick n sets the count to n; clicking the last one unticks it. */
-function toggleCheck(goal: WeeklyGoal & { done: number }, index: number): void {
-  const next = goal.done === index + 1 ? index : index + 1
-  void goalsStore.setChecks(goal.id, monday.value, next)
 }
 
 // --- block form ---
@@ -266,7 +254,6 @@ const editingBlockId = ref<string | null>(null)
 const formDate = ref(today)
 const formStart = ref('08:00')
 const formEnd = ref('09:00')
-const formCategory = ref<ScheduleCategory>('study')
 const formTitle = ref('')
 const formTentative = ref(false)
 const formRepeat = ref<ScheduleBlock['repeat']>('none')
@@ -278,7 +265,6 @@ function resetBlockForm(): void {
   formDate.value = today
   formStart.value = '08:00'
   formEnd.value = '09:00'
-  formCategory.value = 'study'
   formTitle.value = ''
   formTentative.value = false
   formRepeat.value = 'none'
@@ -297,7 +283,6 @@ function editBlock(block: ScheduleBlock): void {
   formDate.value = block.date
   formStart.value = block.start
   formEnd.value = block.end
-  formCategory.value = block.category
   formTitle.value = block.title ?? ''
   formTentative.value = false
   formRepeat.value = block.repeat
@@ -308,11 +293,13 @@ function editBlock(block: ScheduleBlock): void {
 
 async function saveBlock(): Promise<void> {
   if (formStart.value === '' || formEnd.value === '') return
+  // New events are "Lernen" internally; existing events keep their category.
+  const edited = editingBlockId.value === null ? null : schedule.blocks.find((item) => item.id === editingBlockId.value)
   const input = {
     date: formDate.value,
     start: formStart.value,
     end: formEnd.value,
-    category: formCategory.value,
+    category: edited === null || edited === undefined ? ('study' as const) : edited.category,
     title: formTitle.value.trim() === '' ? null : formTitle.value.trim(),
     repeat: formRepeat.value,
     color: formColor.value === '' ? null : formColor.value,
@@ -389,30 +376,13 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
           class="goal-form__target num"
           aria-label="Ziel pro Woche"
         />
-        <label class="goal-form__checkable">
-          <input v-model="editCheckable" type="checkbox" />
-          <span>Abhakbar</span>
-        </label>
         <button class="button button--primary" @click="saveGoalEdit">Speichern</button>
         <button class="button button--ghost" aria-label="Ziel löschen" @click="removeGoal">Löschen</button>
         <button class="button button--ghost" aria-label="Bearbeiten abbrechen" @click="cancelGoalEdit">×</button>
       </div>
       <div v-else class="goal">
         <span class="goal__label">{{ goal.title }}</span>
-        <div v-if="goal.checkable" class="goal__ticks" role="group" :aria-label="`Abhaken: ${goal.title}`">
-          <button
-            v-for="i in goal.target"
-            :key="i"
-            type="button"
-            class="goal__tick"
-            :class="{ 'goal__tick--done': i <= goal.done }"
-            :aria-label="`${i}/${goal.target} abhaken: ${goal.title}`"
-            @click="toggleCheck(goal, i - 1)"
-          >
-            ✓
-          </button>
-        </div>
-        <div v-else class="goal__bar">
+        <div class="goal__bar">
           <div class="goal__fill" :style="{ width: `${Math.min(100, (goal.done / goal.target) * 100)}%` }" />
         </div>
         <span class="goal__count num">{{ goal.done }}/{{ goal.target }}</span>
@@ -436,10 +406,6 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         class="goal-form__target num"
         aria-label="Ziel pro Woche"
       />
-      <label class="goal-form__checkable">
-        <input v-model="newCheckable" type="checkbox" />
-        <span>Abhakbar</span>
-      </label>
       <button class="button button--primary" @click="addGoal">Anlegen</button>
       <button class="button button--ghost" aria-label="Abbrechen" @click="showGoalForm = false">×</button>
     </div>
@@ -453,8 +419,9 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
       <input v-model="formEnd" type="time" aria-label="Ende" />
     </div>
     <div class="block-form__row">
-      <select v-model="formCategory" aria-label="Kategorie">
-        <option v-for="cat in schedule.categories" :key="cat.id" :value="cat.id">{{ cat.label }}</option>
+      <select v-model="formGoalId" aria-label="Wochenziel">
+        <option value="">Kein Wochenziel</option>
+        <option v-for="goal in linkableGoals" :key="goal.id" :value="goal.id">{{ goal.title }}</option>
       </select>
       <input v-model="formTitle" type="text" placeholder="Titel (optional)" aria-label="Titel" />
     </div>
@@ -464,12 +431,6 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
         <option value="weekly">Wöchentlich</option>
         <option value="biweekly">Alle 2 Wochen</option>
       </select>
-      <select v-model="formGoalId" aria-label="Wochenziel">
-        <option value="">Kein Wochenziel</option>
-        <option v-for="goal in linkableGoals" :key="goal.id" :value="goal.id">{{ goal.title }}</option>
-      </select>
-    </div>
-    <div class="block-form__row">
       <div class="block-form__color">
         <input
           type="color"
@@ -710,40 +671,6 @@ function eventColor(block: ScheduleBlock): Record<string, string> {
   border: 1px solid var(--line);
   border-radius: 999px;
   overflow: hidden;
-}
-
-.goal__ticks {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.goal__tick {
-  min-height: 22px;
-  min-width: 22px;
-  padding: 0;
-  font-size: 12px;
-  line-height: 1;
-  color: var(--ink-3);
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.goal__tick--done {
-  color: var(--bg-raised);
-  background: var(--yellow);
-  border-color: var(--yellow);
-}
-
-.goal-form__checkable {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--ink-2);
 }
 
 .goal__fill {
