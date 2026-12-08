@@ -171,6 +171,8 @@ export type AppEvent =
   /** saves a broken streak; at most one per habit per ISO week */
   | { id: string; at: string; type: 'joker_used'; habitId: string }
   | { id: string; at: string; type: 'reward_redeemed'; rewardId: string; cost: number }
+  /** "Kleiner machen": a quest was split into steps; no XP for splitting */
+  | { id: string; at: string; type: 'quest_split'; questId: string; steps: number }
 
 export type AppEventType = AppEvent['type']
 

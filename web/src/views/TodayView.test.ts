@@ -68,7 +68,7 @@ describe('TodayView habit list', () => {
     const names = (): string[] =>
       wrapper.findAll('.habit__info > span:first-child').map((n) => n.text())
     expect(names()).toEqual(['Habit 1', 'Habit 2', 'Habit 3'])
-    expect(wrapper.find('.habit-toggle').text()).toContain('(4)')
+    expect(wrapper.find('.habit-toggle').text()).toContain('(+4)')
 
     // Check habit 1, then habit 2 later: the unchecked habits (3-7) stay in
     // front, the checked ones slide to the bottom.
@@ -82,12 +82,12 @@ describe('TodayView habit list', () => {
     await wrapper.vm.$nextTick()
 
     expect(names()).toEqual(['Habit 3', 'Habit 4', 'Habit 5'])
-    expect(wrapper.find('.habit-toggle').text()).toContain('(4)')
+    expect(wrapper.find('.habit-toggle').text()).toContain('(+4)')
 
     // The toggle reveals the rest: checked habits at the bottom.
     await wrapper.find('.habit-toggle').trigger('click')
     expect(names()).toEqual(['Habit 3', 'Habit 4', 'Habit 5', 'Habit 6', 'Habit 7', 'Habit 1', 'Habit 2'])
-    expect(wrapper.find('.habit-toggle').text()).toContain('Weniger anzeigen')
+    expect(wrapper.find('.habit-toggle').text()).toBe('↑')
   })
 
   it('checked habits slide down so later habits move up (6 habits, 5 checked)', async () => {
@@ -110,7 +110,7 @@ describe('TodayView habit list', () => {
     // Habit 6 is the only unchecked one and takes the first slot; the
     // checked ones slide down and fill the remaining slots.
     expect(names()).toEqual(['Habit 6', 'Habit 1', 'Habit 2'])
-    expect(wrapper.find('.habit-toggle').text()).toContain('(3)')
+    expect(wrapper.find('.habit-toggle').text()).toContain('(+3)')
 
     await wrapper.find('.habit-toggle').trigger('click')
     expect(names()).toEqual(['Habit 6', 'Habit 1', 'Habit 2', 'Habit 3', 'Habit 4', 'Habit 5'])

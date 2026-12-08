@@ -1,0 +1,28 @@
+{
+  "question1": {
+    "text": "Was wäre der allererste Handgriff?",
+    "suggestions": [
+      "Datei oder Buch öffnen",
+      "Titel schreiben",
+      "Material bereitlegen",
+      "Aufgabe einmal durchlesen"
+    ]
+  },
+  "question2": {
+    "text": "Dauert das weniger als 2 Minuten?",
+    "yes": "Ja, passt",
+    "smaller": "Noch kleiner",
+    "smallerPrompt": "Was kommt davor?",
+    "maxSmaller": 2
+  },
+  "question3": {
+    "text": "Was käme danach?",
+    "skip": "Überspringen",
+    "maxFollowUps": 2
+  },
+  "result": {
+    "title": "Dein erster Schritt",
+    "start": "5 Minuten starten",
+    "done": "Fertig"
+  }
+}

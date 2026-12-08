@@ -15,6 +15,7 @@ import FocusCard from '@/components/FocusCard.vue'
 import PencilIcon from '@/components/PencilIcon.vue'
 import CheckIcon from '@/components/CheckIcon.vue'
 import QuestEditModal from '@/components/QuestEditModal.vue'
+import QuestSplitModal from '@/components/QuestSplitModal.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { TODAY_TOUR_STEPS } from '@/config/tour'
 
@@ -156,6 +157,7 @@ const xpForSize: Record<string, number> = {
 // --- guided tour ("?" button) ---
 const tourOpen = ref(false)
 const editingQuest = ref<Quest | null>(null)
+const splittingQuest = ref<Quest | null>(null)
 
 async function saveQuest(input: {
   title: string
@@ -181,6 +183,7 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
     @save="saveQuest"
     @close="editingQuest = null"
   />
+  <QuestSplitModal v-if="splittingQuest" :quest="splittingQuest" @close="splittingQuest = null" />
   <FeatureTour v-if="tourOpen" :steps="TODAY_TOUR_STEPS" @close="tourOpen = false" />
   <div class="page-head">
     <h1>{{ todayLong }}</h1>
@@ -264,9 +267,18 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
       >
     </div>
     <ul v-if="visibleQuests.length > 0" class="quest-list">
-      <li v-for="quest in visibleQuests" :key="quest.id" class="quest-next">
+      <li v-for="(quest, index) in visibleQuests" :key="quest.id" class="quest-next">
         <span class="quest-next__title">{{ quest.title }}</span>
         <span class="num quest-next__xp">+{{ xpForSize[quest.size] }}</span>
+        <button
+          v-if="index === 0"
+          class="button quest-next__split"
+          :aria-label="`Kleiner machen: ${quest.title}`"
+          title="Aufgabe in einen winzigen ersten Schritt teilen"
+          @click="splittingQuest = quest"
+        >
+          Kleiner machen
+        </button>
         <button
           class="icon-button"
           :aria-label="`Quest bearbeiten: ${quest.title}`"
@@ -508,6 +520,10 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
   color: var(--red);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.quest-next__split {
+  flex: none;
 }
 
 .icon-button {

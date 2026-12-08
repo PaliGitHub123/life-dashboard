@@ -6,6 +6,7 @@ import { useProfileStore } from '@/stores/profile'
 import { dateKey } from '@/rules/dates'
 import PencilIcon from '@/components/PencilIcon.vue'
 import QuestEditModal from '@/components/QuestEditModal.vue'
+import QuestSplitModal from '@/components/QuestSplitModal.vue'
 import FeatureTour from '@/components/FeatureTour.vue'
 import { QUESTS_TOUR_STEPS } from '@/config/tour'
 
@@ -28,6 +29,7 @@ const categoryName = ref('')
 const categoryError = ref('')
 const expanded = ref<Set<string>>(new Set())
 const editingQuest = ref<Quest | null>(null)
+const splittingQuest = ref<Quest | null>(null)
 const draggedQuestId = ref<string | null>(null)
 const draggedCategoryId = ref<string | null>(null)
 
@@ -159,6 +161,7 @@ function dueLabel(quest: Quest): string {
     @save="saveQuest"
     @close="editingQuest = null"
   />
+  <QuestSplitModal v-if="splittingQuest" :quest="splittingQuest" @close="splittingQuest = null" />
   <FeatureTour v-if="tourOpen" :steps="QUESTS_TOUR_STEPS" @close="tourOpen = false" />
   <div class="page-head">
     <h1>Quests</h1>
@@ -314,6 +317,15 @@ function dueLabel(quest: Quest): string {
                   Abschließen
                 </button>
                 <button v-else class="button" @click="quests.reopenQuest(quest)">Wieder öffnen</button>
+                <button
+                  v-if="quest.completedAt === null"
+                  class="button"
+                  :aria-label="`Kleiner machen: ${quest.title}`"
+                  title="Aufgabe in einen winzigen ersten Schritt teilen"
+                  @click="splittingQuest = quest"
+                >
+                  Kleiner machen
+                </button>
                 <button class="button button--ghost" @click="remove(quest)">Löschen</button>
               </div>
             </div>

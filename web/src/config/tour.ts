@@ -26,7 +26,7 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Quests',
-    text: 'Hier stehen bis zu drei offene Quests. Über den Titel „Quests“ kommst du zu allen, eine neue legst du mit dem Plus an.',
+    text: 'Hier stehen bis zu drei offene Quests. Über den Titel „Quests“ kommst du zu allen, eine neue legst du mit dem Plus an. „Kleiner machen“ an der ersten Quest teilt eine zu große Aufgabe in einen winzigen ersten Schritt.',
     selector: 'section[aria-label="Quests"]',
   },
   {
@@ -59,7 +59,7 @@ export const QUESTS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Deine Quests',
-    text: 'Alle Quests nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Abschließen gibt dir die XP der Quest.',
+    text: 'Alle Quests nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf eine Quest, um den vollen Titel zu sehen und sie abzuschließen oder zu löschen. Abschließen gibt dir die XP der Quest. Mit „Kleiner machen“ teilst du eine zu große Quest in einen winzigen ersten Schritt.',
     selector: 'section[aria-label="Quests nach Kategorie"]',
   },
   {

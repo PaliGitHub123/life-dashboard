@@ -89,6 +89,44 @@ describe('quests store', () => {
     expect(step?.deletedAt).not.toBeNull()
   })
 
+  it('prepends split steps before existing ones and logs quest_split without XP', async () => {
+    const quests = useQuestsStore()
+    const quest = await quests.addQuest({ title: 'Aufsatz schreiben', size: 'large', dueDate: null })
+    await db.questSteps.add({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      deletedAt: null,
+      questId: quest.id,
+      title: 'Quelle suchen',
+      done: false,
+      position: 0,
+    })
+
+    await quests.splitQuest(quest, 'Dokument öffnen', ['Titel schreiben', '  '])
+
+    const steps = (await db.questSteps.where('questId').equals(quest.id).toArray())
+      .filter((step) => step.deletedAt === null)
+      .sort((a, b) => a.position - b.position)
+    expect(steps.map((step) => step.title)).toEqual(['Dokument öffnen', 'Titel schreiben', 'Quelle suchen'])
+
+    const splitEvent = await db.events.where('type').equals('quest_split').first()
+    expect(splitEvent).toMatchObject({ questId: quest.id, steps: 2 })
+    // Splitting gives no XP: no focus or quest events, only the split marker.
+    expect(await db.events.where('type').equals('quest_completed').count()).toBe(0)
+    expect(await db.events.where('type').equals('focus_session_completed').count()).toBe(0)
+  })
+
+  it('does not log a split without a first step', async () => {
+    const quests = useQuestsStore()
+    const quest = await quests.addQuest({ title: 'Aufsatz', size: 'medium', dueDate: null })
+
+    await quests.splitQuest(quest, '   ', ['Titel schreiben'])
+
+    expect(await db.events.where('type').equals('quest_split').count()).toBe(0)
+    expect((await db.questSteps.where('questId').equals(quest.id).count())).toBe(0)
+  })
+
   it('creates categories, moves quests between them, and keeps quests when deleting a category', async () => {
     const quests = useQuestsStore()
     const first = await quests.addCategory('Uni')

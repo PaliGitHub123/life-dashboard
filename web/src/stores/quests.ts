@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type { Quest, QuestCategory, QuestSize } from '@shared/types'
 import { db } from '@/db/database'
 import { isCompletedQuestExpired } from '@/rules/questCleanup'
+import { splitSteps } from '@/rules/questSplit'
 import { appendEvent, createEntity, newId, notDeleted, softDelete, updateEntity } from '@/db/repo'
 
 export const useQuestsStore = defineStore('quests', () => {
@@ -130,6 +131,32 @@ export const useQuestsStore = defineStore('quests', () => {
     await load()
   }
 
+  /**
+   * "Kleiner machen": prepends the split steps to the quest's existing ones
+   * and logs a quest_split event. Splitting itself gives no XP.
+   */
+  async function splitQuest(quest: Quest, firstStep: string, followUps: string[]): Promise<void> {
+    const steps = splitSteps(firstStep, followUps)
+    if (steps.length === 0) return
+    await db.transaction('rw', [db.quests, db.questSteps, db.events], async () => {
+      const existing = await db.questSteps.where('questId').equals(quest.id).toArray()
+      for (const step of existing.sort((a, b) => a.position - b.position)) {
+        await updateEntity(db.questSteps, step.id, { position: existing.indexOf(step) + steps.length })
+      }
+      for (const [index, title] of steps.entries()) {
+        await createEntity(db.questSteps, { questId: quest.id, title, done: false, position: index })
+      }
+      await appendEvent({
+        id: newId(),
+        at: new Date().toISOString(),
+        type: 'quest_split',
+        questId: quest.id,
+        steps: steps.length,
+      })
+    })
+    await load()
+  }
+
   async function deleteQuest(quest: Quest): Promise<void> {
     await softDelete(db.quests, quest.id)
     const stepIds = await db.questSteps.where('questId').equals(quest.id).primaryKeys()
@@ -167,6 +194,7 @@ export const useQuestsStore = defineStore('quests', () => {
     deleteCategory,
     moveQuest,
     moveCategory,
+    splitQuest,
     deleteQuest,
     completeQuest,
     reopenQuest,
