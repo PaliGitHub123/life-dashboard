@@ -334,8 +334,8 @@ async function toggleBlockDone(block: ScheduleBlock): Promise<void> {
     >
       {{
         habitsExpanded
-          ? 'Weniger anzeigen'
-          : `Weitere Habits anzeigen (${hiddenHabitCount})`
+          ? '↑'
+          : `↓ (+${hiddenHabitCount})`
       }}
     </button>
     <template v-if="visibleHabits.length === 0">
