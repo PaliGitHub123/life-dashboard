@@ -8,8 +8,8 @@ import { useProfileStore } from '@/stores/profile'
 import { useCompassStore } from '@/stores/compass'
 import { useWeeklyGoalsStore } from '@/stores/weeklyGoals'
 import { addDays, dateKey, weekStart } from '@/rules/dates'
+import { weeklyGoalDone } from '@/rules/weeklyGoalProgress'
 import { goalForecast, type ForecastItem } from '@/rules/goalForecast'
-import { countScheduleCompletions } from '@/rules/scheduleProgress'
 import { welcomeBack, questsDueUntil } from '@/rules/compassWelcome'
 import FocusCard from '@/components/FocusCard.vue'
 import CheckIcon from '@/components/CheckIcon.vue'
@@ -83,25 +83,19 @@ const monday = computed(() => weekStart(today))
 const forecast = computed(() => {
   const first = monday.value
   const last = addDays(first, 6)
-  const weekEvents = profile.events.filter((event) => {
-    const day = dateKey(event.at)
-    return day >= first && day <= last
-  })
-  const counts: Record<string, number> = {
-    focusRounds: weekEvents.filter(
-      (event) => event.type === 'focus_session_completed' && (event.kind === 'round15' || event.kind === 'round25'),
-    ).length,
-    recoveryBlocks: countScheduleCompletions(profile.events, 'recovery', first, last),
-    coupleBlocks: countScheduleCompletions(profile.events, 'couple', first, last),
-    questsCompleted: weekEvents.filter((event) => event.type === 'quest_completed').length,
-  }
   return goalForecast(
     today,
     goalsStore.goals.map((goal) => ({
       title: goal.title,
       counter: goal.counter,
       target: goal.target,
-      done: counts[goal.counter] ?? 0,
+      done: weeklyGoalDone(goal, {
+        events: profile.events,
+        blocks: schedule.blocks,
+        checks: goalsStore.checks,
+        first,
+        last,
+      }),
     })),
   )
 })

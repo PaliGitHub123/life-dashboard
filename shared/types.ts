@@ -89,6 +89,11 @@ export interface ScheduleBlock extends BaseEntity {
   repeatOf: string | null
   /** custom color as hex, null = category color */
   color: string | null
+  /**
+   * Weekly goal this block counts towards when done, null = unlinked.
+   * Absent in older rows/backups, meaning null.
+   */
+  goalId?: string | null
 }
 
 export interface Reward extends BaseEntity {
@@ -139,12 +144,18 @@ export type WeeklyGoalCounter =
   | 'recoveryBlocks'
   | 'coupleBlocks'
   | 'questsCompleted'
+  | 'linkedBlocks'
 
 export interface WeeklyGoal extends BaseEntity {
   title: string
   counter: WeeklyGoalCounter
   /** how many count per week */
   target: number
+  /**
+   * Checkable goals are ticked off by hand instead of being counted from
+   * the event log. Absent in older rows/backups, meaning false.
+   */
+  checkable?: boolean
   /** stable display order, sync merge changes it per field */
   position: number
 }

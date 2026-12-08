@@ -96,6 +96,7 @@ function normalizeImportedData(file: ExportFile): ExportFile {
         title: block.title ?? null,
         repeatOf: block.repeatOf ?? null,
         color: block.color ?? null,
+        goalId: block.goalId ?? null,
       }),
     ),
     rewards: file.rewards.map((reward) =>
@@ -113,7 +114,13 @@ function normalizeImportedData(file: ExportFile): ExportFile {
       normalizeBaseEntity({ ...milestone, doneAt: milestone.doneAt ?? null }),
     ),
     funTasks: (file.funTasks ?? []).map(normalizeBaseEntity),
-    weeklyGoals: (file.weeklyGoals ?? []).map(normalizeBaseEntity),
+    weeklyGoals: (file.weeklyGoals ?? []).map((goal) =>
+      normalizeBaseEntity({
+        ...goal,
+        // Older backups have no checkable flag; goals counted from events.
+        checkable: goal.checkable ?? false,
+      }),
+    ),
   }
 }
 

@@ -31,8 +31,9 @@ export const useScheduleStore = defineStore('schedule', () => {
     tentative: boolean
     repeat: ScheduleRepeat
     color: string | null
+    goalId?: string | null
   }): Promise<void> {
-    await createEntity(db.scheduleBlocks, { ...input, done: false, repeatOf: null })
+    await createEntity(db.scheduleBlocks, { ...input, goalId: input.goalId ?? null, done: false, repeatOf: null })
     await load()
   }
 
@@ -71,6 +72,7 @@ export const useScheduleStore = defineStore('schedule', () => {
             done: false,
             repeat: 'none',
             color: origin.color,
+            goalId: origin.goalId ?? null,
             repeatOf: origin.id,
           })
           created = true
@@ -85,9 +87,12 @@ export const useScheduleStore = defineStore('schedule', () => {
     const now = new Date().toISOString()
     const done = !block.done
     await updateEntity(db.scheduleBlocks, block.id, { done })
-    if (done && (block.category === 'recovery' || block.category === 'couple')) {
+    // Recovery/couple blocks count for their categories; blocks linked to a
+    // weekly goal always log their state, whatever the category.
+    const logsState = block.category === 'recovery' || block.category === 'couple' || block.goalId != null
+    if (done && logsState) {
       await appendEvent({ id: newId(), at: now, type: 'schedule_block_completed', blockId: block.id, category: block.category })
-    } else if (block.category === 'recovery' || block.category === 'couple') {
+    } else if (logsState) {
       await appendEvent({ id: newId(), at: now, type: 'schedule_block_uncompleted', blockId: block.id, category: block.category })
     }
     await load()
