@@ -128,7 +128,7 @@ struct ProfileView: View {
         LDSection(title: "Kleiner machen", isFirst: compassHintVisible ? false : true, isCollapsible: true) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
                 MutedNote(text: "Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.")
-                splitField(label: "Frage 1", binding: $splitDraft.question1.text)
+                splitField(label: "Frage für den ersten Schritt", binding: $splitDraft.question1.text)
                 Text("Vorschläge zur ersten Frage")
                     .font(Theme.body(Theme.FontSize.sm))
                     .foregroundStyle(Theme.ColorToken.ink2)
@@ -150,12 +150,8 @@ struct ProfileView: View {
                     Button("Hinzufügen") { addSplitSuggestion() }
                         .buttonStyle(LDButtonStyle())
                 }
-                splitField(label: "Frage 2 (Dauer)", binding: $splitDraft.question2.text)
-                splitField(label: "Antwort „Ja“", binding: $splitDraft.question2.yes)
-                splitField(label: "Button „Noch kleiner“", binding: $splitDraft.question2.smaller)
-                splitField(label: "Nachfrage „Noch kleiner“", binding: $splitDraft.question2.smallerPrompt)
-                splitField(label: "Frage 3 (danach)", binding: $splitDraft.question3.text)
-                splitField(label: "Button „Überspringen“", binding: $splitDraft.question3.skip)
+                splitField(label: "Frage beim Verkleinern des ersten Schritts", binding: $splitDraft.question2.smallerPrompt)
+                splitField(label: "Frage für weitere Schritte", binding: $splitDraft.question3.text)
                 HStack(spacing: Theme.Spacing.s2) {
                     Button("Speichern") { saveSplitPrompts() }
                         .buttonStyle(LDButtonStyle())

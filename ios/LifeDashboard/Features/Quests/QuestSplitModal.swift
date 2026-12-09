@@ -1,42 +1,44 @@
 import SwiftUI
 import LifeCore
 
-/// Web reference: `web/src/components/QuestSplitModal.vue`. Guides through
-/// the three questions of "Kleiner machen" and prepends the steps to the
-/// quest. Same modal look as `QuestEditModal` (own backdrop, panel in
-/// bg-raised, 1.5pt ink border).
+/// Web reference: `web/src/components/QuestSplitModal.vue`. Collects a first
+/// step and optional follow-ups inline, then prepends them to the quest.
+/// Same modal look as `QuestEditModal` (own backdrop, panel in bg-raised,
+/// 1.5pt ink border).
 struct QuestSplitModal: View {
     let quest: Quest
     var onClose: () -> Void
 
     @Environment(AppModel.self) private var model
 
-    private enum Phase {
-        case input
-        case duration
-        case after
-        case result
-    }
-
-    @State private var phase: Phase = .input
+    @State private var steps: [String] = []
     @State private var stepText = ""
     @State private var refinements = 0
-    @State private var followUps: [String] = []
-    @State private var followUpText = ""
+    @State private var editingFirst = false
 
     private var prompts: SplitPrompts { model.splitPrompts }
 
     private var questionText: String {
-        if phase == .input && refinements > 0 { return prompts.question2.smallerPrompt }
-        return prompts.question1.text
+        if editingFirst { return prompts.question2.smallerPrompt }
+        return steps.isEmpty ? prompts.question1.text : prompts.question3.text
     }
 
-    private var canAddFollowUp: Bool {
-        followUps.count < prompts.question3.maxFollowUps
+    private var canAddStep: Bool {
+        steps.count < 1 + prompts.question3.maxFollowUps
     }
 
-    private var finalSteps: [String] {
-        splitSteps(firstStep: stepText, followUps: followUps, maxFollowUps: prompts.question3.maxFollowUps)
+    private var canRefineFirst: Bool {
+        !steps.isEmpty && canRefineFurther(refinementCount: refinements, maxSmaller: prompts.question2.maxSmaller)
+    }
+
+    private var submittedSteps: [String] {
+        if editingFirst { return steps }
+        let followUps = steps.dropFirst().map { $0 } + (steps.isEmpty || stepText.trimmingCharacters(in: .whitespaces).isEmpty ? [] : [stepText])
+        return splitSteps(firstStep: steps.first ?? stepText, followUps: followUps, maxFollowUps: prompts.question3.maxFollowUps)
+    }
+
+    private var canSubmitStep: Bool {
+        !stepText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     var body: some View {
@@ -76,15 +78,57 @@ struct QuestSplitModal: View {
                 .accessibilityLabel("Abbrechen, es wird nichts gespeichert")
             }
 
-            switch phase {
-            case .input:
-                inputPhase
-            case .duration:
-                durationPhase
-            case .after:
-                afterPhase
-            case .result:
-                resultPhase
+            if !editingFirst, !steps.isEmpty {
+                VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                        Text(step)
+                            .font(Theme.body(Theme.FontSize.base, weight: index == 0 ? .semibold : .regular))
+                            .foregroundStyle(Theme.ColorToken.ink)
+                    }
+                }
+
+                if canRefineFirst {
+                    Button("Ersten Schritt noch kleiner machen") {
+                        stepText = steps[0]
+                        editingFirst = true
+                        refinements += 1
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .ghost))
+                }
+            }
+
+            if editingFirst || canAddStep {
+                inputSection
+            }
+
+            if steps.count == 1 + prompts.question3.maxFollowUps, !editingFirst {
+                Text("Du kannst bis zu \(1 + prompts.question3.maxFollowUps) Schritte festhalten.")
+                    .font(Theme.body(Theme.FontSize.sm))
+                    .muted()
+            }
+
+            if !steps.isEmpty, !editingFirst {
+                HStack(spacing: Theme.Spacing.s2) {
+                    Button {
+                        saveAndStart()
+                    } label: {
+                        Text(prompts.result.start)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .action))
+
+                    Button {
+                        saveAndClose()
+                    } label: {
+                        Text(prompts.result.done)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LDButtonStyle(variant: .ghost))
+                }
+            } else if steps.isEmpty, !editingFirst {
+                Button("Abbrechen", action: onClose)
+                    .buttonStyle(LDButtonStyle(variant: .ghost))
+                    .frame(maxWidth: .infinity)
             }
         }
         .padding(Theme.Spacing.s5)
@@ -96,9 +140,7 @@ struct QuestSplitModal: View {
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control))
     }
 
-    // MARK: Question 1 ("Was wäre der allererste Handgriff?") and refinements
-
-    private var inputPhase: some View {
+    private var inputSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
             Text(questionText)
                 .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
@@ -107,168 +149,67 @@ struct QuestSplitModal: View {
             TextField("", text: $stepText)
                 .ldField()
                 .font(Theme.body(Theme.FontSize.input))
-                .onSubmit(submitFirstStep)
+                .onSubmit(addStep)
 
-            FlowLayout(gap: Theme.Spacing.s2) {
-                ForEach(prompts.question1.suggestions, id: \.self) { suggestion in
-                    Button {
-                        stepText = suggestion
-                    } label: {
-                        Text(suggestion)
-                    }
-                    .buttonStyle(LDButtonStyle(variant: .ghost))
-                }
-            }
-
-            Button {
-                submitFirstStep()
-            } label: {
-                Text("Weiter")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(LDButtonStyle(variant: .primary, isDisabled: stepText.trimmingCharacters(in: .whitespaces).isEmpty))
-            .disabled(stepText.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-    }
-
-    private func submitFirstStep() {
-        guard !stepText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        phase = .duration
-    }
-
-    // MARK: Question 2 ("Dauert das weniger als 2 Minuten?")
-
-    private var durationPhase: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
-            Text(prompts.question2.text)
-                .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
-                .foregroundStyle(Theme.ColorToken.ink)
-
-            Text(stepText)
-                .font(Theme.body())
-                .muted()
-
-            HStack(spacing: Theme.Spacing.s2) {
-                Button {
-                    phase = .after
-                } label: {
-                    Text(prompts.question2.yes)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(LDButtonStyle(variant: .primary))
-
-                if canRefineFurther(refinementCount: refinements, maxSmaller: prompts.question2.maxSmaller) {
-                    Button {
-                        refinements += 1
-                        phase = .input
-                    } label: {
-                        Text(prompts.question2.smaller)
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LDButtonStyle(variant: .ghost))
-                }
-            }
-        }
-    }
-
-    // MARK: Question 3 ("Was käme danach?")
-
-    private var afterPhase: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
-            Text(prompts.question3.text)
-                .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
-                .foregroundStyle(Theme.ColorToken.ink)
-
-            TextField("", text: $followUpText)
-                .ldField()
-                .font(Theme.body(Theme.FontSize.input))
-                .disabled(!canAddFollowUp)
-                .onSubmit(addFollowUp)
-
-            if !followUps.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s1) {
-                    ForEach(followUps, id: \.self) { followUp in
-                        Text(followUp)
-                            .font(Theme.body())
-                            .muted()
+            if steps.isEmpty, !editingFirst {
+                FlowLayout(gap: Theme.Spacing.s2) {
+                    ForEach(prompts.question1.suggestions, id: \.self) { suggestion in
+                        Button {
+                            stepText = suggestion
+                        } label: {
+                            Text(suggestion)
+                        }
+                        .buttonStyle(LDButtonStyle(variant: .ghost))
                     }
                 }
             }
 
             HStack(spacing: Theme.Spacing.s2) {
                 Button {
-                    if canAddFollowUp {
-                        addFollowUp()
-                    } else {
-                        model.splitQuest(quest, firstStep: stepText, followUps: followUps)
-                        phase = .result
-                    }
+                    addStep()
                 } label: {
-                    Text(canAddFollowUp ? "Weiter" : prompts.result.done)
+                    Text(editingFirst ? "Ersten Schritt übernehmen" : steps.isEmpty ? "Ersten Schritt hinzufügen" : "Schritt hinzufügen")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(
-                    LDButtonStyle(
-                        variant: .primary,
-                        isDisabled: canAddFollowUp && followUpText.trimmingCharacters(in: .whitespaces).isEmpty
-                    )
-                )
-                .disabled(canAddFollowUp && followUpText.trimmingCharacters(in: .whitespaces).isEmpty)
+                .buttonStyle(LDButtonStyle(variant: .primary, isDisabled: !canSubmitStep || (!editingFirst && !canAddStep)))
+                .disabled(!canSubmitStep || (!editingFirst && !canAddStep))
 
-                Button {
-                    model.splitQuest(quest, firstStep: stepText, followUps: followUps)
-                    phase = .result
-                } label: {
-                    Text(prompts.question3.skip)
-                        .frame(maxWidth: .infinity)
+                if editingFirst {
+                    Button("Abbrechen", action: cancelRefinement)
+                        .buttonStyle(LDButtonStyle(variant: .ghost))
                 }
-                .buttonStyle(LDButtonStyle(variant: .ghost))
             }
         }
     }
 
-    private func addFollowUp() {
-        let trimmed = followUpText.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, canAddFollowUp else { return }
-        followUps.append(trimmed)
-        followUpText = ""
+    private func addStep() {
+        let text = stepText.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        if editingFirst {
+            steps[0] = text
+            editingFirst = false
+        } else if canAddStep {
+            steps.append(text)
+        }
+        stepText = ""
     }
 
-    // MARK: Result: first step highlighted, "5 Minuten starten"
+    private func cancelRefinement() {
+        stepText = ""
+        editingFirst = false
+    }
 
-    private var resultPhase: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s4) {
-            Text(prompts.result.title)
-                .font(Theme.display(Theme.FontSize.lg, weight: .semibold))
-                .foregroundStyle(Theme.ColorToken.ink)
+    private func saveAndClose() {
+        guard let first = submittedSteps.first else { return }
+        model.splitQuest(quest, firstStep: first, followUps: Array(submittedSteps.dropFirst()))
+        onClose()
+    }
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
-                ForEach(Array(finalSteps.enumerated()), id: \.element) { index, step in
-                    Text(step)
-                        .font(Theme.body(Theme.FontSize.base, weight: index == 0 ? .semibold : .regular))
-                        .foregroundStyle(Theme.ColorToken.ink)
-                }
-            }
-
-            HStack(spacing: Theme.Spacing.s2) {
-                Button {
-                    model.start()
-                    onClose()
-                } label: {
-                    Text(prompts.result.start)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(LDButtonStyle(variant: .action))
-
-                Button {
-                    onClose()
-                } label: {
-                    Text(prompts.result.done)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(LDButtonStyle(variant: .ghost))
-            }
-        }
+    private func saveAndStart() {
+        guard let first = submittedSteps.first else { return }
+        model.splitQuest(quest, firstStep: first, followUps: Array(submittedSteps.dropFirst()))
+        model.start()
+        onClose()
     }
 }
 

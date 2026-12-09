@@ -7,8 +7,8 @@ import prompts from '../../../shared/content/split-prompts.json'
 
 export interface SplitPrompts {
   question1: { text: string; suggestions: string[] }
-  question2: { text: string; yes: string; smaller: string; smallerPrompt: string; maxSmaller: number }
-  question3: { text: string; skip: string; maxFollowUps: number }
+  question2: { smallerPrompt: string; maxSmaller: number }
+  question3: { text: string; maxFollowUps: number }
   result: { title: string; start: string; done: string }
 }
 
@@ -49,15 +49,11 @@ export function normalizeSplitPrompts(stored: unknown): SplitPrompts {
       suggestions: suggestions.length > 0 ? suggestions : [...defaults.question1.suggestions],
     },
     question2: {
-      text: text(raw.question2?.text, defaults.question2.text),
-      yes: text(raw.question2?.yes, defaults.question2.yes),
-      smaller: text(raw.question2?.smaller, defaults.question2.smaller),
       smallerPrompt: text(raw.question2?.smallerPrompt, defaults.question2.smallerPrompt),
       maxSmaller: defaults.question2.maxSmaller,
     },
     question3: {
       text: text(raw.question3?.text, defaults.question3.text),
-      skip: text(raw.question3?.skip, defaults.question3.skip),
       maxFollowUps: defaults.question3.maxFollowUps,
     },
     result: { ...defaults.result },

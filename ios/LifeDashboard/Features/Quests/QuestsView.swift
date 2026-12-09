@@ -31,7 +31,7 @@ struct QuestsView: View {
         GuidedTourStep(id: "new-quest", title: "Neues To-do", section: "Neues To-do",
                        text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen."),
         GuidedTourStep(id: "quest-list", title: "Deine To-dos", section: "To-dos",
-                       text: "Hier findest du deine Aufgaben nach Kategorie sortiert. Tippe auf eine Kategorie, um sie auf- und zuzuklappen. Ziehe ein To-do in eine andere Kategorie oder tippe es an, um es abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
+                       text: "Hier findest du deine Aufgaben nach Kategorie sortiert. Tippe auf eine Kategorie, um sie auf- und zuzuklappen. Ziehe ein To-do in eine andere Kategorie oder tippe es an, um es abzuschließen, zu bearbeiten oder mit Kleiner machen einen ersten und auf Wunsch weitere kleine Schritte festzuhalten."),
     ]
 
     var body: some View {

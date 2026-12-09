@@ -1180,9 +1180,8 @@ enum SettingsStore {
                     text: "Was wäre der allererste Handgriff?",
                     suggestions: ["Datei oder Buch öffnen", "Titel schreiben", "Material bereitlegen", "Aufgabe einmal durchlesen"]
                 ),
-                question2: .init(text: "Dauert das weniger als 2 Minuten?", yes: "Ja, passt",
-                                 smaller: "Noch kleiner", smallerPrompt: "Was kommt davor?", maxSmaller: 2),
-                question3: .init(text: "Was käme danach?", skip: "Überspringen", maxFollowUps: 2),
+                question2: .init(smallerPrompt: "Was kommt davor?", maxSmaller: 2),
+                question3: .init(text: "Was käme danach?", maxFollowUps: 2),
                 result: .init(title: "Dein erster Schritt", start: "5 Minuten starten", done: "Fertig")
             )
         }

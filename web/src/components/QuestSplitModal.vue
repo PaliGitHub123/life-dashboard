@@ -15,64 +15,79 @@ const splitPromptsStore = useSplitPromptsStore()
 const splitPrompts = computed(() => splitPromptsStore.prompts)
 void splitPromptsStore.load()
 
-type Phase = 'input' | 'duration' | 'after' | 'result'
-
-const phase = ref<Phase>('input')
+const steps = ref<string[]>([])
 const stepText = ref('')
 const refinements = ref(0)
-const followUps = ref<string[]>([])
-const followUpText = ref('')
+const editingFirst = ref(false)
 const saving = ref(false)
 
 const questionText = computed(() =>
-  phase.value === 'input' && refinements.value > 0
+  editingFirst.value
     ? splitPrompts.value.question2.smallerPrompt
-    : splitPrompts.value.question1.text,
+    : steps.value.length === 0
+      ? splitPrompts.value.question1.text
+      : splitPrompts.value.question3.text,
 )
 
-const canAddFollowUp = computed(() => followUps.value.length < splitPrompts.value.question3.maxFollowUps)
-const followUpInputDisabled = computed(() => phase.value === 'after' && !canAddFollowUp.value)
+const canAddStep = computed(() => steps.value.length < 1 + splitPrompts.value.question3.maxFollowUps)
+const canRefineFirst = computed(() =>
+  steps.value.length > 0 && canRefineFurther(refinements.value),
+)
+const canSubmitStep = computed(() => stepText.value.trim() !== '')
 
-async function submitFirstStep(): Promise<void> {
-  if (stepText.value.trim() === '') return
-  phase.value = 'duration'
-}
-
-function adoptStep(): void {
-  phase.value = 'duration'
-}
-
-async function refineSmaller(): Promise<void> {
-  if (!canRefineFurther(refinements.value)) {
-    adoptStep()
-    return
+function addStep(): void {
+  const text = stepText.value.trim()
+  if (text === '') return
+  if (editingFirst.value) {
+    steps.value[0] = text
+    editingFirst.value = false
+  } else if (canAddStep.value) {
+    steps.value.push(text)
   }
+  stepText.value = ''
+}
+
+function refineFirst(): void {
+  if (!canRefineFirst.value) return
+  stepText.value = steps.value[0]
+  editingFirst.value = true
   refinements.value++
-  phase.value = 'input'
 }
 
-async function finishInput(): Promise<void> {
+function cancelRefinement(): void {
+  stepText.value = ''
+  editingFirst.value = false
+}
+
+function stepsToSave(): string[] {
+  if (editingFirst.value) return [...steps.value]
+  return splitSteps(steps.value[0] ?? stepText.value, [
+    ...(steps.value.length > 0 ? steps.value.slice(1) : []),
+    ...(steps.value.length > 0 && stepText.value.trim() !== '' ? [stepText.value] : []),
+  ])
+}
+
+async function saveSplit(): Promise<void> {
   if (saving.value) return
+  const result = stepsToSave()
+  if (result.length === 0) return
   saving.value = true
-  await quests.splitQuest(props.quest, stepText.value, followUps.value)
-  phase.value = 'result'
-  saving.value = false
+  try {
+    await quests.splitQuest(props.quest, result[0], result.slice(1))
+  } finally {
+    saving.value = false
+  }
 }
 
-function addFollowUp(): void {
-  const text = followUpText.value.trim()
-  if (text === '' || !canAddFollowUp.value) return
-  followUps.value = [...followUps.value, text]
-  followUpText.value = ''
+async function finish(): Promise<void> {
+  await saveSplit()
+  if (!saving.value && stepsToSave().length > 0) emit('close')
 }
 
-/** Skips the follow-up question and saves the split. */
-async function skipFollowUps(): Promise<void> {
-  await finishInput()
-}
-
-function startMini(): void {
-  void focus.start()
+async function startMini(): Promise<void> {
+  await saveSplit()
+  if (saving.value || stepsToSave().length === 0) return
+  await focus.start()
   emit('close')
 }
 </script>
@@ -87,7 +102,27 @@ function startMini(): void {
         </button>
       </header>
 
-      <template v-if="phase === 'input'">
+      <template v-if="!editingFirst && steps.length > 0">
+        <ol class="modal__steps" aria-label="Deine Schritte">
+          <li
+            v-for="(step, index) in steps"
+            :key="`${index}-${step}`"
+            :class="{ 'modal__step--first': index === 0 }"
+          >
+            {{ step }}
+          </li>
+        </ol>
+        <button
+          v-if="canRefineFirst"
+          type="button"
+          class="button button--ghost modal__refine"
+          @click="refineFirst"
+        >
+          Ersten Schritt noch kleiner machen
+        </button>
+      </template>
+
+      <template v-if="editingFirst || canAddStep">
         <h2 class="modal__question">{{ questionText }}</h2>
         <input
           v-model="stepText"
@@ -95,9 +130,9 @@ function startMini(): void {
           type="text"
           maxlength="120"
           :aria-label="questionText"
-          @keyup.enter="submitFirstStep"
+          @keyup.enter="addStep"
         />
-        <div class="modal__suggestions" role="group" aria-label="Vorschläge">
+        <div v-if="steps.length === 0 && !editingFirst" class="modal__suggestions" role="group" aria-label="Vorschläge">
           <button
             v-for="suggestion in splitPrompts.question1.suggestions"
             :key="suggestion"
@@ -112,79 +147,38 @@ function startMini(): void {
           <button
             type="button"
             class="button button--primary"
-            :disabled="stepText.trim() === ''"
-            @click="submitFirstStep"
+            :disabled="!canSubmitStep || (!editingFirst && !canAddStep) || saving"
+            @click="addStep"
           >
-            Weiter
-          </button>
-        </div>
-      </template>
-
-      <template v-else-if="phase === 'duration'">
-        <h2 class="modal__question">{{ splitPrompts.question2.text }}</h2>
-        <p class="modal__step-preview">{{ stepText }}</p>
-        <div class="modal__actions">
-          <button
-            type="button"
-            class="button button--primary"
-            :disabled="saving"
-            @click="phase = 'after'"
-          >
-            {{ splitPrompts.question2.yes }}
+            {{ editingFirst ? 'Ersten Schritt übernehmen' : steps.length === 0 ? 'Ersten Schritt hinzufügen' : 'Schritt hinzufügen' }}
           </button>
           <button
-            v-if="canRefineFurther(refinements)"
+            v-if="editingFirst"
             type="button"
             class="button button--ghost"
-            @click="refineSmaller"
+            :disabled="saving"
+            @click="cancelRefinement"
           >
-            {{ splitPrompts.question2.smaller }}
+            Abbrechen
           </button>
         </div>
       </template>
 
-      <template v-else-if="phase === 'after'">
-        <h2 class="modal__question">{{ splitPrompts.question3.text }}</h2>
-        <input
-          v-model="followUpText"
-          class="modal__input"
-          type="text"
-          maxlength="120"
-          :aria-label="splitPrompts.question3.text"
-          :disabled="followUpInputDisabled"
-          @keyup.enter="addFollowUp"
-        />
-        <ul v-if="followUps.length > 0" class="modal__followups">
-          <li v-for="followUp in followUps" :key="followUp">{{ followUp }}</li>
-        </ul>
+      <p v-if="steps.length === 1 + splitPrompts.question3.maxFollowUps && !editingFirst" class="modal__limit">
+        Du kannst bis zu {{ 1 + splitPrompts.question3.maxFollowUps }} Schritte festhalten.
+      </p>
+      <div v-if="steps.length > 0 && !editingFirst" class="modal__actions">
+        <button type="button" class="button button--action" :disabled="saving" @click="startMini">
+          {{ splitPrompts.result.start }}
+        </button>
+        <button type="button" class="button button--ghost" :disabled="saving" @click="finish">
+          {{ splitPrompts.result.done }}
+        </button>
+      </div>
+      <template v-if="steps.length === 0 && !editingFirst">
         <div class="modal__actions">
-          <button
-            type="button"
-            class="button button--primary"
-            :disabled="canAddFollowUp ? followUpText.trim() === '' : saving"
-            @click="canAddFollowUp ? addFollowUp() : finishInput()"
-          >
-            {{ canAddFollowUp ? 'Weiter' : splitPrompts.result.done }}
-          </button>
-          <button type="button" class="button button--ghost" :disabled="saving" @click="skipFollowUps">
-            {{ splitPrompts.question3.skip }}
-          </button>
-        </div>
-      </template>
-
-      <template v-else>
-        <h2 class="modal__question">{{ splitPrompts.result.title }}</h2>
-        <ol class="modal__steps">
-          <li v-for="(step, index) in splitSteps(stepText, followUps)" :key="step" :class="{ 'modal__step--first': index === 0 }">
-            {{ step }}
-          </li>
-        </ol>
-        <div class="modal__actions">
-          <button type="button" class="button button--action" @click="startMini">
-            {{ splitPrompts.result.start }}
-          </button>
           <button type="button" class="button button--ghost" @click="emit('close')">
-            {{ splitPrompts.result.done }}
+            Abbrechen
           </button>
         </div>
       </template>
@@ -277,19 +271,10 @@ function startMini(): void {
   flex: none;
 }
 
-.modal__step-preview {
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
-}
-
-.modal__followups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.modal__limit {
   margin: 0;
-  padding: 0;
-  list-style: none;
   color: var(--ink-2);
+  font-size: var(--font-size-sm);
 }
 
 .modal__steps {
@@ -303,6 +288,10 @@ function startMini(): void {
 
 .modal__step--first {
   font-weight: 600;
+}
+
+.modal__refine {
+  align-self: flex-start;
 }
 
 .modal__actions {
