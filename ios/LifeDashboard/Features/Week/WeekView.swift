@@ -243,7 +243,12 @@ struct WeekView: View {
                 Button("‹") { shiftWeek(-1) }
                     .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40))
                     .frame(minWidth: Theme.touchTarget)
-                Button("Heute") { weekOffset = 0 }
+                Button("Heute") {
+                    weekOffset = 0
+                    // Back to today's day, not Monday: the day pager keeps its
+                    // selection across week changes (shiftWeek sets Monday).
+                    mobileDay = Dates.weekdayMondayOffset(today)
+                }
                     .buttonStyle(LDButtonStyle(variant: .ghost, minHeight: 40, isDisabled: weekOffset == 0))
                     .disabled(weekOffset == 0)
                 Button("›") { shiftWeek(1) }
