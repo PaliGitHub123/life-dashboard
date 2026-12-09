@@ -38,7 +38,7 @@ struct FocusBar: View {
 
     private var sessionBar: some View {
         HStack(spacing: Theme.Spacing.s4) {
-            Text(model.formatElapsed(model.elapsedSeconds))
+            Text(model.formatElapsed(model.displaySeconds))
                 .font(Theme.display(Theme.focusBarTimeSize, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(Theme.ColorToken.red)

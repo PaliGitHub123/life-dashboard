@@ -700,6 +700,9 @@ final class AppModel {
     var isRoundComplete: Bool { elapsedSeconds >= roundMinutes * 60 }
     var isMiniReached: Bool { elapsedSeconds >= config.focus.miniStartMinutes * 60 }
 
+    /// Clock display: stops at the round target while the session keeps running.
+    var displaySeconds: Int { min(elapsedSeconds, roundMinutes * 60) }
+
     var breakRemainingSeconds: Int {
         guard let breakEndsAt else { return 0 }
         _ = tick

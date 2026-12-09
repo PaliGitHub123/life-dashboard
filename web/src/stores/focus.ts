@@ -134,6 +134,8 @@ export const useFocusStore = defineStore('focus', () => {
 
   const roundMinutes = computed(() => config.value.focus.modes[mode.value].focus)
   const isRoundComplete = computed(() => elapsedSeconds.value >= roundMinutes.value * 60)
+  /** Clock display: stops at the round target while the session keeps running. */
+  const displaySeconds = computed(() => Math.min(elapsedSeconds.value, roundMinutes.value * 60))
   const isMiniReached = computed(
     () => elapsedSeconds.value >= config.value.focus.miniStartMinutes * 60,
   )
@@ -231,6 +233,7 @@ export const useFocusStore = defineStore('focus', () => {
     dismissRoundComplete,
     dismissBreakEnded,
     elapsedSeconds,
+    displaySeconds,
     roundMinutes,
     isRoundComplete,
     isMiniReached,
