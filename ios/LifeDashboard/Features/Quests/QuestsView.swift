@@ -25,7 +25,7 @@ struct QuestsView: View {
 
     private static let tourSteps = [
         GuidedTourStep(id: "categories", title: "Kategorien", section: "Kategorien",
-                       text: "Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Hier kannst du eigene anlegen und löschen."),
+                       text: "Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Klappe den Bereich auf, um eigene anzulegen, zu löschen oder per Ziehen zu sortieren."),
         GuidedTourStep(id: "new-quest", title: "Neues To-do", section: "Neues To-do",
                        text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen."),
         GuidedTourStep(id: "quest-list", title: "Deine To-dos", section: "To-dos",
@@ -69,7 +69,12 @@ struct QuestsView: View {
     // MARK: - Categories (web: section "Kategorien")
 
     private var categoriesSection: some View {
-        LDSection(title: "Kategorien") {
+        LDSection(
+            title: model.categories.isEmpty
+                ? "Kategorien"
+                : "Kategorien · \(model.categories.count)",
+            isCollapsible: true
+        ) {
             VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
                 HStack(spacing: Theme.Spacing.s2) {
                     TextField(
