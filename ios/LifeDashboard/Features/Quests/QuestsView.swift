@@ -17,6 +17,8 @@ struct QuestsView: View {
 
     // Quest list
     @State private var expanded: Set<String> = []
+    // Collapsed category lanes, keyed by category id ("" for the default lane).
+    @State private var collapsedLanes: Set<String> = []
     @State private var editingQuest: Quest?
     @State private var splittingQuest: Quest?
     @State private var dropTarget: String?
@@ -29,7 +31,7 @@ struct QuestsView: View {
         GuidedTourStep(id: "new-quest", title: "Neues To-do", section: "Neues To-do",
                        text: "Formuliere die Aufgabe konkret. Größe, Datum und Kategorie kannst du festlegen."),
         GuidedTourStep(id: "quest-list", title: "Deine To-dos", section: "To-dos",
-                       text: "Hier findest du deine Aufgaben. Ziehe ein To-do in eine andere Kategorie oder tippe es an, um es abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
+                       text: "Hier findest du deine Aufgaben nach Kategorie sortiert. Tippe auf eine Kategorie, um sie auf- und zuzuklappen. Ziehe ein To-do in eine andere Kategorie oder tippe es an, um es abzuschließen, zu bearbeiten oder mit Kleiner machen in einen winzigen ersten Schritt zu teilen."),
     ]
 
     var body: some View {
@@ -270,33 +272,55 @@ struct QuestsView: View {
     }
 
     private func lane(id: String?, name: String, quests: [Quest]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(name)
-                    .font(Theme.display(14, weight: .semibold))
-                    .foregroundStyle(Theme.ColorToken.ink)
-                Spacer()
-                NumText(text: "\(quests.count)", size: Theme.FontSize.sm, color: Theme.ColorToken.ink3)
+        let laneKey = id ?? ""
+        let isExpanded = !collapsedLanes.contains(laneKey)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if isExpanded {
+                    collapsedLanes.insert(laneKey)
+                } else {
+                    collapsedLanes.remove(laneKey)
+                }
+            } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(name)
+                        .font(Theme.display(14, weight: .semibold))
+                        .foregroundStyle(Theme.ColorToken.ink)
+                    Spacer()
+                    NumText(text: "\(quests.count)", size: Theme.FontSize.sm, color: Theme.ColorToken.ink3)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.ColorToken.ink2)
+                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                }
+                .frame(minHeight: Theme.touchTarget)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(name) \(isExpanded ? "zuklappen" : "aufklappen")")
             .padding(.bottom, Theme.Spacing.s2)
             DottedRule()
 
-            if quests.isEmpty {
-                Text("To-do hierher ziehen")
-                    .font(Theme.body(Theme.FontSize.sm))
-                    .faint()
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Theme.Spacing.s3)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(quests, id: \.id) { quest in
-                        questRow(quest)
+            if isExpanded {
+                if quests.isEmpty {
+                    Text("To-do hierher ziehen")
+                        .font(Theme.body(Theme.FontSize.sm))
+                        .faint()
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Theme.Spacing.s3)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(quests, id: \.id) { quest in
+                            questRow(quest)
+                        }
                     }
                 }
             }
         }
         .padding(Theme.Spacing.s3)
-        .frame(minHeight: 96, alignment: .top)
+        // Expanded lanes keep the roomy drop-target look; collapsed ones shrink
+        // to the header row but stay a drop destination.
+        .frame(minHeight: isExpanded ? 96 : nil, alignment: .top)
         .overlay {
             RoundedRectangle(cornerRadius: Theme.Radius.control)
                 .strokeBorder(Theme.ColorToken.line, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
