@@ -44,8 +44,8 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
 export const QUESTS_TOUR_STEPS: TourStep[] = [
   {
     title: 'Kategorien',
-    text: 'Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Eigene kannst du hier anlegen und löschen.',
-    selector: 'section[aria-label="To-do-Kategorien verwalten"]',
+    text: 'Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Klappe den Bereich auf, um eigene anzulegen, zu löschen oder per Ziehen zu sortieren.',
+    selector: 'details[aria-label="To-do-Kategorien verwalten"]',
   },
   {
     title: 'Neues To-do',

@@ -165,8 +165,13 @@ function dueLabel(quest: Quest): string {
     </button>
   </div>
 
-  <section class="section" aria-label="To-do-Kategorien verwalten">
-    <h2>Kategorien</h2>
+  <details class="section category-manage" aria-label="To-do-Kategorien verwalten">
+    <summary>
+      Kategorien
+      <span v-if="quests.categories.length > 0" class="num category-manage__count">
+        {{ quests.categories.length }}
+      </span>
+    </summary>
     <form class="category-form" @submit.prevent="addCategory">
       <input
         v-model="categoryName"
@@ -207,7 +212,7 @@ function dueLabel(quest: Quest): string {
         </button>
       </li>
     </ul>
-  </section>
+  </details>
 
   <section class="section" aria-label="Neues To-do">
     <form class="add-form" @submit.prevent="addQuest">
@@ -320,6 +325,39 @@ function dueLabel(quest: Quest): string {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.category-manage > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.category-manage > summary::-webkit-details-marker {
+  display: none;
+}
+
+.category-manage__count {
+  color: var(--ink-3);
+  font-size: var(--font-size-sm);
+}
+
+.category-manage > summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 0.15s ease;
+}
+
+.category-manage[open] > summary::after {
+  transform: rotate(180deg);
 }
 
 .category-form {
