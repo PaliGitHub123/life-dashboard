@@ -2,10 +2,10 @@ import XCTest
 @testable import LifeDashboard
 
 /// Smoke tests for the app shell: the navigation matches the web app
-/// (Heute · Quests · Woche · Profil) and the theme matches `main.css`.
+/// (Heute · To-dos · Woche · Profil) and the theme matches `main.css`.
 final class AppShellTests: XCTestCase {
     func testTabLabelsMatchWebNavigation() {
-        XCTAssertEqual(AppTab.allCases.map(\.label), ["Heute", "Quests", "Woche", "Profil"])
+        XCTAssertEqual(AppTab.allCases.map(\.label), ["Heute", "To-dos", "Woche", "Profil"])
     }
 
     func testThemeColorsMatchMainCss() {
