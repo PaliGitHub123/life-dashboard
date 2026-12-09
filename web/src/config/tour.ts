@@ -44,8 +44,8 @@ export const TODAY_TOUR_STEPS: TourStep[] = [
 export const QUESTS_TOUR_STEPS: TourStep[] = [
   {
     title: 'Kategorien',
-    text: 'Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Eigene kannst du hier anlegen und löschen.',
-    selector: 'section[aria-label="To-do-Kategorien verwalten"]',
+    text: 'Kategorien sortieren deine To-dos, zum Beispiel Uni oder Job. Klappe den Bereich auf, um eigene anzulegen, zu löschen oder per Ziehen zu sortieren.',
+    selector: 'details[aria-label="To-do-Kategorien verwalten"]',
   },
   {
     title: 'Neues To-do',
@@ -54,7 +54,7 @@ export const QUESTS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Deine To-dos',
-    text: 'Alle To-dos nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf ein To-do, um den vollen Titel zu sehen und es abzuschließen oder zu löschen. Mit „Kleiner machen“ teilst du ein zu großes To-do in einen winzigen ersten Schritt.',
+    text: 'Alle To-dos nach Kategorie sortiert. Klappe eine Kategorie auf, um ihre To-dos zu sehen. Ziehe sie in eine andere Kategorie oder tippe auf ein To-do, um den vollen Titel zu sehen und es abzuschließen oder zu löschen. Mit „Kleiner machen“ hältst du einen ersten Schritt und auf Wunsch weitere kleine Schritte fest.',
     selector: 'section[aria-label="To-dos nach Kategorie"]',
   },
   {

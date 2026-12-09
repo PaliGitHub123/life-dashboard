@@ -44,9 +44,9 @@ describe('canRefineFurther', () => {
 })
 
 describe('DEFAULT_SPLIT_PROMPTS', () => {
-  it('has the three questions and the result labels', () => {
+  it('has the first-step prompt, optional follow-up prompt, and result labels', () => {
     expect(DEFAULT_SPLIT_PROMPTS.question1.text).toBe('Was wäre der allererste Handgriff?')
-    expect(DEFAULT_SPLIT_PROMPTS.question2.text).toBe('Dauert das weniger als 2 Minuten?')
+    expect(DEFAULT_SPLIT_PROMPTS.question2.smallerPrompt).toBe('Was kommt davor?')
     expect(DEFAULT_SPLIT_PROMPTS.question3.text).toBe('Was käme danach?')
     expect(DEFAULT_SPLIT_PROMPTS.result.start).toBe('5 Minuten starten')
     expect(DEFAULT_SPLIT_PROMPTS.question1.suggestions.length).toBeGreaterThan(0)
@@ -62,15 +62,13 @@ describe('normalizeSplitPrompts', () => {
   it('merges edited texts over the defaults', () => {
     const result = normalizeSplitPrompts({
       question1: { text: 'Eigene Frage', suggestions: ['Eigener Vorschlag'] },
-      question2: { text: 'Eigene Dauerfrage' },
+      question2: { smallerPrompt: 'Eigene Verkleinerungsfrage' },
       question3: { text: 'Eigene Danachfrage' },
     })
     expect(result.question1.text).toBe('Eigene Frage')
     expect(result.question1.suggestions).toEqual(['Eigener Vorschlag'])
-    expect(result.question2.text).toBe('Eigene Dauerfrage')
-    expect(result.question2.yes).toBe(DEFAULT_SPLIT_PROMPTS.question2.yes)
+    expect(result.question2.smallerPrompt).toBe('Eigene Verkleinerungsfrage')
     expect(result.question3.text).toBe('Eigene Danachfrage')
-    expect(result.question3.skip).toBe(DEFAULT_SPLIT_PROMPTS.question3.skip)
     expect(result.question2.maxSmaller).toBe(2)
     expect(result.question3.maxFollowUps).toBe(2)
     expect(result.result).toEqual(DEFAULT_SPLIT_PROMPTS.result)
@@ -84,6 +82,23 @@ describe('normalizeSplitPrompts', () => {
     expect(result.question1.text).toBe(DEFAULT_SPLIT_PROMPTS.question1.text)
     expect(result.question1.suggestions).toEqual(DEFAULT_SPLIT_PROMPTS.question1.suggestions)
     expect(result.question2.smallerPrompt).toBe(DEFAULT_SPLIT_PROMPTS.question2.smallerPrompt)
+  })
+
+  it('reads legacy prompt settings and ignores the retired duration question fields', () => {
+    const result = normalizeSplitPrompts({
+      question2: {
+        text: 'Legacy Dauerfrage',
+        yes: 'Legacy Ja',
+        smaller: 'Legacy Noch kleiner',
+        smallerPrompt: 'Was kommt davor?',
+      },
+      question3: { text: 'Eigene Danachfrage', skip: 'Legacy überspringen' },
+    })
+    expect(result.question2).toEqual(DEFAULT_SPLIT_PROMPTS.question2)
+    expect(result.question3).toEqual({
+      text: 'Eigene Danachfrage',
+      maxFollowUps: DEFAULT_SPLIT_PROMPTS.question3.maxFollowUps,
+    })
   })
 
   it('drops duplicates and trims suggestions', () => {

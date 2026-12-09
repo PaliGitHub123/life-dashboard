@@ -38,7 +38,7 @@ async function addNote(): Promise<void> {
   <div ref="barEl" class="focus-bar" role="region" aria-label="Fokus-Timer">
     <template v-if="focus.session !== null">
       <div class="focus-bar__time num">
-        {{ focus.formatElapsed(focus.elapsedSeconds) }}
+        {{ focus.formatElapsed(focus.displaySeconds) }}
       </div>
       <div class="focus-bar__meta">
         <span>{{ focus.config.focus.modes[focus.mode].focus }}/{{ focus.config.focus.modes[focus.mode].break }}</span>

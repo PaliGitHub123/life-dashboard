@@ -286,7 +286,7 @@ async function onImportFile(event: Event): Promise<void> {
         Die Fragen und Vorschläge im „Kleiner machen“-Dialog kannst du hier anpassen.
       </p>
     <label class="split-field">
-      <span class="split-field__label">Frage 1</span>
+      <span class="split-field__label">Frage für den ersten Schritt</span>
       <input v-model="splitDraft.question1.text" type="text" aria-label="Text der ersten Frage" />
     </label>
     <p class="split-field__label">Vorschläge zur ersten Frage</p>
@@ -312,28 +312,12 @@ async function onImportFile(event: Event): Promise<void> {
       <button type="submit" class="button">Hinzufügen</button>
     </form>
     <label class="split-field">
-      <span class="split-field__label">Frage 2 (Dauer)</span>
-      <input v-model="splitDraft.question2.text" type="text" aria-label="Text der zweiten Frage" />
+      <span class="split-field__label">Frage beim Verkleinern des ersten Schritts</span>
+      <input v-model="splitDraft.question2.smallerPrompt" type="text" aria-label="Frage beim Verkleinern des ersten Schritts" />
     </label>
     <label class="split-field">
-      <span class="split-field__label">Antwort „Ja“</span>
-      <input v-model="splitDraft.question2.yes" type="text" aria-label="Text des Ja-Buttons" />
-    </label>
-    <label class="split-field">
-      <span class="split-field__label">Button „Noch kleiner“</span>
-      <input v-model="splitDraft.question2.smaller" type="text" aria-label="Text des Noch-kleiner-Buttons" />
-    </label>
-    <label class="split-field">
-      <span class="split-field__label">Nachfrage „Noch kleiner“</span>
-      <input v-model="splitDraft.question2.smallerPrompt" type="text" aria-label="Nachfragetext bei Noch kleiner" />
-    </label>
-    <label class="split-field">
-      <span class="split-field__label">Frage 3 (danach)</span>
+      <span class="split-field__label">Frage für weitere Schritte</span>
       <input v-model="splitDraft.question3.text" type="text" aria-label="Text der dritten Frage" />
-    </label>
-    <label class="split-field">
-      <span class="split-field__label">Button „Überspringen“</span>
-      <input v-model="splitDraft.question3.skip" type="text" aria-label="Text des Überspringen-Buttons" />
     </label>
     <div class="split-actions">
       <button type="button" class="button button--primary" @click="saveSplitPrompts">Speichern</button>

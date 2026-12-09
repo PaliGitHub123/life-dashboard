@@ -16,16 +16,10 @@ public struct SplitPrompts: Codable, Equatable, Sendable {
     }
 
     public struct Question2: Codable, Equatable, Sendable {
-        public var text: String
-        public var yes: String
-        public var smaller: String
         public var smallerPrompt: String
         public var maxSmaller: Int
 
-        public init(text: String, yes: String, smaller: String, smallerPrompt: String, maxSmaller: Int) {
-            self.text = text
-            self.yes = yes
-            self.smaller = smaller
+        public init(smallerPrompt: String, maxSmaller: Int) {
             self.smallerPrompt = smallerPrompt
             self.maxSmaller = maxSmaller
         }
@@ -33,12 +27,10 @@ public struct SplitPrompts: Codable, Equatable, Sendable {
 
     public struct Question3: Codable, Equatable, Sendable {
         public var text: String
-        public var skip: String
         public var maxFollowUps: Int
 
-        public init(text: String, skip: String, maxFollowUps: Int) {
+        public init(text: String, maxFollowUps: Int) {
             self.text = text
-            self.skip = skip
             self.maxFollowUps = maxFollowUps
         }
     }
@@ -98,15 +90,11 @@ public extension SplitPrompts {
             suggestions: suggestions.isEmpty ? defaults.question1.suggestions : suggestions
         )
         merged.question2 = Question2(
-            text: text(question2.text, defaults.question2.text),
-            yes: text(question2.yes, defaults.question2.yes),
-            smaller: text(question2.smaller, defaults.question2.smaller),
             smallerPrompt: text(question2.smallerPrompt, defaults.question2.smallerPrompt),
             maxSmaller: defaults.question2.maxSmaller
         )
         merged.question3 = Question3(
             text: text(question3.text, defaults.question3.text),
-            skip: text(question3.skip, defaults.question3.skip),
             maxFollowUps: defaults.question3.maxFollowUps
         )
         merged.result = defaults.result
