@@ -364,15 +364,14 @@ struct QuestsView: View {
                         Text(titleHeadline(quest))
                             .font(Theme.body())
                             .foregroundStyle(isDone ? Theme.ColorToken.ink3 : Theme.ColorToken.ink)
-                            // Collapsed the title truncates; expanded it shows in full.
-                            .lineLimit(isExpanded ? nil : 1)
+                            // Keep the title row height fixed while expanding. Letting
+                            // SwiftUI change a title from one to multiple lines moves
+                            // the ScrollView's anchor and shifts the whole page.
+                            .lineLimit(isExpanded ? 2 : 1)
                             .truncationMode(.tail)
-                            // New identity per state: the title switches instantly,
-                            // no crossfade of the line break.
-                            .id(isExpanded)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(minHeight: Theme.touchTarget)
+                    .frame(height: Theme.touchTarget)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
