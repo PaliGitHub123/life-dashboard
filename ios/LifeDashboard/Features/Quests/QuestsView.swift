@@ -413,30 +413,63 @@ struct QuestsView: View {
     private func questBody(_ quest: Quest) -> some View {
         let isDone = quest.completedAt != nil
         return VStack(alignment: .leading, spacing: Theme.Spacing.s3) {
-            HStack(spacing: Theme.Spacing.s2) {
-                if isDone {
-                    Button { model.reopenQuest(quest) } label: {
-                        Text("Wieder öffnen")
-                    }
-                    .buttonStyle(LDButtonStyle())
-                } else {
-                    Button { model.completeQuest(quest) } label: {
-                        Text("Abschließen")
-                    }
-                    .buttonStyle(LDButtonStyle(variant: .action))
-                    Button { splittingQuest = quest } label: {
-                        Text("Kleiner machen")
-                    }
-                    .buttonStyle(LDButtonStyle())
-                    .accessibilityLabel("Kleiner machen: \(quest.title)")
+            if isDone {
+                HStack(spacing: Theme.Spacing.s2) {
+                    reopenButton(quest)
+                    deleteButton(quest)
                 }
-                Button { model.deleteQuest(quest) } label: {
-                    Text("Löschen")
+            } else {
+                // Web `.quest__actions` uses flex-wrap: the three fixed-size
+                // buttons together are wider than the lane on a phone, so
+                // "Löschen" wraps to its own row. Without the wrap the row
+                // widens the whole page column beyond the screen and the
+                // ScrollView shifts the entire page sideways.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Spacing.s2) {
+                        completeButton(quest)
+                        smallerButton(quest)
+                        deleteButton(quest)
+                    }
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s2) {
+                        HStack(spacing: Theme.Spacing.s2) {
+                            completeButton(quest)
+                            smallerButton(quest)
+                        }
+                        deleteButton(quest)
+                    }
                 }
-                .buttonStyle(LDButtonStyle(variant: .ghost))
             }
         }
         .padding(.bottom, Theme.Spacing.s3)
+    }
+
+    private func reopenButton(_ quest: Quest) -> some View {
+        Button { model.reopenQuest(quest) } label: {
+            Text("Wieder öffnen")
+        }
+        .buttonStyle(LDButtonStyle())
+    }
+
+    private func completeButton(_ quest: Quest) -> some View {
+        Button { model.completeQuest(quest) } label: {
+            Text("Abschließen")
+        }
+        .buttonStyle(LDButtonStyle(variant: .action))
+    }
+
+    private func smallerButton(_ quest: Quest) -> some View {
+        Button { splittingQuest = quest } label: {
+            Text("Kleiner machen")
+        }
+        .buttonStyle(LDButtonStyle())
+        .accessibilityLabel("Kleiner machen: \(quest.title)")
+    }
+
+    private func deleteButton(_ quest: Quest) -> some View {
+        Button { model.deleteQuest(quest) } label: {
+            Text("Löschen")
+        }
+        .buttonStyle(LDButtonStyle(variant: .ghost))
     }
 }
 
