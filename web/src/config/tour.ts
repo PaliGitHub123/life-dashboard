@@ -54,7 +54,7 @@ export const QUESTS_TOUR_STEPS: TourStep[] = [
   },
   {
     title: 'Deine To-dos',
-    text: 'Alle To-dos nach Kategorie sortiert. Ziehe sie in eine andere Kategorie. Tippe auf ein To-do, um den vollen Titel zu sehen und es abzuschließen oder zu löschen. Mit „Kleiner machen“ teilst du ein zu großes To-do in einen winzigen ersten Schritt.',
+    text: 'Alle To-dos nach Kategorie sortiert. Klappe eine Kategorie auf, um ihre To-dos zu sehen. Ziehe sie in eine andere Kategorie oder tippe auf ein To-do, um den vollen Titel zu sehen und es abzuschließen oder zu löschen. Mit „Kleiner machen“ teilst du ein zu großes To-do in einen winzigen ersten Schritt.',
     selector: 'section[aria-label="To-dos nach Kategorie"]',
   },
   {

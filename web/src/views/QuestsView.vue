@@ -239,12 +239,8 @@ function dueLabel(quest: Quest): string {
       To-dos · {{ quests.openQuests.length }} offen · {{ quests.completedQuests.length }} erledigt
     </h2>
     <p class="category-board__hint">To-dos zwischen Kategorien ziehen oder ihre Kategorie über den Stift ändern.</p>
-    <div
-      v-if="quests.quests.length > 0 || quests.categories.length > 0"
-      class="category-board"
-      :class="{ 'category-board--single': quests.categories.length === 0 }"
-    >
-      <section
+    <div v-if="quests.quests.length > 0 || quests.categories.length > 0" class="category-board">
+      <details
         v-for="group in categoryGroups"
         :key="group.id ?? 'uncategorized'"
         class="category-lane"
@@ -253,7 +249,10 @@ function dueLabel(quest: Quest): string {
         @dragover.prevent
         @drop.prevent="dropOnCategory(group.id, $event)"
       >
-        <h3 class="category-lane__title">{{ group.name }} <span class="num">{{ group.quests.length }}</span></h3>
+        <summary class="category-lane__title">
+          <span class="category-lane__name">{{ group.name }}</span>
+          <span class="num">{{ group.quests.length }}</span>
+        </summary>
         <p v-if="group.quests.length === 0" class="category-lane__empty">To-do hierher ziehen</p>
         <ul v-else class="quest-list">
           <li
@@ -314,7 +313,7 @@ function dueLabel(quest: Quest): string {
             </div>
           </li>
         </ul>
-      </section>
+      </details>
     </div>
     <p v-else class="muted">Alle To-dos erledigt. Neue anlegen oder einen gemütlichen Abend machen.</p>
   </section>
@@ -436,13 +435,37 @@ function dueLabel(quest: Quest): string {
   background: rgba(215, 25, 33, 0.035);
 }
 
-.category-lane__title {
+.category-lane > summary {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--space-2);
+  min-height: 44px;
   padding-bottom: var(--space-2);
   border-bottom: 1px dotted var(--line);
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.category-lane > summary::-webkit-details-marker {
+  display: none;
+}
+
+.category-lane__name {
+  margin-right: auto;
+}
+
+.category-lane > summary::after {
+  content: '▾';
+  color: var(--ink-3);
+  transition: transform 0.15s ease;
+}
+
+.category-lane[open] > summary::after {
+  transform: rotate(180deg);
 }
 
 .category-lane__title .num {
@@ -570,17 +593,5 @@ function dueLabel(quest: Quest): string {
 .quest__actions {
   display: flex;
   gap: var(--space-2);
-}
-
-@media (min-width: 768px) {
-  .category-board {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  /* Ohne Kategorien füllt die eine Spalte die ganze Breite. */
-  .category-board--single {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>
