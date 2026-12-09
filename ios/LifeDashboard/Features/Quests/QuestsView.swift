@@ -276,10 +276,14 @@ struct QuestsView: View {
         let isExpanded = !collapsedLanes.contains(laneKey)
         return VStack(alignment: .leading, spacing: 0) {
             Button {
-                if isExpanded {
-                    collapsedLanes.insert(laneKey)
-                } else {
-                    collapsedLanes.remove(laneKey)
+                // Same as LDSection: an animated layout change keeps the scroll
+                // position stable; an abrupt one makes the ScrollView jump.
+                withAnimation(.easeOut(duration: 0.2)) {
+                    if isExpanded {
+                        collapsedLanes.insert(laneKey)
+                    } else {
+                        collapsedLanes.remove(laneKey)
+                    }
                 }
             } label: {
                 HStack(alignment: .firstTextBaseline) {
@@ -318,9 +322,9 @@ struct QuestsView: View {
             }
         }
         .padding(Theme.Spacing.s3)
-        // Expanded lanes keep the roomy drop-target look; collapsed ones shrink
-        // to the header row but stay a drop destination.
-        .frame(minHeight: isExpanded ? 96 : nil, alignment: .top)
+        // Stable across the expand/collapse tap: a frame that changes while the
+        // button is pressed makes the ScrollView shift the page.
+        .frame(minHeight: quests.isEmpty ? 96 : nil, alignment: .top)
         .overlay {
             RoundedRectangle(cornerRadius: Theme.Radius.control)
                 .strokeBorder(Theme.ColorToken.line, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
